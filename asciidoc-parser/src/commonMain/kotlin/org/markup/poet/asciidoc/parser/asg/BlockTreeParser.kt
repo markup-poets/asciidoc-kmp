@@ -7,6 +7,7 @@ import org.markup.poet.asciidoc.asg.BlockMacroName
 import org.markup.poet.asciidoc.asg.BlockMetadata
 import org.markup.poet.asciidoc.asg.BreakBlock
 import org.markup.poet.asciidoc.asg.BreakVariant
+import org.markup.poet.asciidoc.asg.CommentBlock
 import org.markup.poet.asciidoc.asg.ConditionalBlock
 import org.markup.poet.asciidoc.asg.ConditionalVariant
 import org.markup.poet.asciidoc.asg.CustomBlockMacro
@@ -99,6 +100,9 @@ class BlockTreeParser {
         val blockAttributeRegex = Regex("""^\[([^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
         val thematicBreakRegex = Regex("""^'{3,}$""")
+
+        // A comment block is delimited by lines of four or more slashes.
+        val commentDelimiterRegex = Regex("""^/{4,}$""")
         val blockMacroRegex = Regex("""^([a-z][a-z0-9_-]*)::([^\[\s]*)\[([^\]]*)\]$""")
         const val PAGE_BREAK = "<<<"
 
@@ -191,8 +195,14 @@ class BlockTreeParser {
 
         fun parseHeader(): Pair<Header?, Map<String, String>> {
             if (reader.eof) return null to emptyMap()
-            val match = headingRegex.matchEntire(reader.peek()) ?: return null to emptyMap()
+            // Line comments above the document title belong to the header. They are
+            // only consumed when a title follows, otherwise they stay body content.
+            var leadingComments = 0
+            while (reader.peekAt(leadingComments)?.let(::isLineComment) == true) leadingComments++
+            val titleLine = reader.peekAt(leadingComments) ?: return null to emptyMap()
+            val match = headingRegex.matchEntire(titleLine) ?: return null to emptyMap()
             if (match.groupValues[1].length != 1) return null to emptyMap() // only `=` opens a header
+            repeat(leadingComments) { reader.next() }
 
             val titleLineIndex = reader.index
             reader.next()
@@ -204,6 +214,7 @@ class BlockTreeParser {
 
             val attributes = LinkedHashMap<String, String>()
             var lastHeaderLineIndex = titleLineIndex
+            skipLineComments()
 
             // Author line: the first non-attribute line directly below the title,
             // when it has an author shape, becomes author metadata (never a paragraph).
@@ -214,12 +225,14 @@ class BlockTreeParser {
                     attributes += authorAttributes(author.groupValues[1], email)
                     lastHeaderLineIndex = reader.index
                     reader.next()
+                    skipLineComments()
 
                     // Revision line: only directly below an author line.
                     if (!reader.eof && revisionLineGateRegex.matches(reader.peek())) {
                         attributes += revisionAttributes(reader.peek())
                         lastHeaderLineIndex = reader.index
                         reader.next()
+                        skipLineComments()
                     }
                 }
             }
@@ -229,6 +242,7 @@ class BlockTreeParser {
                 attributes[attr.groupValues[1]] = attr.groupValues[2]
                 lastHeaderLineIndex = reader.index
                 reader.next()
+                skipLineComments()
             }
 
             val header = Header(
@@ -316,6 +330,16 @@ class BlockTreeParser {
                     if (stopAtEndif) return blocks // enclosing conditional consumes it
                     reader.next() // stray endif: drop it (lenient, parser never errors)
                     pending = null
+                    continue
+                }
+
+                // Comments do not detach pending metadata from the block below them.
+                if (commentDelimiterRegex.matches(line)) {
+                    blocks += parseCommentBlock()
+                    continue
+                }
+                if (isLineComment(line)) {
+                    blocks += parseLineComments()
                     continue
                 }
 
@@ -481,12 +505,60 @@ class BlockTreeParser {
             isDelimiterLine(line) || sectionHeadingMatch(line) != null || listItemRegex.matches(line) ||
                 thematicBreakRegex.matches(line) || line == PAGE_BREAK ||
                 isDirectiveLine(line) || calloutItemRegex.matches(line) ||
-                tableDelimiterRegex.matches(line)
+                tableDelimiterRegex.matches(line) || commentDelimiterRegex.matches(line)
 
         /** True for `include::`/`ifdef::`/`ifndef::`/`ifeval::`/`endif::` lines. */
         private fun isDirectiveLine(line: String): Boolean =
             includeRegex.matches(line) || conditionalRegex.matches(line) ||
                 ifevalRegex.matches(line) || endifRegex.matches(line)
+
+        // -------------------------------------------------------------------
+        // Comments
+        // -------------------------------------------------------------------
+
+        /** True for a `//` line comment. Three or more slashes are not a line comment. */
+        private fun isLineComment(line: String): Boolean = line.startsWith("//") && !line.startsWith("///")
+
+        private fun skipLineComments() {
+            while (!reader.eof && isLineComment(reader.peek())) reader.next()
+        }
+
+        /** A run of adjacent `//` lines becomes one [CommentBlock], one text line per source line. */
+        private fun parseLineComments(): CommentBlock {
+            val startLineIndex = reader.index
+            val lines = mutableListOf<String>()
+            while (!reader.eof && isLineComment(reader.peek())) {
+                lines += reader.next().removePrefix("//").removePrefix(" ")
+            }
+            val lastLineIndex = reader.index - 1
+            return CommentBlock(
+                text = lines.joinToString("\n"),
+                location = Location(
+                    Position(startLineIndex + 1, 1),
+                    Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
+                ),
+            )
+        }
+
+        /**
+         * A `////` delimited comment. The content is kept verbatim. An
+         * unterminated block runs to the end of the input.
+         */
+        private fun parseCommentBlock(): CommentBlock {
+            val startLineIndex = reader.index
+            val delimiter = reader.next()
+            val lines = mutableListOf<String>()
+            while (!reader.eof && reader.peek() != delimiter) lines += reader.next()
+            if (!reader.eof) reader.next() // closing delimiter
+            val lastLineIndex = reader.index - 1
+            return CommentBlock(
+                text = lines.joinToString("\n"),
+                location = Location(
+                    Position(startLineIndex + 1, 1),
+                    Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
+                ),
+            )
+        }
 
         // -------------------------------------------------------------------
         // Headings and sections
@@ -963,13 +1035,18 @@ class BlockTreeParser {
                     reader.next()
                     if (reader.eof || reader.peek().isBlank()) continue
                     val attached: Block = tryParseDelimitedBlock(null)
-                        ?: (if (isStructuralLine(reader.peek())) null else parseParagraph(closingDelimiter = null))
+                        ?: reader.peek().takeUnless { isStructuralLine(it) || isLineComment(it) }
+                            ?.let { parseParagraph(closingDelimiter = null) }
                         ?: continue // vacuous continuation (next line starts a new structure)
                     val last = items.removeAt(items.size - 1)
                     items += last.copy(
                         blocks = last.blocks + attached,
                         location = last.location?.let { Location(it.start, attached.location?.end ?: it.end) },
                     )
+                    continue
+                }
+                if (isLineComment(line) && items.isNotEmpty()) {
+                    reader.next() // a comment between items does not end the list
                     continue
                 }
                 val match = listItemRegex.matchEntire(line) ?: break
@@ -990,21 +1067,36 @@ class BlockTreeParser {
                 }
                 val lineIndex = reader.index
                 reader.next()
-                val text = match.groupValues[2]
-                val principal = inlineParser.parse(
-                    text,
-                    SegmentMap.ofLines(
-                        listOf(text),
-                        firstSourceLine = lineIndex + 1,
-                        startCol = itemMarker.length + 2,
-                    ),
+                val principalLines = mutableListOf(
+                    SourceSegment(lineIndex, itemMarker.length + 2, match.groupValues[2]),
                 )
+                // The item text wraps onto the following lines until a blank
+                // line, a continuation, another item or a new block. Leading
+                // indentation of a wrapped line is not part of the text.
+                while (!reader.eof) {
+                    val wrapped = reader.peek()
+                    if (wrapped.isBlank() || wrapped == LIST_CONTINUATION) break
+                    if (isLineComment(wrapped)) {
+                        reader.next()
+                        continue
+                    }
+                    if (isStructuralLine(wrapped) || blockAttributeRegex.matches(wrapped)) break
+                    val text = wrapped.trimStart()
+                    if (listItemRegex.matches(text)) break // indented marker: not item text
+                    principalLines += SourceSegment(reader.index, wrapped.length - text.length + 1, text)
+                    reader.next()
+                }
+                val principal = inlineParser.parse(
+                    principalLines.joinToString("\n") { it.text },
+                    segmentMapOf(principalLines),
+                )
+                val lastLineIndex = principalLines.last().lineIndex
                 items += ListItem(
                     marker = itemMarker,
                     principal = principal,
                     location = Location(
                         Position(lineIndex + 1, 1),
-                        Position(lineIndex + 1, reader.endCol(lineIndex)),
+                        Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                     ),
                 )
             }
@@ -1110,18 +1202,20 @@ class BlockTreeParser {
 
         private fun parseParagraph(closingDelimiter: String?, metadata: BlockMetadata? = null): LeafBlock {
             val startLineIndex = reader.index
-            val lines = mutableListOf<String>()
+            val lines = mutableListOf<SourceSegment>()
             while (!reader.eof) {
                 val line = reader.peek()
                 if (line.isBlank()) break
                 if (closingDelimiter != null && line == closingDelimiter) break
                 if (isStructuralLine(line)) break
                 if (blockAttributeRegex.matchEntire(line) != null) break
-                lines.add(reader.next())
+                // A line comment inside a paragraph is dropped; the paragraph continues.
+                if (!isLineComment(line)) lines += SourceSegment(reader.index, 1, line)
+                reader.next()
             }
-            val logical = lines.joinToString("\n")
-            val inlines = inlineParser.parse(logical, SegmentMap.ofLines(lines, firstSourceLine = startLineIndex + 1))
-            val lastLineIndex = startLineIndex + lines.size - 1
+            val logical = lines.joinToString("\n") { it.text }
+            val inlines = inlineParser.parse(logical, segmentMapOf(lines))
+            val lastLineIndex = lines.last().lineIndex
             return LeafBlock(
                 name = LeafBlockName.PARAGRAPH,
                 form = LeafBlockForm.PARAGRAPH,
@@ -1132,6 +1226,17 @@ class BlockTreeParser {
                     Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                 ),
             )
+        }
+
+        /** Maps the `\n`-joined [segments] back to their source lines and columns. */
+        private fun segmentMapOf(segments: List<SourceSegment>): SegmentMap {
+            val lineStarts = ArrayList<Int>(segments.size)
+            var offset = 0
+            segments.forEach { segment ->
+                lineStarts.add(offset)
+                offset += segment.text.length + 1 // the joining '\n'
+            }
+            return SegmentMap(lineStarts, segments.map { it.lineIndex + 1 }, segments.map { it.startCol })
         }
 
         // -------------------------------------------------------------------
@@ -1247,6 +1352,9 @@ private data class TableLineCell(
  * A table cell being accumulated across source lines (a cell's content
  * continues on following lines that do not start with `|`).
  */
+/** One line of inline content: its 0-based source line, 1-based start column and text. */
+private class SourceSegment(val lineIndex: Int, val startCol: Int, val text: String)
+
 private class PendingTableCell(
     val colSpan: Int,
     val startLineOrdinal: Int,

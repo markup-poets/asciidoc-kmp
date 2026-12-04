@@ -82,8 +82,8 @@ class AsgDocumentJsonSerializer(
                 addLocation(header.location)
             })
         }
-        if (document.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { document.blocks.forEach { add(blockToJson(it)) } }
+        if (document.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { document.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(document.location)
     }
@@ -111,8 +111,8 @@ class AsgDocumentJsonSerializer(
                 put("form", "delimited")
                 put("delimiter", it)
             }
-            if (block.blocks.isNotEmpty()) {
-                putJsonArray("blocks") { block.blocks.forEach { add(blockToJson(it)) } }
+            if (block.blocks.withoutComments().isNotEmpty()) {
+                putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addMetadata(block.metadata)
             addLocation(block.location)
@@ -122,8 +122,8 @@ class AsgDocumentJsonSerializer(
             put("type", "block")
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
-            if (block.blocks.isNotEmpty()) {
-                putJsonArray("blocks") { block.blocks.forEach { add(blockToJson(it)) } }
+            if (block.blocks.withoutComments().isNotEmpty()) {
+                putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addLocation(block.location)
         }
@@ -190,8 +190,8 @@ class AsgDocumentJsonSerializer(
         if (item.principal.isNotEmpty()) {
             putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
         }
-        if (item.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { item.blocks.forEach { add(blockToJson(it)) } }
+        if (item.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(item.location)
     }
@@ -231,8 +231,8 @@ class AsgDocumentJsonSerializer(
         put("type", "block")
         put("marker", item.marker)
         putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
-        if (item.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { item.blocks.forEach { add(blockToJson(it)) } }
+        if (item.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(item.location)
     }
@@ -271,6 +271,9 @@ class AsgDocumentJsonSerializer(
                 "it must be resolved by document-processing before serializing",
         )
     }
+
+    /** Comments are not part of the ASG, so they are left out instead of refused. */
+    private fun List<Block>.withoutComments(): List<Block> = filterNot { it is CommentBlock }
 
     private fun JsonObjectBuilder.addLocation(location: Location?) {
         if (!emitLocations || location == null) return
