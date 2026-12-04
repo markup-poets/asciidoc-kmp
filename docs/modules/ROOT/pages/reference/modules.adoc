@@ -102,6 +102,11 @@ do not apply the Maven publishing plugin and have no coordinates.
 |arm64
 |===
 
+`asciidoc-parser` is also built for JavaScript (browser and Node.js),
+WebAssembly (`wasmJs`, browser and Node.js), Linux arm64 and Windows x64
+(`mingwX64`), and its JVM artifact is Java 8 bytecode, so that other
+multiplatform libraries can depend on it.
+
 == Adding a dependency
 
 [source,kotlin,subs="attributes+"]
