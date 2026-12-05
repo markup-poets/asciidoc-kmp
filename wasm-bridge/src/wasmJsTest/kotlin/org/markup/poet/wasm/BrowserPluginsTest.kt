@@ -55,10 +55,12 @@ class BrowserPluginsTest {
     fun standardPluginsRenderIconsMathAndVideo(): Promise<JsAny?> {
         unloadPlugins()
         // Fetched and instantiated by the browser; data: URLs stand in for the served files.
+        // JavaScript flattens a promise returned from `then`, so the next step receives the
+        // settled value. The explicit type keeps Kotlin from casting that value to a Promise.
         return loadPluginFromUrl(dataUrl(StandardPlugin.ICONS_FONT_AWESOME))
-            .then { loadPluginFromUrl(dataUrl(StandardPlugin.STEM_MATHJAX)) }
-            .then { loadPluginFromUrl(dataUrl(StandardPlugin.VIDEO_EMBED)) }
-            .then { lastId ->
+            .then<JsAny?> { loadPluginFromUrl(dataUrl(StandardPlugin.STEM_MATHJAX)) }
+            .then<JsAny?> { loadPluginFromUrl(dataUrl(StandardPlugin.VIDEO_EMBED)) }
+            .then<JsAny?> { lastId ->
             assertEquals("org.markup-poet.video-embed", lastId.toString())
             assertEquals(3, loadedPlugins().split(',').size)
 
