@@ -92,10 +92,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every enclosing list's starts a list nested in the current item (`-` then
   `*`, `*` then `.`), an item with an enclosing list's marker continues that
   list, and leading whitespace before a marker is allowed and has no meaning.
-  **Behaviour change:** a blank line no longer separates an unordered list
-  from a following ordered list (or any two lists with different markers);
-  the second list nests in the last item of the first, as in Asciidoctor. Put
-  a `//` line between blank lines to keep adjacent lists apart.
+  A blank line followed by an unrelated marker still ends the list, as
+  before, so an unordered list and an ordered list separated by a blank line
+  stay two lists.
 - **Table cell specs are parsed** (#154). Only the column span `N+|` was
   recognised. A row span (`.2+|`) or a style letter (`a|`) ended up as text
   in the neighbouring cell, and a line starting with an alignment spec (`^|`)

@@ -994,15 +994,20 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun blankLineDoesNotSeparateListsButALineCommentDoes() {
-        val fused = parser.parseDocument("* a\n\n. b")
-        val list = assertIs<ListBlock>(fused.blocks.single())
-        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items.single().blocks.single())))
+    fun blankLineSeparatesListsWithUnrelatedMarkers() {
+        val doc = parser.parseDocument("* a\n** b\n\n. c\n\n- d")
+        assertEquals(3, doc.blocks.size)
+        assertEquals(listOf("a"), itemTexts(assertIs<ListBlock>(doc.blocks[0])))
+        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(doc.blocks[1]).variant)
+        assertEquals(listOf("d"), itemTexts(assertIs<ListBlock>(doc.blocks[2])))
+    }
 
-        val separated = parser.parseDocument("* a\n\n//\n\n. b")
-        assertEquals(3, separated.blocks.size)
-        assertEquals(ListVariant.UNORDERED, assertIs<ListBlock>(separated.blocks[0]).variant)
-        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(separated.blocks[2]).variant)
+    @Test
+    fun blankLineKeepsSameMarkerEnclosingMarkerAndDeeperMarkerInTheList() {
+        val doc = parser.parseDocument("* a\n\n** b\n\n* c\n\n* d")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("a", "c", "d"), itemTexts(list))
+        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items[0].blocks.single())))
     }
 
     @Test
