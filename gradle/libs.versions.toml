@@ -1,16 +1,16 @@
 [versions]
-agp = "9.4.1"
-kotlin = "2.4.20"
+agp = "9.5.2"
+kotlin = "2.4.21"
 shadow = "9.6.1"
 android-minSdk = "24"
 android-compileSdk = "37"
 vanniktechMavenPublish = "0.37.0"
 kotest = "6.2.7"
-kotlinx-serialization = "1.11.0"
+kotlinx-serialization = "1.13.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
-kotlinx-io = "0.9.1"
-jgit = "7.8.1.202611041320-r"
+kotlinx-io = "0.9.3"
+jgit = "7.8.0.202609011348-r"
 chasm = "2.5.0"
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
