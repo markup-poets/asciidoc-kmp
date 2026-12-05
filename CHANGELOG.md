@@ -45,6 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `plugin-integration` (the docs already listed Android; the modules did not
   build for it).
 
+- **More targets for `asciidoc-parser`** (#154): `js` (browser and Node.js),
+  `mingwX64`, `linuxArm64`, and Node.js for the existing `wasmJs` target.
+  Multiplatform libraries that depend on the parser can only offer the
+  targets the parser has. The other modules keep their target lists.
+
 - **Performance report** (#138): `./gradlew :tck-quality-testing:perfReport`
   measures parse and parse + HTML render time (median, p95, MB/s) over the
   official TCK inputs, a kitchen-sink document, and generated documents, and
@@ -52,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `/tck/` page; it is informational and not a CI gate.
 
 ### Changed
+
+- **`asciidoc-parser` is published as Java 8 bytecode** (#154). The JVM jar
+  was Java 17 bytecode, so libraries that support older JVMs could compile
+  against it but failed at runtime. The parser has no dependencies and uses no
+  newer JVM API. The build still runs on JDK 17.
 
 - **Plugin sandbox rule**: instead of rejecting every import, the engine now
   provides inert `wasi_snapshot_preview1` stubs (no file, network, clock,
