@@ -952,4 +952,94 @@ class BlockTreeParserTest {
         assertEquals(2, doc.blocks.size)
         assertIs<CommentBlock>(doc.blocks[0])
     }
+
+    // --- List nesting by marker (#154) ---
+
+    private fun itemTexts(list: ListBlock): List<String> = list.items.map { plainText(it.principal) }
+
+    @Test
+    fun differentMarkerNestsInTheCurrentItem() {
+        val doc = parser.parseDocument("- dash\n* star\n. num\n- second dash")
+        val dashes = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("dash", "second dash"), itemTexts(dashes))
+        val stars = assertIs<ListBlock>(dashes.items[0].blocks.single())
+        assertEquals(ListVariant.UNORDERED, stars.variant)
+        assertEquals(listOf("star"), itemTexts(stars))
+        val numbers = assertIs<ListBlock>(stars.items[0].blocks.single())
+        assertEquals(ListVariant.ORDERED, numbers.variant)
+        assertEquals(listOf("num"), itemTexts(numbers))
+    }
+
+    @Test
+    fun orderedListNestsInUnorderedItemAndBack() {
+        // Fixture conformance-list-nesting-mixed.
+        val doc = parser.parseDocument("* Item 1\n** Nested 1.1\n* Item 2\n. Ordered 2.1\n. Ordered 2.2\n* Item 3")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("Item 1", "Item 2", "Item 3"), itemTexts(list))
+        assertEquals(listOf("Nested 1.1"), itemTexts(assertIs<ListBlock>(list.items[0].blocks.single())))
+        val ordered = assertIs<ListBlock>(list.items[1].blocks.single())
+        assertEquals(ListVariant.ORDERED, ordered.variant)
+        assertEquals(listOf("Ordered 2.1", "Ordered 2.2"), itemTexts(ordered))
+    }
+
+    @Test
+    fun markerOfAnEnclosingListReturnsToThatLevel() {
+        val doc = parser.parseDocument("* a\n** b\n*** c\n* d\n** e")
+        val top = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("a", "d"), itemTexts(top))
+        val second = assertIs<ListBlock>(top.items[0].blocks.single())
+        assertEquals(listOf("b"), itemTexts(second))
+        assertEquals(listOf("c"), itemTexts(assertIs<ListBlock>(second.items[0].blocks.single())))
+        assertEquals(listOf("e"), itemTexts(assertIs<ListBlock>(top.items[1].blocks.single())))
+    }
+
+    @Test
+    fun blankLineDoesNotSeparateListsButALineCommentDoes() {
+        val fused = parser.parseDocument("* a\n\n. b")
+        val list = assertIs<ListBlock>(fused.blocks.single())
+        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items.single().blocks.single())))
+
+        val separated = parser.parseDocument("* a\n\n//\n\n. b")
+        assertEquals(3, separated.blocks.size)
+        assertEquals(ListVariant.UNORDERED, assertIs<ListBlock>(separated.blocks[0]).variant)
+        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(separated.blocks[2]).variant)
+    }
+
+    @Test
+    fun explicitNumbersFormOneList() {
+        val doc = parser.parseDocument("1. one\n2. two\n* nested\n3. three")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("one", "two", "three"), itemTexts(list))
+        assertEquals(listOf("nested"), itemTexts(assertIs<ListBlock>(list.items[1].blocks.single())))
+    }
+
+    @Test
+    fun indentedMarkersAreListItems() {
+        val doc = parser.parseDocument("* a\n  ** b *bold*\n     wrapped\n  ** c\n* d")
+        val top = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("a", "d"), itemTexts(top))
+        val nested = assertIs<ListBlock>(top.items[0].blocks.single())
+        assertEquals(listOf("b bold\nwrapped", "c"), itemTexts(nested))
+        val item = nested.items[0]
+        assertEquals("**", item.marker)
+        assertEquals(Position(2, 3), item.location?.start)
+        val strong = assertIs<InlineSpan>(item.principal[1])
+        assertEquals(Position(2, 8), strong.location?.start)
+        assertEquals(Position(2, 13), strong.location?.end)
+    }
+
+    @Test
+    fun indentationDoesNotDecideNesting() {
+        // Same marker, so one flat list in spite of the indentation.
+        val doc = parser.parseDocument("* a\n  * b\n    * c")
+        assertEquals(listOf("a", "b", "c"), itemTexts(assertIs<ListBlock>(doc.blocks.single())))
+    }
+
+    @Test
+    fun indentedListStartsAtTheTopLevel() {
+        val doc = parser.parseDocument("  - one\n  - two")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("one", "two"), itemTexts(list))
+        assertEquals(Position(1, 3), list.location?.start)
+    }
 }
