@@ -44,15 +44,16 @@ jobs:
           distribution: 'zulu'
           java-version: 21
 
+      # Sync first: the TCK names the Node.js version it is tested with.
+      - name: Sync official TCK
+        if: github.event_name != 'pull_request'
+        run: ./scripts/sync-official-tck.sh
+
       - name: Set up Node.js
         if: github.event_name != 'pull_request'
         uses: actions/setup-node@v7
         with:
-          node-version: 22
-
-      - name: Sync official TCK
-        if: github.event_name != 'pull_request'
-        run: ./scripts/sync-official-tck.sh
+          node-version-file: tck-quality-testing/official-tck/repository/.node-version
 
       # A TCK regression must still publish its own bad news, so the harness
       # is allowed to fail here. Gating on the pass count is build.yml's job.
