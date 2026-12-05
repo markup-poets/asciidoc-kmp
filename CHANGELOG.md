@@ -75,6 +75,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Wrapped list-item text stays in the item** (#154). The text of a list
+  item used to end at the first line break: `* item one` followed by a line
+  `wrapped text` produced a one-item list, a paragraph, and a second list for
+  the next item. The item text now continues until a blank line, a `+`
+  continuation, another list item, or the start of a block. Leading
+  indentation of a wrapped line is not part of the text.
+- **Comments are no longer content** (#154). `// line comments` and `////`
+  delimited comment blocks used to become paragraphs. The parser now emits a
+  `CommentBlock` for a run of comment lines and for a comment block, which the
+  HTML renderer already renders as nothing. A comment line inside a paragraph
+  or between list items is dropped without splitting the paragraph or list,
+  comment lines in the document header (and above the title) are skipped, and
+  a comment between a block attribute line or block title and its block no
+  longer detaches them. The ASG JSON serializer leaves comments out, since
+  the ASG has no comment node.
 - **The revision line below the author line is recognised.** A line such as
   `v1.0, 2026-01-05: First draft` used to end the document header: it became
   a paragraph, and attribute entries after it (`:icons:`, `:stem:`, `:toc:`)
