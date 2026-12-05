@@ -994,20 +994,31 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun blankLineSeparatesListsWithUnrelatedMarkers() {
-        val doc = parser.parseDocument("* a\n** b\n\n. c\n\n- d")
-        assertEquals(3, doc.blocks.size)
-        assertEquals(listOf("a"), itemTexts(assertIs<ListBlock>(doc.blocks[0])))
-        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(doc.blocks[1]).variant)
-        assertEquals(listOf("d"), itemTexts(assertIs<ListBlock>(doc.blocks[2])))
+    fun blankLineDoesNotSeparateListsButALineCommentDoes() {
+        val fused = parser.parseDocument("* a\n\n. b")
+        val list = assertIs<ListBlock>(fused.blocks.single())
+        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items.single().blocks.single())))
+
+        val separated = parser.parseDocument("* a\n\n//\n\n. b")
+        assertEquals(3, separated.blocks.size)
+        assertEquals(ListVariant.UNORDERED, assertIs<ListBlock>(separated.blocks[0]).variant)
+        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(separated.blocks[2]).variant)
     }
 
     @Test
-    fun blankLineKeepsSameMarkerEnclosingMarkerAndDeeperMarkerInTheList() {
-        val doc = parser.parseDocument("* a\n\n** b\n\n* c\n\n* d")
+    fun blankLineBeforeADifferentMarkerNestsInTheDeepestItem() {
+        // Same input and expected nesting as the acdc fixture block_monotonic_coverage.adoc
+        // (https://github.com/nlopes/acdc, MIT OR Apache-2.0), where both its Asciidoctor
+        // and draft modes agree.
+        val doc = parser.parseDocument("* Item one\n* Item two\n** Nested item\n\n. First\n. Second\n.. Nested ordered")
         val list = assertIs<ListBlock>(doc.blocks.single())
-        assertEquals(listOf("a", "c", "d"), itemTexts(list))
-        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items[0].blocks.single())))
+        assertEquals(listOf("Item one", "Item two"), itemTexts(list))
+        val nested = assertIs<ListBlock>(list.items[1].blocks.single())
+        assertEquals(listOf("Nested item"), itemTexts(nested))
+        val ordered = assertIs<ListBlock>(nested.items.single().blocks.single())
+        assertEquals(ListVariant.ORDERED, ordered.variant)
+        assertEquals(listOf("First", "Second"), itemTexts(ordered))
+        assertEquals(listOf("Nested ordered"), itemTexts(assertIs<ListBlock>(ordered.items[1].blocks.single())))
     }
 
     @Test

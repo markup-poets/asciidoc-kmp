@@ -1094,7 +1094,6 @@ class BlockTreeParser {
          * this list's and from every enclosing list's ([ancestorMarkers])
          * starts a list nested in the current item, and an item with an
          * enclosing list's marker ends this list and continues that one.
-         * A blank line followed by an unrelated marker ends the list.
          */
         fun parseList(metadata: BlockMetadata? = null, ancestorMarkers: List<String> = emptyList()): ListBlock {
             val items = mutableListOf<ListItem>()
@@ -1106,16 +1105,7 @@ class BlockTreeParser {
                     var ahead = 1
                     while (reader.peekAt(ahead)?.isBlank() == true) ahead++
                     val nextLine = reader.peekAt(ahead) ?: break
-                    val nextMarker = listItemRegex.matchEntire(nextLine)?.groupValues?.get(2) ?: break
-                    // After a blank line an item continues this list or an
-                    // enclosing one, or nests one level deeper with a longer
-                    // marker (`*` then `**`). Any other marker starts a new,
-                    // separate list.
-                    val current = marker ?: break
-                    val continues = isSameListMarker(nextMarker, current) ||
-                        ancestorMarkers.any { isSameListMarker(nextMarker, it) } ||
-                        (nextMarker.first() == current.first() && nextMarker.length > current.length)
-                    if (!continues) break
+                    if (listItemRegex.matchEntire(nextLine) == null) break
                     repeat(ahead) { reader.next() }
                     continue
                 }
