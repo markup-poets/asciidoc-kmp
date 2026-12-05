@@ -6,6 +6,7 @@ import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.LeafBlockName
 import org.markup.poet.asciidoc.asg.SpanVariant
 import org.markup.poet.asciidoc.asg.TableBlock
+import org.markup.poet.asciidoc.asg.TableCellStyle
 import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.plainText
 import kotlin.test.Test
@@ -159,5 +160,107 @@ class TableParsingTest {
         val cell = table.rows.single().cells.single()
         assertEquals(2, cell.location?.start?.line)
         assertEquals(2, cell.location?.start?.col)
+    }
+
+    // --- Cell specs (#154) ---
+
+    @Test
+    fun rowSpanCoversTheColumnInTheRowsBelow() {
+        val table = parseTable("|===\n|a |b\n.2+|span |c\n|d\n|e |f\n|===")
+        assertEquals(listOf(listOf("a", "b"), listOf("span", "c"), listOf("d"), listOf("e", "f")), cellTexts(table))
+        val span = table.rows[1].cells[0]
+        assertEquals(2, span.rowSpan)
+        assertEquals(1, span.colSpan)
+    }
+
+    @Test
+    fun combinedColumnAndRowSpan() {
+        val table = parseTable("[cols=\"3*\"]\n|===\n2.2+|big |c\n|f\n|g |h |i\n|===")
+        assertEquals(listOf(listOf("big", "c"), listOf("f"), listOf("g", "h", "i")), cellTexts(table))
+        val big = table.rows[0].cells[0]
+        assertEquals(2, big.colSpan)
+        assertEquals(2, big.rowSpan)
+    }
+
+    @Test
+    fun rowSpanInTheLastColumn() {
+        val table = parseTable("|===\n|a .2+|tall\n|b\n|c |d\n|===")
+        assertEquals(listOf(listOf("a", "tall"), listOf("b"), listOf("c", "d")), cellTexts(table))
+    }
+
+    @Test
+    fun alignmentSpecStartsACellInsteadOfDroppingTheRow() {
+        val table = parseTable("|===\n^|centered >|right\n<|left |plain\n|===")
+        assertEquals(listOf(listOf("centered", "right"), listOf("left", "plain")), cellTexts(table))
+        assertEquals(TableColumnAlignment.CENTER, table.rows[0].cells[0].alignment)
+        assertEquals(TableColumnAlignment.RIGHT, table.rows[0].cells[1].alignment)
+        assertEquals(TableColumnAlignment.LEFT, table.rows[1].cells[0].alignment)
+        assertEquals(null, table.rows[1].cells[1].alignment)
+    }
+
+    @Test
+    fun verticalAlignmentIsAcceptedInACellSpec() {
+        val table = parseTable("|===\n.^|middle ^.>|both\n|===")
+        assertEquals(listOf(listOf("middle", "both")), cellTexts(table))
+        assertEquals(null, table.rows[0].cells[0].alignment)
+        assertEquals(TableColumnAlignment.CENTER, table.rows[0].cells[1].alignment)
+    }
+
+    @Test
+    fun styleLetterSetsTheCellStyle() {
+        val table = parseTable("|===\na|asciidoc m|mono\ns|strong |plain\n|===")
+        assertEquals(listOf(listOf("asciidoc", "mono"), listOf("strong", "plain")), cellTexts(table))
+        assertEquals(TableCellStyle.ASCIIDOC, table.rows[0].cells[0].style)
+        assertEquals(TableCellStyle.MONOSPACE, table.rows[0].cells[1].style)
+        assertEquals(TableCellStyle.STRONG, table.rows[1].cells[0].style)
+        assertEquals(null, table.rows[1].cells[1].style)
+    }
+
+    @Test
+    fun loneLetterBetweenCellsIsContentNotAStyle() {
+        val table = parseTable("|===\n|a|b\n|===")
+        assertEquals(listOf(listOf("a", "b")), cellTexts(table))
+        assertEquals(null, table.rows[0].cells[1].style)
+    }
+
+    @Test
+    fun fullCellSpecCombinesSpanAlignmentAndStyle() {
+        val table = parseTable("[cols=\"2*\"]\n|===\n2+^e|title\n|a |b\n|===")
+        val title = table.rows[0].cells.single()
+        assertEquals(2, title.colSpan)
+        assertEquals(TableColumnAlignment.CENTER, title.alignment)
+        assertEquals(TableCellStyle.EMPHASIS, title.style)
+    }
+
+    @Test
+    fun duplicationFactorRepeatsTheCell() {
+        val table = parseTable("|===\n3*|same\n|a |b |c\n|===")
+        assertEquals(3, table.columns.size)
+        assertEquals(listOf(listOf("same", "same", "same"), listOf("a", "b", "c")), cellTexts(table))
+    }
+
+    @Test
+    fun colsStyleLetterSetsTheColumnStyle() {
+        val table = parseTable("[cols=\"1a,^.^2m,25%\"]\n|===\n|x |y |z\n|===")
+        assertEquals(
+            listOf(TableCellStyle.ASCIIDOC, TableCellStyle.MONOSPACE, TableCellStyle.DEFAULT),
+            table.columns.map { it.style },
+        )
+        assertEquals(TableColumnAlignment.CENTER, table.columns[1].alignment)
+        assertEquals(listOf(1, 2, 25), table.columns.map { it.width })
+    }
+
+    @Test
+    fun footerOptionMakesTheLastRowTheFooter() {
+        val table = parseTable("[%header%footer]\n|===\n|h1 |h2\n|a |b\n|f1 |f2\n|===")
+        assertEquals(listOf("h1", "h2"), table.header?.cells?.map { plainText(it.inlines) })
+        assertEquals(listOf(listOf("a", "b")), cellTexts(table))
+        assertEquals(listOf("f1", "f2"), table.footer?.cells?.map { plainText(it.inlines) })
+
+        val named = parseTable("[options=\"footer\"]\n|===\n|a\n|f\n|===")
+        assertEquals(listOf(listOf("a")), cellTexts(named))
+        assertEquals("f", plainText(named.footer!!.cells.single().inlines))
+
+        assertEquals(null, parseTable("|===\n|a\n|b\n|===").footer)
     }
 }

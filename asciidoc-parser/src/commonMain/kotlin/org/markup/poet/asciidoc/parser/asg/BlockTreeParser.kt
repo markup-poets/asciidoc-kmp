@@ -31,6 +31,7 @@ import org.markup.poet.asciidoc.asg.Position
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
 import org.markup.poet.asciidoc.asg.TableCell
+import org.markup.poet.asciidoc.asg.TableCellStyle
 import org.markup.poet.asciidoc.asg.TableColumn
 import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.TableRow
@@ -121,14 +122,27 @@ class BlockTreeParser {
         /** `|===` (3+ `=`) opens and closes a table. */
         val tableDelimiterRegex = Regex("""^\|={3,}$""")
 
-        /** A table line that starts cells: optional `N+` span spec, then `|`. */
-        val tableRowStartRegex = Regex("""^(\d+\+)?\|""")
+        /**
+         * A cell spec, the text directly before a cell's `|`:
+         * `[colspan][.rowspan]+` or `[factor]*`, then `[halign][.valign]`, then a
+         * style letter. Groups: 1 colspan/factor, 2 rowspan, 3 operator,
+         * 4 horizontal alignment, 5 vertical alignment, 6 style.
+         */
+        const val CELL_SPEC = """(?:(\d+)?(?:\.(\d+))?([+*]))?([<^>])?(?:\.([<^>]))?([adehlms])?"""
 
-        /** A `N+` column-span spec at the end of the text preceding a `|` boundary. */
-        val tableCellSpanSpecRegex = Regex("""(?:^|\s)(\d+)\+$""")
+        /** A table line that starts cells: optional cell spec, then `|`. */
+        val tableRowStartRegex = Regex("""^$CELL_SPEC\|""")
 
-        /** One item of a `cols` attribute: `[repeat*][alignment][width][%][style]`. */
-        val tableColsItemRegex = Regex("""^(?:(\d+)\*)?([<^>])?(\d+)?%?[a-z]?$""")
+        /** A whole string that is a cell spec (the text before the first `|` of a line). */
+        val tableCellSpecRegex = Regex("""^$CELL_SPEC$""")
+
+        /** A cell spec trailing a cell's content, separated from it by whitespace. */
+        val tableTrailingCellSpecRegex = Regex("""\s$CELL_SPEC$""")
+
+        /** One item of a `cols` attribute: `[repeat*][halign][.valign][width][%][style]`. */
+        val tableColsItemRegex = Regex("""^(?:(\d+)\*)?([<^>])?(?:\.[<^>])?(\d+)?%?([a-z])?$""")
+
+        val tableCellStyles = TableCellStyle.entries.associateBy { it.letter }
 
         /**
          * The author line directly below the document title: 2+ capitalized
@@ -699,12 +713,14 @@ class BlockTreeParser {
         // -------------------------------------------------------------------
 
         /**
-         * A `|===` delimited table. Cells are split on unescaped `|` (a `N+`
-         * prefix spans N columns); a line without a leading `|` continues the
-         * previous cell. The column count comes from the `cols` attribute when
-         * present, otherwise from the first row. The first row becomes the
-         * header for `%header`/`options="header"` tables, or implicitly when
-         * the delimiter-adjacent first line is followed by a blank line.
+         * A `|===` delimited table. Cells are split on unescaped `|`; a cell
+         * spec before the `|` sets spans, repetition, alignment and style. A
+         * line that does not start a cell continues the previous cell. The
+         * column count comes from the `cols` attribute when present, otherwise
+         * from the first row. The first row becomes the header for
+         * `%header`/`options="header"` tables, or implicitly when the
+         * delimiter-adjacent first line is followed by a blank line. The last
+         * row becomes the footer for `%footer`/`options="footer"` tables.
          */
         private fun parseTable(metadata: BlockMetadata?): TableBlock {
             val openLineIndex = reader.index
@@ -736,11 +752,14 @@ class BlockTreeParser {
                 if (tableRowStartRegex.containsMatchIn(text)) {
                     val lineCells = tableLineCells(text)
                     lineCells.forEach { cell ->
-                        pendingCells += PendingTableCell(cell.colSpan, nonBlankOrdinal).apply {
-                            addSegment(lineIndex, cell.startCol, cell.text)
+                        // `3*|x` stands for three identical cells.
+                        repeat(cell.repeat) {
+                            pendingCells += PendingTableCell(cell, nonBlankOrdinal).apply {
+                                addSegment(lineIndex, cell.startCol, cell.text)
+                            }
                         }
                     }
-                    if (nonBlankOrdinal == 0) firstLineCellCount = lineCells.size
+                    if (nonBlankOrdinal == 0) firstLineCellCount = lineCells.sumOf { it.repeat * it.colSpan }
                 } else {
                     // Continuation of the previous cell's content.
                     pendingCells.lastOrNull()?.addSegment(lineIndex, 1, text)
@@ -752,31 +771,52 @@ class BlockTreeParser {
             val colCount = columns.size
             val cells = pendingCells.map { it.toCell(inlineParser) to it.startLineOrdinal }
 
-            // Group the flat cell sequence into rows of colCount columns.
+            // Group the flat cell sequence into rows of colCount columns. A
+            // cell spanning rows covers its columns in the rows below, so
+            // those rows need fewer cells.
             val rows = mutableListOf<TableRow>()
             var current = mutableListOf<TableCell>()
-            var width = 0
-            for ((cell, _) in cells) {
-                current += cell
-                width += cell.colSpan
-                if (width >= colCount) {
-                    rows += tableRow(current)
-                    current = mutableListOf()
-                    width = 0
+            val rowsStillCovered = IntArray(colCount) // per column: rows below the current one a span reaches
+            val covered = BooleanArray(colCount) // per column: covered in the current row by a span from above
+            var column = 0
+            fun skipCovered() {
+                while (column < colCount && covered[column]) column++
+            }
+            fun endRow() {
+                rows += tableRow(current)
+                current = mutableListOf()
+                for (c in 0 until colCount) {
+                    covered[c] = rowsStillCovered[c] > 0
+                    if (covered[c]) rowsStillCovered[c]--
                 }
+                column = 0
+                skipCovered()
+            }
+            for ((cell, _) in cells) {
+                // A row fully covered by spans from above holds no cells.
+                while (column >= colCount && covered.any { it }) endRow()
+                current += cell
+                for (c in column until minOf(column + cell.colSpan, colCount)) {
+                    rowsStillCovered[c] = cell.rowSpan - 1
+                }
+                column += cell.colSpan
+                skipCovered()
+                if (column >= colCount) endRow()
             }
             if (current.isNotEmpty()) rows += tableRow(current)
 
-            val explicitHeader = metadata?.options?.contains("header") == true ||
-                metadata?.named?.get("options")?.split(',')?.map { it.trim() }?.contains("header") == true
+            val explicitHeader = hasTableOption(metadata, "header")
             val implicitHeader = firstLineIsAdjacent && blankAfterFirstLine &&
                 cells.any { it.second > 0 } // header only makes sense with body rows
             val hasHeader = rows.size > 1 && (explicitHeader || implicitHeader)
+            val body = if (hasHeader) rows.drop(1) else rows
+            val hasFooter = body.isNotEmpty() && hasTableOption(metadata, "footer")
 
             return TableBlock(
                 columns = columns,
                 header = if (hasHeader) rows.first() else null,
-                rows = if (hasHeader) rows.drop(1) else rows,
+                rows = if (hasFooter) body.dropLast(1) else body,
+                footer = if (hasFooter) body.last() else null,
                 metadata = metadata,
                 location = Location(
                     Position(openLineIndex + 1, 1),
@@ -784,6 +824,11 @@ class BlockTreeParser {
                 ),
             )
         }
+
+        /** True for `[%name]` and for `[options="...,name,..."]`. */
+        private fun hasTableOption(metadata: BlockMetadata?, name: String): Boolean =
+            metadata?.options?.contains(name) == true ||
+                metadata?.named?.get("options")?.split(',')?.any { it.trim() == name } == true
 
         private fun tableRow(cells: List<TableCell>): TableRow = TableRow(
             cells = cells,
@@ -805,7 +850,8 @@ class BlockTreeParser {
                     else -> TableColumnAlignment.LEFT
                 }
                 val width = match.groupValues[3].toIntOrNull() ?: 1
-                repeat(repetitions) { columns += TableColumn(alignment, width) }
+                val style = tableCellStyles[match.groupValues[4].firstOrNull()] ?: TableCellStyle.DEFAULT
+                repeat(repetitions) { columns += TableColumn(alignment, width, style) }
             }
             return columns.ifEmpty { null }
         }
@@ -819,21 +865,46 @@ class BlockTreeParser {
             val cells = mutableListOf<TableLineCell>()
             boundaries.forEachIndexed { index, boundary ->
                 val prefixStart = if (index == 0) 0 else boundaries[index - 1] + 1
-                val prefix = line.substring(prefixStart, boundary)
-                val colSpan = tableCellSpanSpecRegex.find(prefix)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+                val spec = cellSpecBefore(line.substring(prefixStart, boundary), atLineStart = index == 0)
                 val contentEnd = if (index + 1 < boundaries.size) boundaries[index + 1] else line.length
                 var content = line.substring(boundary + 1, contentEnd)
-                // The next cell's span spec trails this cell's content; peel it off.
+                // The next cell's spec trails this cell's content; peel it off.
                 if (index + 1 < boundaries.size) {
-                    tableCellSpanSpecRegex.find(content)?.let { content = content.substring(0, it.range.first) }
+                    cellSpecBefore(content, atLineStart = false)?.let { content = content.substring(0, it.range.first) }
                 }
+                val operator = spec?.groupValues?.get(3).orEmpty()
+                val count = spec?.groupValues?.get(1)?.toIntOrNull() ?: 1
                 cells += TableLineCell(
-                    colSpan = colSpan,
+                    colSpan = if (operator == "+") count else 1,
+                    rowSpan = if (operator == "+") spec?.groupValues?.get(2)?.toIntOrNull() ?: 1 else 1,
+                    repeat = if (operator == "*") count else 1,
+                    alignment = when (spec?.groupValues?.get(4)) {
+                        "<" -> TableColumnAlignment.LEFT
+                        "^" -> TableColumnAlignment.CENTER
+                        ">" -> TableColumnAlignment.RIGHT
+                        else -> null
+                    },
+                    style = tableCellStyles[spec?.groupValues?.get(6)?.firstOrNull()],
                     startCol = boundary + 2, // 1-based col of the first content char
                     text = content.replace("\\|", "|"),
                 )
             }
             return cells
+        }
+
+        /**
+         * The cell spec at the end of [text], the text between two `|`
+         * boundaries (or before the first one). A spec is separated from
+         * preceding content by whitespace. Text that is nothing but a spec
+         * counts too. Between two cells a lone style letter is content, not a
+         * spec: `|a|b` is two cells with the content `a` and `b`.
+         */
+        private fun cellSpecBefore(text: String, atLineStart: Boolean): MatchResult? {
+            tableTrailingCellSpecRegex.find(text)?.takeIf { it.value.length > 1 }?.let { return it }
+            val whole = tableCellSpecRegex.matchEntire(text)?.takeIf { it.value.isNotEmpty() } ?: return null
+            val loneStyleLetter = whole.groupValues[3].isEmpty() && whole.groupValues[4].isEmpty() &&
+                whole.groupValues[5].isEmpty()
+            return whole.takeUnless { loneStyleLetter && !atLineStart }
         }
 
         // -------------------------------------------------------------------
@@ -1344,6 +1415,10 @@ class BlockTreeParser {
 /** One cell as it appears on a single table line: span spec, text start col, raw text. */
 private data class TableLineCell(
     val colSpan: Int,
+    val rowSpan: Int,
+    val repeat: Int,
+    val alignment: TableColumnAlignment?,
+    val style: TableCellStyle?,
     val startCol: Int,
     val text: String,
 )
@@ -1356,7 +1431,7 @@ private data class TableLineCell(
 private class SourceSegment(val lineIndex: Int, val startCol: Int, val text: String)
 
 private class PendingTableCell(
-    val colSpan: Int,
+    private val spec: TableLineCell,
     val startLineOrdinal: Int,
 ) {
     private val sourceLines = mutableListOf<Int>() // 0-based
@@ -1383,7 +1458,13 @@ private class PendingTableCell(
             }
         }
         if (segments.isEmpty()) {
-            return TableCell(inlines = emptyList(), colSpan = colSpan)
+            return TableCell(
+                inlines = emptyList(),
+                colSpan = spec.colSpan,
+                rowSpan = spec.rowSpan,
+                alignment = spec.alignment,
+                style = spec.style,
+            )
         }
         val lineStarts = ArrayList<Int>(segments.size)
         var offset = 0
@@ -1396,7 +1477,10 @@ private class PendingTableCell(
         val last = segments.last()
         return TableCell(
             inlines = inlines,
-            colSpan = colSpan,
+            colSpan = spec.colSpan,
+            rowSpan = spec.rowSpan,
+            alignment = spec.alignment,
+            style = spec.style,
             location = Location(
                 Position(segments.first().sourceLine, segments.first().startCol),
                 Position(last.sourceLine, last.startCol + last.text.length - 1),

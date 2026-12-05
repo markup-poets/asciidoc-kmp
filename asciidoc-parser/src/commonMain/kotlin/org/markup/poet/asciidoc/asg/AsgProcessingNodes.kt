@@ -68,18 +68,36 @@ enum class TableColumnAlignment(val asgName: String) {
     RIGHT("right"),
 }
 
-/** One column definition from the `cols` attribute (alignment + relative width). */
+/** Content style of a cell, from the style letter of a cell spec (`a|`) or a `cols` item (`1a`). */
+enum class TableCellStyle(val asgName: String, val letter: Char) {
+    DEFAULT("default", 'd'),
+    ASCIIDOC("asciidoc", 'a'),
+    EMPHASIS("emphasis", 'e'),
+    HEADER("header", 'h'),
+    LITERAL("literal", 'l'),
+    MONOSPACE("monospace", 'm'),
+    STRONG("strong", 's'),
+}
+
+/** One column definition from the `cols` attribute (alignment, relative width, cell style). */
 data class TableColumn(
     val alignment: TableColumnAlignment = TableColumnAlignment.LEFT,
     val width: Int = 1,
+    val style: TableCellStyle = TableCellStyle.DEFAULT,
 )
 
-/** One table cell; [colSpan] > 1 comes from a `N+|` cell spec. */
+/**
+ * One table cell. [colSpan] and [rowSpan] come from a `N+|` / `.N+|` /
+ * `N.M+|` cell spec. [alignment] and [style] are set only when the cell spec
+ * names them; null means the cell takes them from its column.
+ */
 data class TableCell(
     val inlines: List<Inline>,
     val colSpan: Int = 1,
     val rowSpan: Int = 1,
     override val location: Location? = null,
+    val alignment: TableColumnAlignment? = null,
+    val style: TableCellStyle? = null,
 ) : AsgNode
 
 /** One table row (a full set of cells covering the table's columns). */
@@ -98,7 +116,10 @@ data class TableRow(
  * [columns] comes from the `cols` attribute when present, otherwise it is
  * derived from the first row (all LEFT, width 1). [header] is set for an
  * explicit `%header`/`options="header"` table or the implicit form (first row
- * on the delimiter-adjacent line followed by a blank line).
+ * on the delimiter-adjacent line followed by a blank line). [footer] is the
+ * last row of a `%footer`/`options="footer"` table; it is not part of [rows].
+ * A row holds only the cells that start in it: columns covered by a cell
+ * spanning down from a row above have no cell in the rows below.
  */
 data class TableBlock(
     val columns: List<TableColumn>,
@@ -106,6 +127,7 @@ data class TableBlock(
     val rows: List<TableRow>,
     val metadata: BlockMetadata? = null,
     override val location: Location? = null,
+    val footer: TableRow? = null,
 ) : Block
 
 /** A `[[[id]]]` bibliography entry collected by the bibliography manager. */
