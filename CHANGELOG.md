@@ -85,6 +85,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Table cell specs are parsed** (#154). Only the column span `N+|` was
+  recognised. A row span (`.2+|`) or a style letter (`a|`) ended up as text
+  in the neighbouring cell, and a line starting with an alignment spec (`^|`)
+  dropped its whole row. The parser now reads the full cell spec: column and
+  row spans (`2+`, `.2+`, `2.3+`), repeated cells (`3*`), horizontal alignment
+  (`<`, `^`, `>`; vertical alignment is accepted and ignored) and the style
+  letter. `TableCell` gained `alignment` and `style`, `TableColumn` gained
+  `style` (from `cols="1a,2m"`), and `rowSpan` is now set. Rows below a
+  spanning cell hold only the cells that start in them. With `%footer` the
+  last row is `TableBlock.footer` instead of a body row. The HTML renderer
+  emits `rowspan`, `<tfoot>`, per-cell alignment, `<th>` for header-style
+  cells and `<strong>` / `<em>` / `<code>` / `<pre>` for the text styles.
+  The content of an AsciiDoc-style cell (`a|`) is still parsed as inline
+  text, not as blocks.
 - **Wrapped list-item text stays in the item** (#154). The text of a list
   item used to end at the first line break: `* item one` followed by a line
   `wrapped text` produced a one-item list, a paragraph, and a second list for

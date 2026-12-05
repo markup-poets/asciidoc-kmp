@@ -23,6 +23,9 @@ import org.markup.poet.asciidoc.asg.ParentBlockName
 import org.markup.poet.asciidoc.asg.RawBlock
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
+import org.markup.poet.asciidoc.asg.TableCell
+import org.markup.poet.asciidoc.asg.TableCellStyle
+import org.markup.poet.asciidoc.asg.TableColumn
 import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.TableRow
 import org.markup.poet.asciidoc.asg.builtInBlockStyles
@@ -529,12 +532,28 @@ class DefaultBlockRenderer(
 
         // Rendered before build {} — the shared builder is not re-entrant.
         val title = renderBlockTitle(table.metadata, context)
-        val header = table.header?.let { row ->
-            row.cells.mapIndexed { index, cell -> renderInlineContent(cell.inlines, context) to cellAttributes(table, row, index) }
+        val allRows = listOfNotNull(table.header) + table.rows + listOfNotNull(table.footer)
+        val startColumns = cellStartColumns(allRows, table.columns.size)
+        var rowIndex = 0
+        fun renderRow(row: TableRow, section: String): List<RenderedCell> = row.cells.zip(startColumns[rowIndex++]) { cell, start ->
+            val column = table.columns.getOrNull(start)
+            val style = cell.style ?: column?.style ?: TableCellStyle.DEFAULT
+            val content = renderInlineContent(cell.inlines, context)
+            RenderedCell(
+                tag = if (section == "thead" || style == TableCellStyle.HEADER) "th" else "td",
+                attributes = cellAttributes(cell, column),
+                content = when (style) {
+                    TableCellStyle.STRONG -> "<strong>$content</strong>"
+                    TableCellStyle.EMPHASIS -> "<em>$content</em>"
+                    TableCellStyle.MONOSPACE -> "<code>$content</code>"
+                    TableCellStyle.LITERAL -> "<pre>$content</pre>"
+                    TableCellStyle.DEFAULT, TableCellStyle.HEADER, TableCellStyle.ASCIIDOC -> content
+                },
+            )
         }
-        val body = table.rows.map { row ->
-            row.cells.mapIndexed { index, cell -> renderInlineContent(cell.inlines, context) to cellAttributes(table, row, index) }
-        }
+        val header = table.header?.let { renderRow(it, "thead") }
+        val body = table.rows.map { renderRow(it, "tbody") }
+        val footer = table.footer?.let { renderRow(it, "tfoot") }
 
         // Column widths from `cols` only matter when they differ.
         val widths = table.columns.map { it.width }
@@ -558,10 +577,10 @@ class DefaultBlockRenderer(
                 openTag("thead")
                 text("\n")
                 openTag("tr")
-                header.forEach { (content, cellAttrs) ->
-                    openTag("th", cellAttrs)
-                    text(content)
-                    closeTag("th")
+                header.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
                 }
                 closeTag("tr")
                 text("\n")
@@ -572,35 +591,69 @@ class DefaultBlockRenderer(
             body.forEach { cells ->
                 text("\n")
                 openTag("tr")
-                cells.forEach { (content, cellAttrs) ->
-                    openTag("td", cellAttrs)
-                    text(content)
-                    closeTag("td")
+                cells.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
                 }
                 closeTag("tr")
             }
             text("\n")
             closeTag("tbody")
+            if (footer != null) {
+                text("\n")
+                openTag("tfoot")
+                text("\n")
+                openTag("tr")
+                footer.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
+                }
+                closeTag("tr")
+                text("\n")
+                closeTag("tfoot")
+            }
             text("\n")
             closeTag("table")
         }
     }
 
-    /** The class/colspan attributes of the cell at [index] of [row]. */
-    private fun cellAttributes(table: TableBlock, row: TableRow, index: Int): Map<String, String> {
-        // The column a cell lands in accounts for the spans of the cells before it.
-        val columnIndex = row.cells.take(index).sumOf { it.colSpan }
-        val alignment = table.columns.getOrNull(columnIndex)?.alignment ?: TableColumnAlignment.LEFT
+    private class RenderedCell(val tag: String, val attributes: Map<String, String>, val content: String)
+
+    /** The class/colspan/rowspan attributes of [cell]; its own alignment wins over the [column]'s. */
+    private fun cellAttributes(cell: TableCell, column: TableColumn?): Map<String, String> {
         val attrs = mutableMapOf<String, String>()
-        when (alignment) {
+        when (cell.alignment ?: column?.alignment ?: TableColumnAlignment.LEFT) {
             TableColumnAlignment.LEFT -> Unit
             TableColumnAlignment.CENTER -> attrs["class"] = "halign-center"
             TableColumnAlignment.RIGHT -> attrs["class"] = "halign-right"
         }
-        val cell = row.cells[index]
         if (cell.colSpan > 1) attrs["colspan"] = cell.colSpan.toString()
         if (cell.rowSpan > 1) attrs["rowspan"] = cell.rowSpan.toString()
         return attrs
+    }
+
+    /**
+     * For each row, the column each of its cells starts in. That depends on
+     * the column spans of the cells before it in the row and on cells
+     * spanning down from the rows above, which cover columns without having
+     * a cell there.
+     */
+    private fun cellStartColumns(rows: List<TableRow>, columnCount: Int): List<List<Int>> {
+        val rowsStillCovered = IntArray(columnCount)
+        return rows.map { row ->
+            val covered = BooleanArray(columnCount) { rowsStillCovered[it] > 0 }
+            for (c in 0 until columnCount) if (covered[c]) rowsStillCovered[c]--
+            var column = 0
+            row.cells.map { cell ->
+                while (column < columnCount && covered[column]) column++
+                val start = column
+                for (c in start until minOf(start + cell.colSpan, columnCount)) rowsStillCovered[c] = cell.rowSpan - 1
+                column += cell.colSpan
+                start
+            }
+        }
     }
 
     // -----------------------------------------------------------------------
