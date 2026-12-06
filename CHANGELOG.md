@@ -85,6 +85,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Lists nest by marker, and markers may be indented** (#154). Only a
+  longer run of the same character nested (`*` then `**`); any other marker
+  started a separate top-level list, and an indented marker line became a
+  paragraph. Now an item whose marker differs from the current list's and from
+  every enclosing list's starts a list nested in the current item (`-` then
+  `*`, `*` then `.`), an item with an enclosing list's marker continues that
+  list, and leading whitespace before a marker is allowed and has no meaning.
+  **Behaviour change:** a blank line no longer separates an unordered list
+  from a following ordered list (or any two lists with different markers);
+  the second list nests in the last item of the first, as in Asciidoctor and
+  in acdc's fixtures. Put a `//` line between blank lines to keep adjacent
+  lists apart.
 - **Table cell specs are parsed** (#154). Only the column span `N+|` was
   recognised. A row span (`.2+|`) or a style letter (`a|`) ended up as text
   in the neighbouring cell, and a line starting with an alignment spec (`^|`)

@@ -96,7 +96,8 @@ class BlockTreeParser {
          */
         const val MAX_HEADING_MARKERS = 6
         val attributeEntryRegex = Regex("""^:([A-Za-z0-9_][A-Za-z0-9_-]*):(?: (.*))?$""")
-        val listItemRegex = Regex("""^(\*+|\.+|-|\d+\.) (.+)$""")
+        // Groups: 1 indentation, 2 marker, 3 text. Indentation is allowed and has no meaning.
+        val listItemRegex = Regex("""^(\s*)(\*+|\.+|-|\d+\.) (.+)$""")
         val dlistItemRegex = Regex("""^([^\s:].*?)(::)(?: (.+))?$""")
         val blockAttributeRegex = Regex("""^\[([^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
@@ -1087,7 +1088,14 @@ class BlockTreeParser {
         // Lists
         // -------------------------------------------------------------------
 
-        fun parseList(metadata: BlockMetadata? = null): ListBlock {
+        /**
+         * Parses a list and the lists nested in it. Nesting follows the
+         * markers, not the indentation: an item whose marker differs from
+         * this list's and from every enclosing list's ([ancestorMarkers])
+         * starts a list nested in the current item, and an item with an
+         * enclosing list's marker ends this list and continues that one.
+         */
+        fun parseList(metadata: BlockMetadata? = null, ancestorMarkers: List<String> = emptyList()): ListBlock {
             val items = mutableListOf<ListItem>()
             var marker: String? = null
             while (!reader.eof) {
@@ -1121,25 +1129,23 @@ class BlockTreeParser {
                     continue
                 }
                 val match = listItemRegex.matchEntire(line) ?: break
-                val itemMarker = match.groupValues[1]
+                val indent = match.groupValues[1].length
+                val itemMarker = match.groupValues[2]
                 if (marker == null) marker = itemMarker
-                val sameFamily = itemMarker == marker || (isNumberedMarker(itemMarker) && isNumberedMarker(marker))
-                if (!sameFamily) {
-                    if (isDeeperMarker(marker, itemMarker) && items.isNotEmpty()) {
-                        val nested = parseList()
-                        val last = items.removeAt(items.size - 1)
-                        items += last.copy(
-                            blocks = last.blocks + nested,
-                            location = last.location?.let { Location(it.start, nested.location?.end ?: it.end) },
-                        )
-                        continue
-                    }
-                    break // sibling or shallower list: caller handles
+                if (!isSameListMarker(itemMarker, marker)) {
+                    if (ancestorMarkers.any { isSameListMarker(itemMarker, it) }) break // back to an enclosing list
+                    val nested = parseList(ancestorMarkers = ancestorMarkers + marker)
+                    val last = items.removeAt(items.size - 1)
+                    items += last.copy(
+                        blocks = last.blocks + nested,
+                        location = last.location?.let { Location(it.start, nested.location?.end ?: it.end) },
+                    )
+                    continue
                 }
                 val lineIndex = reader.index
                 reader.next()
                 val principalLines = mutableListOf(
-                    SourceSegment(lineIndex, itemMarker.length + 2, match.groupValues[2]),
+                    SourceSegment(lineIndex, indent + itemMarker.length + 2, match.groupValues[3]),
                 )
                 // The item text wraps onto the following lines until a blank
                 // line, a continuation, another item or a new block. Leading
@@ -1153,7 +1159,6 @@ class BlockTreeParser {
                     }
                     if (isStructuralLine(wrapped) || blockAttributeRegex.matches(wrapped)) break
                     val text = wrapped.trimStart()
-                    if (listItemRegex.matches(text)) break // indented marker: not item text
                     principalLines += SourceSegment(reader.index, wrapped.length - text.length + 1, text)
                     reader.next()
                 }
@@ -1166,7 +1171,7 @@ class BlockTreeParser {
                     marker = itemMarker,
                     principal = principal,
                     location = Location(
-                        Position(lineIndex + 1, 1),
+                        Position(lineIndex + 1, indent + 1),
                         Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                     ),
                 )
@@ -1188,15 +1193,9 @@ class BlockTreeParser {
             )
         }
 
-        /** True when [candidate] nests under [current] (`*` → `**`, `.` → `..`). */
-        private fun isDeeperMarker(current: String, candidate: String): Boolean {
-            val currentChar = current.first()
-            if (currentChar != '*' && currentChar != '.') return false
-            return candidate.first() == currentChar && candidate.length > current.length
-        }
-
-        /** Explicitly numbered ordered markers (`1.`, `2.`) form one list family. */
-        private fun isNumberedMarker(marker: String): Boolean = marker.first().isDigit()
+        /** Markers of one list are identical, except that explicit numbers (`1.`, `2.`) all match. */
+        private fun isSameListMarker(a: String, b: String): Boolean =
+            a == b || (a.first().isDigit() && b.first().isDigit())
 
         // -------------------------------------------------------------------
         // Description lists
