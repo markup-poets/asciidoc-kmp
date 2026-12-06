@@ -104,6 +104,9 @@ jobs:
           (source locations included in the comparison).</p>
           <p>Skipped or unsupported tests and intentionally unsupported features, with reasons:
           <a href="../asciidoc-kmp/reference/tck-and-syntax-coverage.html">TCK status and syntax coverage</a>.</p>
+          <p>Third-party test cases from the acdc project are not part of this result. They are reported
+          separately, case by case:
+          <a href="../asciidoc-kmp/reference/acdc-fixture-results.html">acdc fixture results</a>.</p>
           <p>This project aims to be compatible with the official AsciiDoc Language Specification.
           These results are a snapshot, not a certification: no official certification or
           compatibility program for AsciiDoc implementations exists yet. AsciiDoc® is a trademark

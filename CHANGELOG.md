@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Third-party test cases from acdc, reported case by case.** CI now also
+  runs test cases generated from [acdc](https://github.com/nlopes/acdc) (by
+  Norberto Lopes, MIT or Apache-2.0) at a pinned commit: acdc's parser
+  fixtures as input, the ASG acdc exports for them as expected output. They
+  are not part of the official TCK and are reported separately. The result of
+  every case, passing or not, is committed in
+  `tck-quality-testing/acdc/results.tsv` and published on the documentation
+  page "acdc fixture results"; CI fails when any case changes. First run: 58
+  of 255 cases in the official ASG schema pass (45 with source locations
+  compared); 404 further cases need acdc's own extension of the ASG, which
+  this implementation does not emit yet. Nothing of acdc is stored in the
+  repository; the cases are generated in a Docker image.
 - **`mordant-asciidoc`: AsciiDoc in the terminal.** A new module, published as
   `org.markup-poet:mordant-asciidoc`, renders a document with
   [Mordant](https://github.com/ajalt/mordant): `terminal.println(AsciiDoc(text))`.
@@ -101,6 +113,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A block attribute line after a list continuation no longer makes the
+  parser fail.** `* item`, `+`, `[source]` and a block threw
+  `NoSuchElementException`; the attributes now belong to the attached block.
+- **The TCK adapter tells "unsupported" apart from a failure.** For a document
+  with a construct the official ASG schema does not define, it exits with code
+  2 and prints `tck-adapter unsupported: <construct>`; the serializer throws
+  `UnsupportedAsgNodeException` instead of a plain `IllegalStateException`.
 - **Lists nest by marker, and markers may be indented** (#154). Only a
   longer run of the same character nested (`*` then `**`); any other marker
   started a separate top-level list, and an indented marker line became a

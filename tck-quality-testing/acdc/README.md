@@ -1,0 +1,41 @@
+# Third-party test cases from acdc
+
+This directory runs test cases generated from **acdc** against this implementation.
+
+| | |
+|---|---|
+| Source | https://github.com/nlopes/acdc |
+| Author | Norberto Lopes and the acdc contributors |
+| License | MIT OR Apache-2.0 |
+| Commit tested | the full hash in [`acdc-pin.txt`](acdc-pin.txt) |
+
+These cases are **not** part of the official AsciiDoc TCK, and passing or failing them says nothing official about compatibility with the AsciiDoc Language Specification. The conformance gate of this project remains `./run-official-tck.sh`.
+
+## What is used, and how
+
+- **Inputs:** acdc's parser fixtures, `acdc-parser/fixtures/tests/*.adoc`, unchanged.
+- **Expected output:** the ASG that acdc itself exports for each input at the pinned commit, in its `draft` compatibility mode (the mode acdc's own TCK adapter uses). This is acdc's reading of the language. Where this implementation and acdc disagree, either may be wrong.
+- **Two suites**, by how far acdc's export goes for a fixture:
+  - `acdc-upstream-asg`: `acdc parse --format upstream-asg`, only what the official ASG schema defines.
+  - `acdc-asg-v1`: `acdc parse --format acdc-asg-v1`, acdc's own extension of the ASG for constructs the official schema does not define yet (tables, footnotes and others). Not official.
+- Fixtures that acdc exports in neither format are not run; their number is reported.
+
+**Nothing of acdc is stored in this repository.** [`Dockerfile`](Dockerfile) fetches acdc at the pinned commit, compiles it and generates the cases inside the image ([`convert-fixtures.sh`](convert-fixtures.sh)); `scripts/sync-acdc-fixtures.sh` copies them to `tests/` here, which is gitignored, together with acdc's `LICENSE` and an `ORIGIN` file naming source, commit and license. Every case is named `acdc: <fixture>`, so reports show where it comes from.
+
+## Results are reported for every case
+
+[`results.tsv`](results.tsv) is generated and committed. It has one line per case: the result when only the structure is compared, the result when source locations are compared too, and a detail (the first place where the ASG differs, or the construct the adapter refused). Results are `pass`, `differ`, `unsupported` or `crashed`. The documentation page [acdc fixture results](https://markup-poets.github.io/asciidoc-kmp/asciidoc-kmp/reference/acdc-fixture-results.html) is generated from the same run.
+
+CI (job `acdc-fixtures`) fails when a fresh run differs from `results.tsv` in any case, better or worse.
+
+## Commands
+
+```bash
+./scripts/sync-acdc-fixtures.sh    # needs Docker: build acdc at the pin, generate the cases
+./run-acdc-fixtures.sh             # run and compare with results.tsv
+./run-acdc-fixtures.sh --update    # rewrite results.tsv and the docs partial; commit both
+```
+
+Files: [`run-cases.mjs`](run-cases.mjs) loads the cases with the official TCK harness's loader, calls the adapter and compares with the harness's rules; [`report.mjs`](report.mjs) writes `results.tsv`, the docs partial and the summary.
+
+If cases generated from acdc are ever committed here instead of being generated, acdc's copyright notice and license text must be added next to them.

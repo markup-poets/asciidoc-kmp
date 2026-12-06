@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+// Runs test cases in the official AsciiDoc TCK layout against a TCK adapter and
+// records the result of EVERY case, not only a pass/fail total.
+//
+// The cases are loaded with the official harness's own loader and compared with its
+// own defaults handling (test-loader.js, input.js, test-framework.js), so a case is
+// judged exactly as `asciidoc-tck cli` would judge it. What this runner adds is the
+// per-case record and the distinction between three kinds of "not passing":
+//
+//   differ       the adapter answered, the ASG is not the expected one
+//   unsupported  the adapter refused: the document uses a construct the official ASG
+//                schema does not define (adapter exit code 2)
+//   crashed      the adapter failed in any other way
+//
+// Usage:
+//   node run-cases.mjs --harness <asciidoc-tck checkout> --tests <dir> \
+//        --adapter-command "<cmd>" --results <file.tsv> [--concurrency N] [--details <file.json>]
+
+import { exec } from 'node:child_process'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
+import fs from 'node:fs'
+import os from 'node:os'
+import ospath from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const { values: args } = parseArgs({
+  options: {
+    harness: { type: 'string' },
+    tests: { type: 'string' },
+    'adapter-command': { type: 'string' },
+    results: { type: 'string' },
+    details: { type: 'string' },
+    concurrency: { type: 'string' },
+  },
+})
+for (const required of ['harness', 'tests', 'adapter-command', 'results']) {
+  if (!args[required]) {
+    console.error(`Missing --${required}`)
+    process.exit(64)
+  }
+}
+
+const harnessLib = (name) => pathToFileURL(ospath.resolve(args.harness, 'harness/lib', name)).href
+const { default: loadTests, resolveTestSuites } = await import(harnessLib('test-loader.js'))
+const { createInput } = await import(harnessLib('input.js'))
+const { populateASGDefaults } = await import(harnessLib('test-framework.js'))
+
+const testsDir = ospath.resolve(args.tests)
+const suites = resolveTestSuites(await loadTests(testsDir), testsDir)
+
+const cases = []
+const collect = (type, entries) => {
+  for (const entry of entries) {
+    if (entry.type === 'dir') collect(type, entry.entries)
+    else if (entry.condition !== 'skip') cases.push({ type, name: entry.name, data: entry.data })
+  }
+}
+for (const { type, entries } of suites) collect(type, entries)
+// A case is identified by its suite directory and file name, e.g. acdc-upstream-asg/basic-header
+const caseId = ({ data }) => `${data.context.split('/').pop()}/${data.basename}`
+cases.sort((a, b) => caseId(a).localeCompare(caseId(b)))
+
+function callAdapter(input) {
+  return new Promise((resolve) => {
+    const child = exec(args['adapter-command'], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+      resolve({ code: error ? (error.code ?? 1) : 0, stdout, stderr })
+    })
+    child.stdin.on('error', () => undefined).end(JSON.stringify(input))
+  })
+}
+
+// Path of the first place where two JSON values differ, e.g. blocks[2].inlines[0].name
+function firstDifference(actual, expected, path = '') {
+  if (isDeepStrictEqual(actual, expected)) return undefined
+  const bothObjects = actual && expected && typeof actual === 'object' && typeof expected === 'object'
+  if (!bothObjects || Array.isArray(actual) !== Array.isArray(expected)) return path || '(root)'
+  if (Array.isArray(actual)) {
+    for (let i = 0; i < Math.max(actual.length, expected.length); i++) {
+      if (i >= actual.length || i >= expected.length) return `${path}[${i}]`
+      const found = firstDifference(actual[i], expected[i], `${path}[${i}]`)
+      if (found) return found
+    }
+    return path || '(root)'
+  }
+  for (const key of [...new Set([...Object.keys(expected), ...Object.keys(actual)])]) {
+    const child = path ? `${path}.${key}` : key
+    if (!(key in actual) || !(key in expected)) return child
+    const found = firstDifference(actual[key], expected[key], child)
+    if (found) return found
+  }
+  return path || '(root)'
+}
+
+const oneLine = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 200)
+
+async function runCase({ type, data }) {
+  const { code, stdout, stderr } = await callAdapter(createInput(type, data))
+  if (code === 2) {
+    const construct = /^tck-adapter unsupported: (.*)$/m.exec(stderr)?.[1] ?? 'unknown'
+    return { status: 'unsupported', detail: construct }
+  }
+  if (code !== 0) {
+    return { status: 'crashed', detail: oneLine(stderr.split('\n').find((line) => line.trim()) ?? `exit code ${code}`) }
+  }
+  let actual
+  try {
+    actual = JSON.parse(stdout)
+  } catch {
+    return { status: 'crashed', detail: 'output is not JSON' }
+  }
+  // Same rule as the official harness: compare locations only if the adapter sends them.
+  let expected
+  if (type === 'inline') {
+    expected = !actual.length || 'location' in actual[0] ? data.expected : data.expectedWithoutLocations
+  } else {
+    expected = populateASGDefaults(structuredClone('location' in actual ? data.expected : data.expectedWithoutLocations))
+    actual = populateASGDefaults(actual)
+  }
+  const difference = firstDifference(actual, expected)
+  return difference ? { status: 'differ', detail: `first difference at ${difference}` } : { status: 'pass', detail: '' }
+}
+
+const concurrency = Number(args.concurrency) || Math.max(1, Math.min(8, os.availableParallelism()))
+const results = new Array(cases.length)
+let next = 0
+await Promise.all(
+  Array.from({ length: concurrency }, async () => {
+    while (next < cases.length) {
+      const index = next++
+      let outcome
+      try {
+        outcome = await runCase(cases[index])
+      } catch (error) {
+        // The official defaults handling throws on ASG it does not expect (e.g. a list without items).
+        outcome = { status: 'differ', detail: oneLine(`not comparable: ${error.message}`) }
+      }
+      results[index] = { case: caseId(cases[index]), name: cases[index].name, ...outcome }
+    }
+  }),
+)
+
+const counts = { pass: 0, differ: 0, unsupported: 0, crashed: 0 }
+for (const result of results) counts[result.status]++
+
+fs.writeFileSync(
+  args.results,
+  results.map((r) => [r.case, r.status, r.detail].join('\t')).join('\n') + '\n',
+)
+if (args.details) fs.writeFileSync(args.details, JSON.stringify({ total: results.length, counts, results }, null, 2) + '\n')
+
+console.log(
+  `${results.length} cases: ${counts.pass} pass, ${counts.differ} differ, ` +
+    `${counts.unsupported} unsupported, ${counts.crashed} crashed`,
+)
