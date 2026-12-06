@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`mordant-asciidoc`: AsciiDoc in the terminal.** A new module, published as
+  `org.markup-poet:mordant-asciidoc`, renders a document with
+  [Mordant](https://github.com/ajalt/mordant): `terminal.println(AsciiDoc(text))`.
+  It covers headings, paragraphs, lists and checklists, description lists,
+  admonitions, listings, quotes, sidebars, tables (column and row spans,
+  cell alignment and styles, header and footer) and inline styles and links.
+  Styling follows the terminal's Mordant theme; AsciiDoc-only parts have
+  their own keys in `AsciiDocStyles`. Targets: JVM (Java 8+), JS, wasmJs,
+  Linux x64 and arm64, Windows x64, macOS arm64, iOS arm64 and simulator
+  arm64. Includes are not resolved and conditionals are not evaluated. The
+  module adapts code from Mordant's `mordant-markdown` (Copyright AJ Alt,
+  Apache License 2.0; see `mordant-asciidoc/NOTICE`) and is not affiliated
+  with the Mordant project.
 - **Standard plugins for icons, math and video embeds.** The core renderer
   stays neutral and loads nothing from third parties; three WASM plugins add
   the usual web presentation and are off until enabled:
