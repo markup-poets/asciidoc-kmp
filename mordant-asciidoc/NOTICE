@@ -1,0 +1,17 @@
+Markup Poet mordant-asciidoc
+Copyright the Markup Poet contributors
+Licensed under the Apache License, Version 2.0 (see the LICENSE file at the repository root).
+
+This module renders with Mordant and includes code adapted from it:
+
+  Mordant (https://github.com/ajalt/mordant)
+  Copyright AJ Alt
+  Licensed under the Apache License, Version 2.0
+
+  - BlockQuote.kt is adapted from the internal BlockQuote widget of Mordant's
+    mordant-markdown module (package name changed).
+  - The rendering approach of AsciiDocRenderer.kt (blocks become widgets, inline
+    text becomes styled strings, the `markdown.*` theme keys) follows Mordant's
+    MarkdownRenderer.
+
+This module is not part of, affiliated with, or endorsed by the Mordant project.
