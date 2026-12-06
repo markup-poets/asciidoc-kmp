@@ -222,7 +222,7 @@ This project aims to be compatible with the official AsciiDoc Language Specifica
 
 Current TCK results, kept honest in CI on every pull request:
 
-- **TCK version tested**: `0.1.0-25-gcdfada9` (commit `cdfada9c2768b164eadf4bc12e9f9c68e6caf68a`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
+- **TCK version tested**: `0.1.0-36-gb2fcd09` (commit `b2fcd096d085e261def3800f876b6dd82822a1b9`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
 - **Passing**: 13 of 13 published tests, via the official Node.js harness with source locations compared
 - **Failing**: 0
 - **Skipped or unsupported tests**: none

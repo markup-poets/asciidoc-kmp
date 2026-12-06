@@ -72,12 +72,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TCK results are now reported in the format suggested by the AsciiDoc
   Working Group**: TCK version (tag-relative version and commit), passing and
   failing counts, skipped or unsupported tests with reasons, and intentionally
-  unsupported features. Tested against TCK `0.1.0-25-gcdfada9` (commit
-  `cdfada9c`): 13 of 13 published tests pass, 0 fail, none skipped.
+  unsupported features. Tested against TCK `0.1.0-36-gb2fcd09` (commit
+  `b2fcd096`): 13 of 13 published tests pass, 0 fail, none skipped.
 - **The tested TCK commit is pinned** in
   `tck-quality-testing/official-tck/tck-pin.txt`. CI and local runs check out
   that pin instead of upstream HEAD; `./scripts/sync-official-tck.sh --latest`
-  moves it.
+  moves it. The pin is at `b2fcd096`, upstream `main`, which has the same 13
+  tests as the `0.0.0-test.2` release test and the newer input envelope
+  (TCK version, test id and context, processor options, virtual path). CI
+  uses the Node.js version the TCK names in its `.node-version` file.
 - **Compatibility wording**: the project "aims to be compatible with" the
   AsciiDoc Language Specification. All "certification" language was removed
   from generated reports, since no official certification program exists.
