@@ -231,7 +231,9 @@ The project includes its own fixture-replay quality suite (`tck-quality-testing`
 
 ### Official AsciiDoc TCK
 
-This project aims to be compatible with the official AsciiDoc Language Specification and its [Technology Compatibility Kit (TCK)](https://gitlab.eclipse.org/eclipse/asciidoc-lang/asciidoc-tck). Compatibility is a work in progress and should not be interpreted as official certification — no official certification or compatibility program for AsciiDoc implementations exists yet.
+This project aims to be compatible with the official AsciiDoc Language Specification and its [Technology Compatibility Kit (TCK)](https://gitlab.eclipse.org/eclipse/asciidoc-lang/asciidoc-tck). Compatibility is a work in progress and should not be interpreted as official certification. No official certification or compatibility program for AsciiDoc implementations exists yet; the AsciiDoc Working Group has named a self-certification process as a goal for 2027, and the specification and the TCK are still in progress.
+
+There is no official report format yet either. The results below follow what the Working Group suggested when this project asked (`asciidoc-lang-dev` mailing list, July 2026): the TCK version tested, the number of passing and failing tests, and what is skipped or unsupported, with reasons.
 
 Current TCK results, kept honest in CI on every pull request:
 
@@ -243,6 +245,8 @@ Current TCK results, kept honest in CI on every pull request:
 - **Reproduce**: `./run-official-tck.sh` (requires Node 20+); `./scripts/sync-official-tck.sh` checks out the pinned TCK commit
 
 The TCK itself is still growing alongside the specification; passing all currently published tests is a snapshot, not a completeness claim.
+
+Findings about gaps in the TCK or ambiguous parts of the specification are reported upstream, in the [AsciiDoc chat](https://chat.asciidoc.org) or as issues at [eclipse/asciidoc-lang](https://gitlab.eclipse.org/eclipse/asciidoc-lang).
 
 ### Third-party test cases (acdc)
 
@@ -282,4 +286,4 @@ See [tck-quality-testing/README.md](tck-quality-testing/README.md) for the quali
 
 ## Trademarks
 
-AsciiDoc® is a trademark of the Eclipse Foundation, Inc. Markup Poet is an independent project; it is not affiliated with, endorsed by, or certified by the Eclipse Foundation or the AsciiDoc Working Group.
+AsciiDoc® is a trademark of the Eclipse Foundation, Inc. Markup Poet is an independent project; it is not affiliated with, endorsed by, or certified by the Eclipse Foundation or the AsciiDoc Working Group. The name is used only to describe the language the project processes. Guidelines for naming projects and for claiming compatibility are being prepared by the Working Group; this project's name and wording will be reviewed against them when they are published on [asciidoc.org](https://asciidoc.org).

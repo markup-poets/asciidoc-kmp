@@ -63,4 +63,4 @@ This converter is one member of the Markup Poet family; the {url-dsl-poet}[DSL p
 * *Contributing* — xref:contributing/index.adoc[how to contribute], including the xref:contributing/tck-workflow.adoc[TCK workflow]; source at {url-repo}[GitHub]
 
 [.small]
-AsciiDoc(R) is a trademark of the Eclipse Foundation, Inc. Markup Poet is an independent project, not affiliated with, endorsed by, or certified by the Eclipse Foundation or the AsciiDoc Working Group.
+AsciiDoc(R) is a trademark of the Eclipse Foundation, Inc. Markup Poet is an independent project, not affiliated with, endorsed by, or certified by the Eclipse Foundation or the AsciiDoc Working Group. See xref:reference/tck-and-syntax-coverage.adoc#_trademark[Trademark].
