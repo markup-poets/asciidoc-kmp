@@ -153,8 +153,8 @@ xref:reference/official-tck-fixture-format.adoc[Official TCK fixture format].
 Passing all currently published tests is a snapshot against a specific TCK
 commit, not a completeness claim, and never a certification. There is no
 official certification or compatibility program for AsciiDoc implementations
-yet — the AsciiDoc Working Group plans a self-certification process, and the
-specification and TCK are still in progress. When writing documentation or
+yet — a self-certification process is a goal of the AsciiDoc Working Group
+for 2027, and the specification and TCK are still in progress. When writing documentation or
 release notes, say the project "aims to be compatible with" the specification
 (the wording the Working Group suggested) and never "certified", "compliant",
 or "conformant". The shared compatibility note partial
