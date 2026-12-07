@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-08
+
 ### Added
 
 - **Document header: several authors, attributes anywhere in the header.**
