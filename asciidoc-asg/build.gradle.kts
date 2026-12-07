@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "org.markup-poet"
-version = "0.1.1"
+version = providers.gradleProperty("VERSION_NAME").get()
 
 kotlin {
     jvmToolchain(17)
@@ -28,11 +28,13 @@ kotlin {
             }
         }
     }
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
     linuxX64()
     macosArm64()
+    wasmJs {
+        browser()
+    }
 
     sourceSets {
         commonMain.dependencies {

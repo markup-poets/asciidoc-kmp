@@ -6,12 +6,17 @@ nav:
 
 asciidoc:
   attributes:
-    artifact-version: '0.1.2'
+    artifact-version: '0.1.4'
     maven-group: 'org.markup-poet'
     # TCK status — the ONLY place these numbers live; pages reference the attributes
-    tck-commit: '3490153d3eb2ef5984497428b75364f49749dfc7'
-    tck-commit-short: '3490153d'
+    # tck-commit must equal tck-quality-testing/official-tck/tck-pin.txt;
+    # tck-version is `git describe --tags` of that commit in the TCK repository
+    tck-commit: 'b2fcd096d085e261def3800f876b6dd82822a1b9'
+    tck-commit-short: 'b2fcd096'
+    tck-version: '0.1.0-36-gb2fcd09'
     tck-passing: '13'
+    tck-failing: '0'
+    tck-skipped: '0'
     tck-total: '13'
     java-min: '11'
     android-min-api: '24'

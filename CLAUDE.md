@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android (API 24+), iOS (x64, ARM64, Simulator ARM64), Linux (x64), and macOS (ARM64). The core parser has zero external dependencies. The project's goal is full compatibility with the official Eclipse AsciiDoc TCK, verified through the official Node.js harness.
+Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android (API 24+), iOS (x64, ARM64, Simulator ARM64), Linux (x64), and macOS (ARM64). The core parser has zero external dependencies. The project aims to be compatible with the official AsciiDoc Language Specification, measured with the official Eclipse AsciiDoc TCK through its Node.js harness. Compatibility is a work in progress and not a certification (no certification program exists yet) — never write "certified", "compliant", or "full compatibility" in docs or reports.
 
 ## Modules
 
@@ -14,10 +14,12 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 - `tck-quality-testing` — fixture-replay harness, TCK sync, conformance reporting (`org.markup.poet.tck`)
 - `document-processing` — post-parse phase: includes, attribute substitution, conditionals, TOC, cross-refs
 - `html-renderer` — ASG → HTML with theming (`org.markup.poet.asciidoc.render`)
+- `mordant-asciidoc` — ASG → terminal output with the third-party Mordant library (`org.markup.poet.mordant.asciidoc`); adapts code from Mordant, keep `NOTICE` and the attribution in its README current
 - `html-cli` — AsciiDoc → HTML command line tool (JVM + native)
 - `cli-app` — AsciiDoc → Graphviz DOT export CLI
 - `asg-graphviz-export` — ASG → DOT conversion library
 - `antora-resolution`, `antora-assembler` — multi-file document assembly
+- `plugin-sdk`, `plugins/*`, `standard-plugins` — guest-side SDK for plugins written in Kotlin/Wasm (`wasmWasi`), the three standard plugins (icons, math, video; Gradle projects `:plugin-icons-fontawesome` etc.), and the module embedding their binaries. In the browser, `BrowserPluginEngine` (`plugin-engine` wasmJsMain) replaces the Chasm engine (`chasmMain`) and `wasm-bridge` fetches the plugin files instead of embedding them; browser tests need `CHROME_BIN` (e.g. `/snap/bin/chromium`). The core renderer must stay neutral: no third-party URLs, scripts or frames in `html-renderer`; such presentation features belong in plugins
 - `plugin-api`, `plugin-engine`, `plugin-integration` — WASM extension plugins (Chasm runtime; see docs/modules/ROOT/pages/how-to/write-a-wasm-plugin.adoc and reference/plugin-abi.adoc); example plugin in `examples/plugins/shout-rust/`
 
 ## Build Commands
@@ -28,7 +30,9 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 ./gradlew :tck-quality-testing:jvmTest         # Fixture-replay inner loop (fast)
 ./gradlew :tck-adapter:officialTck             # OFFICIAL TCK harness run (source of truth)
 ./run-official-tck.sh                          # Same as officialTck, directly
-./scripts/sync-official-tck.sh                 # Sync official TCK repo to upstream HEAD
+./scripts/sync-official-tck.sh                 # Check out the pinned TCK commit (tck-pin.txt)
+./scripts/sync-official-tck.sh --latest        # Move the pin to upstream HEAD
+./run-acdc-fixtures.sh                         # Third-party acdc cases (needs Docker); --update rewrites results + docs partial
 ```
 
 The official TCK harness requires Node.js >= 20. The Java toolchain is pinned to 17 via `jvmToolchain(17)` in every module.
@@ -43,11 +47,15 @@ The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/
 - lists use `variant` + `marker`, items are `listItem` nodes with `principal`
 - fixture key order varies — compare structurally, never string-compare
 
+### Third-party cases from acdc
+
+`./run-acdc-fixtures.sh` runs cases generated from acdc (github.com/nlopes/acdc, Norberto Lopes, MIT OR Apache-2.0) in a Docker image at the commit in `tck-quality-testing/acdc/acdc-pin.txt`. Never commit acdc code or fixtures; always name the origin where these cases or their results appear, and never present them as official TCK results. `tck-quality-testing/acdc/results.tsv` and `docs/modules/ROOT/partials/acdc-results.adoc` are generated and list every case, passing or not; when a change alters any result, regenerate both with `--update` in the same PR. The adapter exits with code 2 (`tck-adapter unsupported: <construct>`) for nodes the official ASG schema does not define.
+
 ## Architecture
 
 Pipeline: Parse (`asciidoc-parser`) → Process (`document-processing`) → Render (`html-renderer`). Every phase operates on the ASG model (`org.markup.poet.asciidoc.asg`), which mirrors the official schema: node axes `name`/`variant`/`form` are fields, so new syntax mostly means parser work, not new node classes.
 
-Parser: `DefaultAsciidocParser` facade (`parse(source): ParseResult`) → `BlockTreeParser`/`AsgInlineParser` (`parser/asg/`) → `AsgDocument` (sealed `Block`/`Inline` hierarchies). `AsgProcessingNodes.kt` adds non-schema extension nodes: the parser core emits includes, conditionals, custom block macros, and tables for the corresponding syntax; the rest (comments, callouts, footnotes, citations, raw pre-rendered output) are injected/consumed by document-processing and extension plugins. The TCK serialization path refuses all of them (no TCK fixture contains these constructs).
+Parser: `DefaultAsciidocParser` facade (`parse(source): ParseResult`) → `BlockTreeParser`/`AsgInlineParser` (`parser/asg/`) → `AsgDocument` (sealed `Block`/`Inline` hierarchies). `AsgProcessingNodes.kt` adds non-schema extension nodes: the parser core emits comments, includes, conditionals, custom block macros, and tables for the corresponding syntax; the rest (callouts, footnotes, citations, raw pre-rendered output) are injected/consumed by document-processing and extension plugins. The TCK serialization path leaves comments out and refuses the others (no TCK fixture contains these constructs).
 
 ## Testing
 

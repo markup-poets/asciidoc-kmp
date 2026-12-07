@@ -32,6 +32,7 @@ import org.markup.poet.asciidoc.asg.RefVariant
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.SpanVariant
 import org.markup.poet.asciidoc.asg.TableBlock
+import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.TableRow
 import org.markup.poet.asciidoc.asg.builtInBlockStyles
 import org.markup.poet.asciidoc.asg.plainText
@@ -139,7 +140,19 @@ class AsciiDocPrettyPrinter {
      */
     private fun printTable(table: TableBlock, builder: StringBuilder, indent: String) {
         fun rowText(row: TableRow): String = row.cells.joinToString(" ") { cell ->
-            val spec = if (cell.colSpan > 1) "${cell.colSpan}+" else ""
+            val span = when {
+                cell.rowSpan > 1 && cell.colSpan > 1 -> "${cell.colSpan}.${cell.rowSpan}+"
+                cell.rowSpan > 1 -> ".${cell.rowSpan}+"
+                cell.colSpan > 1 -> "${cell.colSpan}+"
+                else -> ""
+            }
+            val alignment = when (cell.alignment) {
+                TableColumnAlignment.LEFT -> "<"
+                TableColumnAlignment.CENTER -> "^"
+                TableColumnAlignment.RIGHT -> ">"
+                null -> ""
+            }
+            val spec = span + alignment + (cell.style?.letter?.toString() ?: "")
             "$spec|" + cell.inlines.joinToString("") { printInline(it) }
         }
         builder.appendLine("$indent|===")
@@ -148,6 +161,7 @@ class AsciiDocPrettyPrinter {
             builder.appendLine()
         }
         table.rows.forEach { builder.appendLine("$indent${rowText(it)}") }
+        table.footer?.let { builder.appendLine("$indent${rowText(it)}") }
         builder.appendLine("$indent|===")
     }
 

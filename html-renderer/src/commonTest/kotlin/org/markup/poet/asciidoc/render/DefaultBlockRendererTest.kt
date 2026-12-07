@@ -30,6 +30,7 @@ import org.markup.poet.asciidoc.asg.RawBlock
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
 import org.markup.poet.asciidoc.asg.TableCell
+import org.markup.poet.asciidoc.asg.TableCellStyle
 import org.markup.poet.asciidoc.asg.TableColumn
 import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.TableRow
@@ -587,6 +588,54 @@ class DefaultBlockRendererTest {
         assertTrue(html.contains("<tbody>"))
         assertTrue(html.contains("<td>Alice</td><td>30</td>"))
         assertTrue(html.contains("<td>Bob</td><td>29</td>"))
+    }
+
+    @Test
+    fun `renders row spans and aligns cells by the column they land in`() {
+        val table = TableBlock(
+            columns = listOf(TableColumn(), TableColumn(TableColumnAlignment.RIGHT)),
+            rows = listOf(
+                TableRow(listOf(TableCell(inlines = listOf(text("tall")), rowSpan = 2), cell("1"))),
+                // The first column is covered from above, so this cell is in the right-aligned column.
+                TableRow(listOf(cell("2"))),
+            )
+        )
+        val html = renderer.render(table, context())
+
+        assertTrue(html.contains("<td rowspan=\"2\">tall</td><td class=\"halign-right\">1</td>"), html)
+        assertTrue(html.contains("<tr><td class=\"halign-right\">2</td></tr>"), html)
+    }
+
+    @Test
+    fun `cell alignment and style override the column`() {
+        val table = TableBlock(
+            columns = listOf(TableColumn(TableColumnAlignment.RIGHT, style = TableCellStyle.MONOSPACE), TableColumn()),
+            rows = listOf(
+                TableRow(
+                    listOf(
+                        TableCell(inlines = listOf(text("a")), alignment = TableColumnAlignment.CENTER, style = TableCellStyle.STRONG),
+                        TableCell(inlines = listOf(text("b")), style = TableCellStyle.HEADER),
+                    )
+                ),
+                TableRow(listOf(cell("c"), TableCell(inlines = listOf(text("d")), style = TableCellStyle.EMPHASIS))),
+            )
+        )
+        val html = renderer.render(table, context())
+
+        assertTrue(html.contains("<td class=\"halign-center\"><strong>a</strong></td><th>b</th>"), html)
+        assertTrue(html.contains("<td class=\"halign-right\"><code>c</code></td><td><em>d</em></td>"), html)
+    }
+
+    @Test
+    fun `renders footer row in tfoot`() {
+        val table = TableBlock(
+            columns = List(1) { TableColumn() },
+            rows = listOf(TableRow(listOf(cell("body")))),
+            footer = TableRow(listOf(cell("total"))),
+        )
+        val html = renderer.render(table, context())
+
+        assertTrue(html.contains("<tbody>\n<tr><td>body</td></tr>\n</tbody>\n<tfoot>\n<tr><td>total</td></tr>\n</tfoot>"), html)
     }
 
     @Test

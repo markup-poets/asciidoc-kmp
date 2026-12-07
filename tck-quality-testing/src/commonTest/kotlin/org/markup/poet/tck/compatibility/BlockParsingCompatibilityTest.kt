@@ -171,7 +171,8 @@ class BlockParsingCompatibilityTest : CompatibilityTest() {
 
     @Test
     fun `should parse mixed nested lists`() {
-        val document = parse("* Item one\n** Nested item\n* Item two\n\n. First\n.. Sub first\n. Second")
+        // The `//` line separates the lists; without it the ordered list nests in "Item two".
+        val document = parse("* Item one\n** Nested item\n* Item two\n\n//\n\n. First\n.. Sub first\n. Second")
         val lists = document.blocks.filterIsInstance<ListBlock>()
         assertEquals(2, lists.size)
         val (unordered, ordered) = lists

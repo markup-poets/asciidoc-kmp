@@ -244,9 +244,11 @@ class ConformanceTest : CompatibilityTest() {
     @Test
     fun `should parse mixed nested lists`() {
         // Fixture: conformance-list-nesting-mixed
-        // Unordered and ordered lists mixed in one document, each nesting by marker depth.
+        // Unordered and ordered lists in one document, each nesting by marker depth.
+        // A blank line does not separate adjacent lists (the ordered list would
+        // nest in "Item 2"); a line comment between blank lines does.
         val document = parse(
-            "* Item 1\n** Nested item 1.1\n** Nested item 1.2\n*** Deep nested 1.2.1\n* Item 2\n\n" +
+            "* Item 1\n** Nested item 1.1\n** Nested item 1.2\n*** Deep nested 1.2.1\n* Item 2\n\n//\n\n" +
                 ". Ordered 1\n.. Ordered nested 1.1\n. Ordered 2"
         )
         val lists = document.blocks.filterIsInstance<ListBlock>()

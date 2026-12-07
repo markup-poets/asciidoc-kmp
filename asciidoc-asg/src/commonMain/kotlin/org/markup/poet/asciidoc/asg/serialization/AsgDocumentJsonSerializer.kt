@@ -2,6 +2,7 @@ package org.markup.poet.asciidoc.asg.serialization
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonArray
@@ -42,6 +43,16 @@ import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
 
 /**
+ * Thrown when a document contains a node the official ASG schema does not define.
+ * [construct] names the kind of node (for example `TableBlock` or `inline macro kbd`),
+ * so callers can report what is missing instead of a generic failure.
+ */
+class UnsupportedAsgNodeException(
+    val construct: String,
+    message: String,
+) : IllegalStateException(message)
+
+/**
  * Near-identity mapping from the ASG model to the official ASG JSON
  * (asciidoc-lang `asg/schema.json`). Unknown constructs fail loudly rather
  * than emitting placeholder nodes.
@@ -72,18 +83,34 @@ class AsgDocumentJsonSerializer(
         put("name", "document")
         put("type", "block")
         val header = document.header
-        if (header != null) {
-            // The schema requires the (possibly empty) attributes map when a header exists.
+        // The schema requires the (possibly empty) attributes map when a header exists.
+        if (header != null || document.attributes.isNotEmpty() || document.unsetAttributes.isNotEmpty()) {
             put("attributes", buildJsonObject {
                 document.attributes.forEach { (key, value) -> put(key, value) }
+                document.unsetAttributes.forEach { put(it, JsonNull) } // unset in the header: `:name!:`
             })
+        }
+        if (header != null) {
             put("header", buildJsonObject {
                 putJsonArray("title") { header.title.forEach { add(inlineToJson(it)) } }
+                if (header.authors.isNotEmpty()) {
+                    putJsonArray("authors") {
+                        header.authors.forEach { author ->
+                            add(buildJsonObject {
+                                put("firstname", author.firstname)
+                                author.middlename?.let { put("middlename", it) }
+                                author.lastname?.let { put("lastname", it) }
+                                put("initials", author.initials)
+                                author.address?.let { put("address", it) }
+                            })
+                        }
+                    }
+                }
                 addLocation(header.location)
             })
         }
-        if (document.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { document.blocks.forEach { add(blockToJson(it)) } }
+        if (document.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { document.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(document.location)
     }
@@ -111,8 +138,8 @@ class AsgDocumentJsonSerializer(
                 put("form", "delimited")
                 put("delimiter", it)
             }
-            if (block.blocks.isNotEmpty()) {
-                putJsonArray("blocks") { block.blocks.forEach { add(blockToJson(it)) } }
+            if (block.blocks.withoutComments().isNotEmpty()) {
+                putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addMetadata(block.metadata)
             addLocation(block.location)
@@ -122,8 +149,8 @@ class AsgDocumentJsonSerializer(
             put("type", "block")
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
-            if (block.blocks.isNotEmpty()) {
-                putJsonArray("blocks") { block.blocks.forEach { add(blockToJson(it)) } }
+            if (block.blocks.withoutComments().isNotEmpty()) {
+                putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addLocation(block.location)
         }
@@ -172,8 +199,9 @@ class AsgDocumentJsonSerializer(
         // a table shape (asg/schema.json draft-01 has none).
         is CommentBlock, is IncludeBlock, is ConditionalBlock, is BibliographyEntryBlock, is RawBlock,
         is CustomBlockMacro, is TableBlock,
-        -> error(
-            "${block::class.simpleName} has no official ASG serialization; " +
+        -> throw UnsupportedAsgNodeException(
+            construct = block::class.simpleName ?: "block",
+            message = "${block::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing or an extension before serializing",
         )
     }
@@ -190,8 +218,8 @@ class AsgDocumentJsonSerializer(
         if (item.principal.isNotEmpty()) {
             putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
         }
-        if (item.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { item.blocks.forEach { add(blockToJson(it)) } }
+        if (item.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(item.location)
     }
@@ -231,8 +259,8 @@ class AsgDocumentJsonSerializer(
         put("type", "block")
         put("marker", item.marker)
         putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
-        if (item.blocks.isNotEmpty()) {
-            putJsonArray("blocks") { item.blocks.forEach { add(blockToJson(it)) } }
+        if (item.blocks.withoutComments().isNotEmpty()) {
+            putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
         addLocation(item.location)
     }
@@ -261,16 +289,21 @@ class AsgDocumentJsonSerializer(
             addLocation(inline.location)
         }
         // Extension seam only — the official ASG schema has no generic macro node.
-        is InlineMacro -> error(
-            "Inline macro '${inline.name}:${inline.target}[…]' has no official ASG serialization; " +
+        is InlineMacro -> throw UnsupportedAsgNodeException(
+            construct = "inline macro ${inline.name}",
+            message = "Inline macro '${inline.name}:${inline.target}[…]' has no official ASG serialization; " +
                 "macros must be expanded by an extension before serializing",
         )
         // Processing-phase extension nodes are not part of the official schema.
-        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> error(
-            "${inline::class.simpleName} has no official ASG serialization; " +
+        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> throw UnsupportedAsgNodeException(
+            construct = inline::class.simpleName ?: "inline",
+            message = "${inline::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing before serializing",
         )
     }
+
+    /** Comments are not part of the ASG, so they are left out instead of refused. */
+    private fun List<Block>.withoutComments(): List<Block> = filterNot { it is CommentBlock }
 
     private fun JsonObjectBuilder.addLocation(location: Location?) {
         if (!emitLocations || location == null) return

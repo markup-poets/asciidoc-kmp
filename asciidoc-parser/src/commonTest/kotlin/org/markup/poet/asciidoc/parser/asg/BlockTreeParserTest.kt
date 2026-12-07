@@ -1,5 +1,6 @@
 package org.markup.poet.asciidoc.parser.asg
 
+import org.markup.poet.asciidoc.asg.CommentBlock
 import org.markup.poet.asciidoc.asg.ConditionalBlock
 import org.markup.poet.asciidoc.asg.ConditionalVariant
 import org.markup.poet.asciidoc.asg.IncludeBlock
@@ -18,6 +19,7 @@ import org.markup.poet.asciidoc.asg.RefVariant
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.SpanForm
 import org.markup.poet.asciidoc.asg.SpanVariant
+import org.markup.poet.asciidoc.asg.plainText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -323,12 +325,11 @@ class BlockTreeParserTest {
     fun definedAttributeReferenceIsSubstituted() {
         val doc = parser.parseDocument("= T\n:product: Markup Poet\n\nuse {product} and {undefined} here")
         val paragraph = assertIs<LeafBlock>(doc.blocks.single())
-        val values = paragraph.inlines.map { assertIs<InlineText>(it).value }
-        assertEquals(listOf("use ", "Markup Poet", " and {undefined} here"), values)
-        // The substituted node's location spans the reference in the source.
-        val substituted = paragraph.inlines[1]
-        assertEquals(Position(4, 5), substituted.location?.start)
-        assertEquals(Position(4, 13), substituted.location?.end)
+        // The substituted value is part of the running text: one text node.
+        val text = assertIs<InlineText>(paragraph.inlines.single())
+        assertEquals("use Markup Poet and {undefined} here", text.value)
+        assertEquals(Position(4, 1), text.location?.start)
+        assertEquals(Position(4, 34), text.location?.end)
     }
 
     // -----------------------------------------------------------------------
@@ -636,17 +637,127 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun nonAuthorShapedLineBelowTitleStaysAParagraph() {
+    fun anyLineDirectlyBelowTitleIsTheAuthorLine() {
+        // As in Asciidoctor: the line below the title is the author line whatever it
+        // looks like. A name of more than three words is not split.
         val doc = parser.parseDocument("= Title\nsome ordinary text right below")
+        assertEquals("some ordinary text right below", doc.attributes["author"])
+        assertEquals("some ordinary text right below", doc.header?.authors?.single()?.firstname)
+        assertTrue(doc.blocks.isEmpty())
+    }
+
+    @Test
+    fun structuralLineBelowTitleIsNotAnAuthorLine() {
+        val doc = parser.parseDocument("= Title\n== Section\n\ntext")
         assertNull(doc.attributes["author"])
-        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
-        assertEquals("some ordinary text right below", assertIs<InlineText>(paragraph.inlines.single()).value)
+        assertIs<SectionBlock>(doc.blocks.single())
     }
 
     @Test
     fun authorShapedParagraphInBodyIsNotAuthorMetadata() {
         val doc = parser.parseDocument("= Title\n\nJohn Doe <john@example.com>")
         assertNull(doc.attributes["author"])
+        assertIs<LeafBlock>(doc.blocks.single())
+    }
+
+    @Test
+    fun revisionLineBelowAuthorLineBecomesRevisionAttributes() {
+        val doc = parser.parseDocument("= Title\nJane Doe <jane@example.com>\nv1.0, 2026-01-05: First draft\n:toc:\n\nbody")
+        assertEquals("1.0", doc.attributes["revnumber"])
+        assertEquals("2026-01-05", doc.attributes["revdate"])
+        assertEquals("First draft", doc.attributes["revremark"])
+        assertEquals("", doc.attributes["toc"])
+        assertEquals(4, doc.header?.location?.end?.line)
+        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
+        assertEquals("body", assertIs<InlineText>(paragraph.inlines.single()).value)
+    }
+
+    @Test
+    fun revisionLineFormsWithoutAllParts() {
+        fun revision(line: String) = parser.parseDocument("= Title\nJane Doe\n$line\n\nbody").attributes
+            .filterKeys { it.startsWith("rev") }
+
+        assertEquals(mapOf("revnumber" to "1.0", "revdate" to "2026"), revision("v1.0, 2026"))
+        assertEquals(mapOf("revnumber" to "2.1"), revision("v2.1"))
+        assertEquals(mapOf("revdate" to "2026-01-05"), revision("2026-01-05"))
+        assertEquals(mapOf("revnumber" to "3", "revdate" to "2026-01-05"), revision("3, 2026-01-05"))
+        assertEquals(mapOf("revnumber" to "1.0", "revremark" to "Draft"), revision("v1.0: Draft"))
+        // A time of day is not a remark separator.
+        assertEquals(mapOf("revnumber" to "1.0", "revdate" to "2026-01-05 10:30"), revision("v1.0, 2026-01-05 10:30"))
+    }
+
+    @Test
+    fun revisionLineIsOnlyReadBelowAnAuthorLine() {
+        // The first line below the title is always the author line.
+        val doc = parser.parseDocument("= Title\nv1.0, 2026")
+        assertNull(doc.attributes["revnumber"])
+        assertEquals("v1.0, 2026", doc.attributes["author"])
+    }
+
+    // --- Header: authors and attributes (cases from acdc's fixtures, github.com/nlopes/acdc) ---
+
+    @Test
+    fun authorLineWithSeveralAuthors() {
+        val doc = parser.parseDocument(
+            "= Title\nLorn_Kismet R. Lee <kismet@asciidoctor.org>; Norberto M. Lopes <nlopesml@gmail.com>\n\nbody",
+        )
+        val authors = doc.header!!.authors
+        assertEquals(2, authors.size)
+        assertEquals("Lorn Kismet", authors[0].firstname)
+        assertEquals("R.", authors[0].middlename)
+        assertEquals("Lee", authors[0].lastname)
+        assertEquals("LRL", authors[0].initials)
+        assertEquals("kismet@asciidoctor.org", authors[0].address)
+        assertEquals("2", doc.attributes["authorcount"])
+        assertEquals("Lorn Kismet R. Lee, Norberto M. Lopes", doc.attributes["authors"])
+        assertEquals("Norberto M. Lopes", doc.attributes["author_2"])
+        assertEquals("nlopesml@gmail.com", doc.attributes["email_2"])
+    }
+
+    @Test
+    fun authorAttributeCountsAsOneAuthor() {
+        val doc = parser.parseDocument("= Title\n:author: Test Author\n\nbody")
+        val author = doc.header!!.authors.single()
+        assertEquals("Test", author.firstname)
+        assertEquals("Author", author.lastname)
+        assertEquals("TA", doc.attributes["authorinitials"])
+        assertEquals("1", doc.attributes["authorcount"])
+    }
+
+    @Test
+    fun attributeEntriesWithoutTitleSetDocumentAttributes() {
+        val doc = parser.parseDocument(":a: 1\n\nBody text uses {a}.")
+        assertNull(doc.header)
+        assertEquals("1", doc.attributes["a"])
+        assertEquals("Body text uses 1.", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks.single()).inlines.single()).value)
+    }
+
+    @Test
+    fun headerAttributesMayPrecedeTheTitleAndReferToEachOther() {
+        val doc = parser.parseDocument("// comment\n:product: Acme\n:name: {product} Guide\n= {name}\n\nbody")
+        assertEquals("Acme Guide", doc.attributes["name"])
+        assertEquals("Acme Guide", assertIs<InlineText>(doc.header!!.title.single()).value)
+    }
+
+    @Test
+    fun attributeCanBeUnsetAndContinuedOnTheNextLine() {
+        val doc = parser.parseDocument("= T\n:gone: x\n:gone!:\n:!other:\n:long: one \\\ntwo\n\nbody")
+        assertNull(doc.attributes["gone"])
+        assertEquals(setOf("gone", "other"), doc.unsetAttributes)
+        assertEquals("one two", doc.attributes["long"])
+    }
+
+    @Test
+    fun attributeSetWithoutValueResolvesToNothing() {
+        val doc = parser.parseDocument(":flag:\n\nHas flag: {flag}")
+        assertEquals("Has flag: ", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks.single()).inlines.single()).value)
+    }
+
+    @Test
+    fun ordinaryTextBelowAuthorLineIsNotARevisionLine() {
+        val doc = parser.parseDocument("= Title\nJane Doe\nversion notes follow")
+        assertNull(doc.attributes["revnumber"])
+        assertNull(doc.attributes["revdate"])
         assertIs<LeafBlock>(doc.blocks.single())
     }
 
@@ -741,5 +852,296 @@ class BlockTreeParserTest {
         assertEquals(2, conditional.blocks.size)
         assertEquals(LeafBlockName.LISTING, assertIs<LeafBlock>(conditional.blocks[0]).name)
         assertEquals(ListVariant.CALLOUT, assertIs<ListBlock>(conditional.blocks[1]).variant)
+    }
+
+    // --- Wrapped list-item text (#154) ---
+
+    @Test
+    fun listItemTextWrapsOntoFollowingLines() {
+        val doc = parser.parseDocument("* item one\nwrapped text\n* item two")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(2, list.items.size)
+        val text = assertIs<InlineText>(list.items[0].principal.single())
+        assertEquals("item one\nwrapped text", text.value)
+        assertEquals(Position(1, 3), text.location?.start)
+        assertEquals(Position(2, 12), text.location?.end)
+        assertEquals(Position(1, 1), list.items[0].location?.start)
+        assertEquals(Position(2, 12), list.items[0].location?.end)
+        assertEquals("item two", assertIs<InlineText>(list.items[1].principal.single()).value)
+    }
+
+    @Test
+    fun indentedWrappedListLineDropsItsIndentation() {
+        val doc = parser.parseDocument(". first\n  second *bold*")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        val principal = list.items.single().principal
+        assertEquals("first\nsecond ", assertIs<InlineText>(principal[0]).value)
+        val strong = assertIs<InlineSpan>(principal[1])
+        assertEquals(Position(2, 10), strong.location?.start)
+        assertEquals(Position(2, 15), strong.location?.end)
+    }
+
+    @Test
+    fun wrappedListTextStopsAtBlankLineContinuationAndBlocks() {
+        val blank = parser.parseDocument("* item\n\nparagraph")
+        assertEquals(2, blank.blocks.size)
+        assertIs<LeafBlock>(blank.blocks[1])
+
+        val continuation = parser.parseDocument("* item\nmore\n+\n----\ncode\n----")
+        val item = assertIs<ListBlock>(continuation.blocks.single()).items.single()
+        assertEquals("item\nmore", assertIs<InlineText>(item.principal.single()).value)
+        assertEquals(LeafBlockName.LISTING, assertIs<LeafBlock>(item.blocks.single()).name)
+
+        val delimited = parser.parseDocument("* item\n----\ncode\n----")
+        assertEquals(2, delimited.blocks.size)
+        assertEquals("item", assertIs<InlineText>(assertIs<ListBlock>(delimited.blocks[0]).items.single().principal.single()).value)
+    }
+
+    @Test
+    fun blockAttributesAfterListContinuationBelongToTheAttachedBlock() {
+        // Used to throw NoSuchElementException ("List is empty"); found with acdc's
+        // fixture compatibility_comment_contexts.adoc (github.com/nlopes/acdc).
+        val listing = parser.parseDocument("* item\n+\n[source,kotlin]\n----\ncode\n----")
+        val code = assertIs<LeafBlock>(assertIs<ListBlock>(listing.blocks.single()).items.single().blocks.single())
+        assertEquals(LeafBlockName.LISTING, code.name)
+        assertEquals(listOf("source", "kotlin"), code.metadata?.positional)
+
+        val paragraph = parser.parseDocument("* item\n+\n[.lead]\nattached text")
+        val attached = assertIs<LeafBlock>(assertIs<ListBlock>(paragraph.blocks.single()).items.single().blocks.single())
+        assertEquals("attached text", assertIs<InlineText>(attached.inlines.single()).value)
+        assertEquals(listOf("lead"), attached.metadata?.roles)
+
+        // Nothing to attach: must not throw.
+        parser.parseDocument("* item\n+\n[.attached]\n////\nhidden\n////\nafter")
+        parser.parseDocument("* item\n+\n[.attached]")
+    }
+
+    @Test
+    fun wrappedListTextKeepsNestedItemsNested() {
+        val doc = parser.parseDocument("* parent\nwrapped\n** child\nalso wrapped\n* sibling")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(2, list.items.size)
+        assertEquals("parent\nwrapped", assertIs<InlineText>(list.items[0].principal.single()).value)
+        val nested = assertIs<ListBlock>(list.items[0].blocks.single())
+        assertEquals("child\nalso wrapped", assertIs<InlineText>(nested.items.single().principal.single()).value)
+    }
+
+    // --- Comments (#154) ---
+
+    @Test
+    fun lineCommentBecomesCommentBlockNotParagraph() {
+        val doc = parser.parseDocument("para\n\n// a comment\n\nnext")
+        assertEquals(3, doc.blocks.size)
+        val comment = assertIs<CommentBlock>(doc.blocks[1])
+        assertEquals("a comment", comment.text)
+        assertEquals(Position(3, 1), comment.location?.start)
+        assertEquals(Position(3, 12), comment.location?.end)
+        assertEquals("next", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks[2]).inlines.single()).value)
+    }
+
+    @Test
+    fun adjacentLineCommentsFormOneCommentBlock() {
+        val doc = parser.parseDocument("// one\n//two\n//")
+        val comment = assertIs<CommentBlock>(doc.blocks.single())
+        assertEquals("one\ntwo\n", comment.text)
+        assertEquals(Position(3, 2), comment.location?.end)
+    }
+
+    @Test
+    fun tripleSlashIsNotALineComment() {
+        val doc = parser.parseDocument("/// not a comment")
+        assertEquals("/// not a comment", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks.single()).inlines.single()).value)
+    }
+
+    @Test
+    fun delimitedCommentBlockKeepsContentVerbatim() {
+        val doc = parser.parseDocument("////\nhidden *text*\n\n== not a section\n////\n\nshown")
+        assertEquals(2, doc.blocks.size)
+        val comment = assertIs<CommentBlock>(doc.blocks[0])
+        assertEquals("hidden *text*\n\n== not a section", comment.text)
+        assertEquals(Position(1, 1), comment.location?.start)
+        assertEquals(Position(5, 4), comment.location?.end)
+        assertIs<LeafBlock>(doc.blocks[1])
+    }
+
+    @Test
+    fun unterminatedCommentBlockRunsToEndOfInput() {
+        val doc = parser.parseDocument("before\n\n////\nhidden\nmore")
+        assertEquals(2, doc.blocks.size)
+        assertEquals("hidden\nmore", assertIs<CommentBlock>(doc.blocks[1]).text)
+    }
+
+    @Test
+    fun lineCommentInsideParagraphIsDropped() {
+        val doc = parser.parseDocument("line one\n// hidden\nline *two*")
+        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
+        assertEquals("line one\nline ", assertIs<InlineText>(paragraph.inlines[0]).value)
+        val strong = assertIs<InlineSpan>(paragraph.inlines[1])
+        assertEquals(Position(3, 6), strong.location?.start)
+        assertEquals(Position(3, 10), paragraph.location?.end)
+    }
+
+    @Test
+    fun commentBlockDelimiterEndsParagraph() {
+        val doc = parser.parseDocument("text\n////\nhidden\n////")
+        assertEquals(2, doc.blocks.size)
+        assertEquals("text", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks[0]).inlines.single()).value)
+        assertIs<CommentBlock>(doc.blocks[1])
+    }
+
+    @Test
+    fun lineCommentBetweenListItemsDoesNotSplitTheList() {
+        val doc = parser.parseDocument("* one\n// hidden\n* two\n** nested\n// hidden\n* three")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(3, list.items.size)
+        assertEquals("one", assertIs<InlineText>(list.items[0].principal.single()).value)
+    }
+
+    @Test
+    fun lineCommentAfterBlankLineSeparatesAdjacentLists() {
+        val doc = parser.parseDocument("* one\n\n//\n\n* two")
+        assertEquals(3, doc.blocks.size)
+        assertIs<ListBlock>(doc.blocks[0])
+        assertIs<CommentBlock>(doc.blocks[1])
+        assertIs<ListBlock>(doc.blocks[2])
+    }
+
+    @Test
+    fun commentKeepsBlockMetadataAttachedToTheNextBlock() {
+        val doc = parser.parseDocument(".Title\n// note to self\n[source,kotlin]\n----\ncode\n----")
+        assertEquals(2, doc.blocks.size)
+        val listing = assertIs<LeafBlock>(doc.blocks[1])
+        assertEquals(listOf("source", "kotlin"), listing.metadata?.positional)
+        assertEquals("Title", assertIs<InlineText>(listing.metadata?.title?.single()).value)
+    }
+
+    @Test
+    fun commentsAreNotParsedInsideVerbatimBlocks() {
+        val doc = parser.parseDocument("----\n// kept\n////\n----")
+        val listing = assertIs<LeafBlock>(doc.blocks.single())
+        assertEquals("// kept\n////", assertIs<InlineText>(listing.inlines.single()).value)
+    }
+
+    @Test
+    fun lineCommentsInTheDocumentHeaderAreSkipped() {
+        val doc = parser.parseDocument("// license\n= Title\n// hidden\nJane Doe\n// hidden\n:key: value\n// hidden\n:other: x\n\nbody {key}")
+        assertEquals("Title", assertIs<InlineText>(doc.header?.title?.single()).value)
+        assertEquals("Jane Doe", doc.attributes["author"])
+        assertEquals("value", doc.attributes["key"])
+        assertEquals("x", doc.attributes["other"])
+        assertEquals("body value", plainText(assertIs<LeafBlock>(doc.blocks.single()).inlines))
+    }
+
+    @Test
+    fun leadingCommentWithoutTitleStaysInTheBody() {
+        val doc = parser.parseDocument("// note\nbody")
+        assertEquals(2, doc.blocks.size)
+        assertIs<CommentBlock>(doc.blocks[0])
+    }
+
+    // --- List nesting by marker (#154) ---
+
+    private fun itemTexts(list: ListBlock): List<String> = list.items.map { plainText(it.principal) }
+
+    @Test
+    fun differentMarkerNestsInTheCurrentItem() {
+        val doc = parser.parseDocument("- dash\n* star\n. num\n- second dash")
+        val dashes = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("dash", "second dash"), itemTexts(dashes))
+        val stars = assertIs<ListBlock>(dashes.items[0].blocks.single())
+        assertEquals(ListVariant.UNORDERED, stars.variant)
+        assertEquals(listOf("star"), itemTexts(stars))
+        val numbers = assertIs<ListBlock>(stars.items[0].blocks.single())
+        assertEquals(ListVariant.ORDERED, numbers.variant)
+        assertEquals(listOf("num"), itemTexts(numbers))
+    }
+
+    @Test
+    fun orderedListNestsInUnorderedItemAndBack() {
+        // Fixture conformance-list-nesting-mixed.
+        val doc = parser.parseDocument("* Item 1\n** Nested 1.1\n* Item 2\n. Ordered 2.1\n. Ordered 2.2\n* Item 3")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("Item 1", "Item 2", "Item 3"), itemTexts(list))
+        assertEquals(listOf("Nested 1.1"), itemTexts(assertIs<ListBlock>(list.items[0].blocks.single())))
+        val ordered = assertIs<ListBlock>(list.items[1].blocks.single())
+        assertEquals(ListVariant.ORDERED, ordered.variant)
+        assertEquals(listOf("Ordered 2.1", "Ordered 2.2"), itemTexts(ordered))
+    }
+
+    @Test
+    fun markerOfAnEnclosingListReturnsToThatLevel() {
+        val doc = parser.parseDocument("* a\n** b\n*** c\n* d\n** e")
+        val top = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("a", "d"), itemTexts(top))
+        val second = assertIs<ListBlock>(top.items[0].blocks.single())
+        assertEquals(listOf("b"), itemTexts(second))
+        assertEquals(listOf("c"), itemTexts(assertIs<ListBlock>(second.items[0].blocks.single())))
+        assertEquals(listOf("e"), itemTexts(assertIs<ListBlock>(top.items[1].blocks.single())))
+    }
+
+    @Test
+    fun blankLineDoesNotSeparateListsButALineCommentDoes() {
+        val fused = parser.parseDocument("* a\n\n. b")
+        val list = assertIs<ListBlock>(fused.blocks.single())
+        assertEquals(listOf("b"), itemTexts(assertIs<ListBlock>(list.items.single().blocks.single())))
+
+        val separated = parser.parseDocument("* a\n\n//\n\n. b")
+        assertEquals(3, separated.blocks.size)
+        assertEquals(ListVariant.UNORDERED, assertIs<ListBlock>(separated.blocks[0]).variant)
+        assertEquals(ListVariant.ORDERED, assertIs<ListBlock>(separated.blocks[2]).variant)
+    }
+
+    @Test
+    fun blankLineBeforeADifferentMarkerNestsInTheDeepestItem() {
+        // Same input and expected nesting as the acdc fixture block_monotonic_coverage.adoc
+        // (https://github.com/nlopes/acdc, MIT OR Apache-2.0), where both its Asciidoctor
+        // and draft modes agree.
+        val doc = parser.parseDocument("* Item one\n* Item two\n** Nested item\n\n. First\n. Second\n.. Nested ordered")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("Item one", "Item two"), itemTexts(list))
+        val nested = assertIs<ListBlock>(list.items[1].blocks.single())
+        assertEquals(listOf("Nested item"), itemTexts(nested))
+        val ordered = assertIs<ListBlock>(nested.items.single().blocks.single())
+        assertEquals(ListVariant.ORDERED, ordered.variant)
+        assertEquals(listOf("First", "Second"), itemTexts(ordered))
+        assertEquals(listOf("Nested ordered"), itemTexts(assertIs<ListBlock>(ordered.items[1].blocks.single())))
+    }
+
+    @Test
+    fun explicitNumbersFormOneList() {
+        val doc = parser.parseDocument("1. one\n2. two\n* nested\n3. three")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("one", "two", "three"), itemTexts(list))
+        assertEquals(listOf("nested"), itemTexts(assertIs<ListBlock>(list.items[1].blocks.single())))
+    }
+
+    @Test
+    fun indentedMarkersAreListItems() {
+        val doc = parser.parseDocument("* a\n  ** b *bold*\n     wrapped\n  ** c\n* d")
+        val top = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("a", "d"), itemTexts(top))
+        val nested = assertIs<ListBlock>(top.items[0].blocks.single())
+        assertEquals(listOf("b bold\nwrapped", "c"), itemTexts(nested))
+        val item = nested.items[0]
+        assertEquals("**", item.marker)
+        assertEquals(Position(2, 3), item.location?.start)
+        val strong = assertIs<InlineSpan>(item.principal[1])
+        assertEquals(Position(2, 8), strong.location?.start)
+        assertEquals(Position(2, 13), strong.location?.end)
+    }
+
+    @Test
+    fun indentationDoesNotDecideNesting() {
+        // Same marker, so one flat list in spite of the indentation.
+        val doc = parser.parseDocument("* a\n  * b\n    * c")
+        assertEquals(listOf("a", "b", "c"), itemTexts(assertIs<ListBlock>(doc.blocks.single())))
+    }
+
+    @Test
+    fun indentedListStartsAtTheTopLevel() {
+        val doc = parser.parseDocument("  - one\n  - two")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(listOf("one", "two"), itemTexts(list))
+        assertEquals(Position(1, 3), list.location?.start)
     }
 }

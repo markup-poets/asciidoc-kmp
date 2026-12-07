@@ -23,6 +23,9 @@ import org.markup.poet.asciidoc.asg.ParentBlockName
 import org.markup.poet.asciidoc.asg.RawBlock
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
+import org.markup.poet.asciidoc.asg.TableCell
+import org.markup.poet.asciidoc.asg.TableCellStyle
+import org.markup.poet.asciidoc.asg.TableColumn
 import org.markup.poet.asciidoc.asg.TableColumnAlignment
 import org.markup.poet.asciidoc.asg.TableRow
 import org.markup.poet.asciidoc.asg.builtInBlockStyles
@@ -125,11 +128,12 @@ class DefaultBlockRenderer(
     private fun renderSection(section: SectionBlock, context: RenderContext): String {
         // ASG level 1 == `==`, which renders as <h2>.
         val level = (section.level + 1).coerceIn(1, 6)
-        val titleText = plainText(section.title)
+        val titleText = headingText(section.title)
         val id = section.metadata?.id ?: context.generateId(titleText)
+        val number = context.nextSectionNumber(section.level)
 
         // Register heading for TOC and hierarchy validation
-        context.registerHeading(level, id, titleText)
+        context.registerHeading(level, id, if (number != null) "$number $titleText" else titleText)
 
         val headingClasses = withRoles(context.theme.headingClasses(level), section.metadata)
 
@@ -139,7 +143,7 @@ class DefaultBlockRenderer(
         headingAttrs.putAll(handlerAttrs)
 
         // Rendered before build {} — the shared builder is not re-entrant.
-        val title = renderInlineContent(section.title, context)
+        val title = (number?.let { "$it " } ?: "") + renderInlineContent(section.title, context)
         val heading = builder.build {
             openTag("h$level", headingAttrs)
             text(title)
@@ -165,7 +169,7 @@ class DefaultBlockRenderer(
      */
     private fun renderDiscreteHeading(heading: DiscreteHeading, context: RenderContext): String {
         val level = (heading.level + 1).coerceIn(1, 6)
-        val id = heading.metadata?.id ?: context.generateId(plainText(heading.title))
+        val id = heading.metadata?.id ?: context.generateId(headingText(heading.title))
         val classes = withRoles("${context.theme.headingClasses(level)} discrete", heading.metadata)
 
         val title = renderInlineContent(heading.title, context)
@@ -192,9 +196,25 @@ class DefaultBlockRenderer(
             LeafBlockName.LISTING,
             LeafBlockName.LITERAL,
             LeafBlockName.STEM -> renderVerbatim(block, style, context)
-            LeafBlockName.PASS -> plainText(block.inlines)
+            LeafBlockName.PASS -> if (style in stemStyles) renderStemBlock(block, style, context) else plainText(block.inlines)
             LeafBlockName.VERSE -> renderVerse(block, context)
         }
+    }
+
+    /**
+     * Renders a `[stem]` / `[asciimath]` / `[latexmath]` passthrough block as a
+     * `stemblock` holding the formula source, tagged with the notation
+     * (`[stem]` follows the document's `:stem:` attribute). Typesetting is left
+     * to an extension plugin that claims the block.
+     */
+    private fun renderStemBlock(block: LeafBlock, style: String?, context: RenderContext): String {
+        val latex = style == "latexmath" ||
+            (style == "stem" && context.documentAttributes["stem"] in setOf("latexmath", "latex", "tex"))
+        val notation = if (latex) "latexmath" else "asciimath"
+        val formula = builder.escape(plainText(block.inlines))
+        val title = renderBlockTitle(block.metadata, context)
+        return "<div class=\"${withRoles("stemblock", block.metadata)}\">$title" +
+            "<div class=\"content\"><pre data-notation=\"$notation\">$formula</pre></div></div>"
     }
 
     /**
@@ -370,6 +390,18 @@ class DefaultBlockRenderer(
         val title = renderBlockTitle(block.metadata, context)
         val children = block.blocks.joinToString("\n") { render(it, context) }
 
+        // [%collapsible] example blocks are disclosure widgets; %open starts expanded.
+        val options = block.metadata?.options.orEmpty()
+        if (block.name == ParentBlockName.EXAMPLE && "collapsible" in options) {
+            val summary = block.metadata?.title?.let { renderInlineContent(it, context) } ?: "Details"
+            val idAttr = block.metadata?.id?.let { " id=\"${builder.escapeAttribute(it)}\"" } ?: ""
+            val roles = block.metadata?.roles.orEmpty()
+            val classAttr = if (roles.isEmpty()) "" else " class=\"${builder.escapeAttribute(roles.joinToString(" "))}\""
+            val open = if ("open" in options) " open" else ""
+            return "<details$idAttr$classAttr$open>\n<summary class=\"title\">$summary</summary>\n" +
+                "<div class=\"content\">\n$children\n</div>\n</details>"
+        }
+
         return builder.build {
             openTag("div", attrs)
             text(title)
@@ -500,25 +532,55 @@ class DefaultBlockRenderer(
 
         // Rendered before build {} — the shared builder is not re-entrant.
         val title = renderBlockTitle(table.metadata, context)
-        val header = table.header?.let { row ->
-            row.cells.mapIndexed { index, cell -> renderInlineContent(cell.inlines, context) to cellAttributes(table, row, index) }
+        val allRows = listOfNotNull(table.header) + table.rows + listOfNotNull(table.footer)
+        val startColumns = cellStartColumns(allRows, table.columns.size)
+        var rowIndex = 0
+        fun renderRow(row: TableRow, section: String): List<RenderedCell> = row.cells.zip(startColumns[rowIndex++]) { cell, start ->
+            val column = table.columns.getOrNull(start)
+            val style = cell.style ?: column?.style ?: TableCellStyle.DEFAULT
+            val content = renderInlineContent(cell.inlines, context)
+            RenderedCell(
+                tag = if (section == "thead" || style == TableCellStyle.HEADER) "th" else "td",
+                attributes = cellAttributes(cell, column),
+                content = when (style) {
+                    TableCellStyle.STRONG -> "<strong>$content</strong>"
+                    TableCellStyle.EMPHASIS -> "<em>$content</em>"
+                    TableCellStyle.MONOSPACE -> "<code>$content</code>"
+                    TableCellStyle.LITERAL -> "<pre>$content</pre>"
+                    TableCellStyle.DEFAULT, TableCellStyle.HEADER, TableCellStyle.ASCIIDOC -> content
+                },
+            )
         }
-        val body = table.rows.map { row ->
-            row.cells.mapIndexed { index, cell -> renderInlineContent(cell.inlines, context) to cellAttributes(table, row, index) }
+        val header = table.header?.let { renderRow(it, "thead") }
+        val body = table.rows.map { renderRow(it, "tbody") }
+        val footer = table.footer?.let { renderRow(it, "tfoot") }
+
+        // Column widths from `cols` only matter when they differ.
+        val widths = table.columns.map { it.width }
+        val colgroup = if (widths.size > 1 && widths.distinct().size > 1 && widths.all { it > 0 }) {
+            val total = widths.sum().toDouble()
+            widths.joinToString("", prefix = "\n<colgroup>", postfix = "</colgroup>") { width ->
+                val percent = kotlin.math.round(width * 10000 / total) / 100
+                val text = if (percent == percent.toLong().toDouble()) percent.toLong().toString() else percent.toString()
+                "<col style=\"width: $text%\">"
+            }
+        } else {
+            ""
         }
 
         return builder.build {
             text(title)
             openTag("table", attrs)
+            text(colgroup)
             if (header != null) {
                 text("\n")
                 openTag("thead")
                 text("\n")
                 openTag("tr")
-                header.forEach { (content, cellAttrs) ->
-                    openTag("th", cellAttrs)
-                    text(content)
-                    closeTag("th")
+                header.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
                 }
                 closeTag("tr")
                 text("\n")
@@ -529,35 +591,69 @@ class DefaultBlockRenderer(
             body.forEach { cells ->
                 text("\n")
                 openTag("tr")
-                cells.forEach { (content, cellAttrs) ->
-                    openTag("td", cellAttrs)
-                    text(content)
-                    closeTag("td")
+                cells.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
                 }
                 closeTag("tr")
             }
             text("\n")
             closeTag("tbody")
+            if (footer != null) {
+                text("\n")
+                openTag("tfoot")
+                text("\n")
+                openTag("tr")
+                footer.forEach { cell ->
+                    openTag(cell.tag, cell.attributes)
+                    text(cell.content)
+                    closeTag(cell.tag)
+                }
+                closeTag("tr")
+                text("\n")
+                closeTag("tfoot")
+            }
             text("\n")
             closeTag("table")
         }
     }
 
-    /** The class/colspan attributes of the cell at [index] of [row]. */
-    private fun cellAttributes(table: TableBlock, row: TableRow, index: Int): Map<String, String> {
-        // The column a cell lands in accounts for the spans of the cells before it.
-        val columnIndex = row.cells.take(index).sumOf { it.colSpan }
-        val alignment = table.columns.getOrNull(columnIndex)?.alignment ?: TableColumnAlignment.LEFT
+    private class RenderedCell(val tag: String, val attributes: Map<String, String>, val content: String)
+
+    /** The class/colspan/rowspan attributes of [cell]; its own alignment wins over the [column]'s. */
+    private fun cellAttributes(cell: TableCell, column: TableColumn?): Map<String, String> {
         val attrs = mutableMapOf<String, String>()
-        when (alignment) {
+        when (cell.alignment ?: column?.alignment ?: TableColumnAlignment.LEFT) {
             TableColumnAlignment.LEFT -> Unit
             TableColumnAlignment.CENTER -> attrs["class"] = "halign-center"
             TableColumnAlignment.RIGHT -> attrs["class"] = "halign-right"
         }
-        val cell = row.cells[index]
         if (cell.colSpan > 1) attrs["colspan"] = cell.colSpan.toString()
         if (cell.rowSpan > 1) attrs["rowspan"] = cell.rowSpan.toString()
         return attrs
+    }
+
+    /**
+     * For each row, the column each of its cells starts in. That depends on
+     * the column spans of the cells before it in the row and on cells
+     * spanning down from the rows above, which cover columns without having
+     * a cell there.
+     */
+    private fun cellStartColumns(rows: List<TableRow>, columnCount: Int): List<List<Int>> {
+        val rowsStillCovered = IntArray(columnCount)
+        return rows.map { row ->
+            val covered = BooleanArray(columnCount) { rowsStillCovered[it] > 0 }
+            for (c in 0 until columnCount) if (covered[c]) rowsStillCovered[c]--
+            var column = 0
+            row.cells.map { cell ->
+                while (column < columnCount && covered[column]) column++
+                val start = column
+                for (c in start until minOf(start + cell.colSpan, columnCount)) rowsStillCovered[c] = cell.rowSpan - 1
+                column += cell.colSpan
+                start
+            }
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -573,17 +669,50 @@ class DefaultBlockRenderer(
         val target = block.target ?: ""
         return when (block.name) {
             BlockMacroName.IMAGE -> renderImageBlock(block, target, context)
-            BlockMacroName.TOC -> "<div id=\"toc\" class=\"toc\"></div>"
+            BlockMacroName.TOC -> TOC_PLACEHOLDER
             BlockMacroName.AUDIO -> {
                 val src = builder.escapeAttribute(target)
                 "<div class=\"audioblock\"><audio controls src=\"$src\"></audio></div>"
             }
-            BlockMacroName.VIDEO -> {
-                val src = builder.escapeAttribute(target)
-                "<div class=\"videoblock\"><video controls src=\"$src\"></video></div>"
-            }
+            BlockMacroName.VIDEO -> renderVideoBlock(block, target, context)
         }
     }
+
+    /**
+     * Renders `video::target[...]`. A media file is played by a `<video>`
+     * element. With a first positional attribute of `youtube` or `vimeo` the
+     * target is a video id on that service; the core renders a plain link to
+     * the video page (`list=` selects a YouTube playlist) and leaves embedding
+     * a player to an extension plugin that claims the `video` macro.
+     */
+    private fun renderVideoBlock(block: BlockMacro, target: String, context: RenderContext): String {
+        val metadata = block.metadata
+        val title = renderBlockTitle(metadata, context)
+        val classes = builder.escapeAttribute(withRoles("videoblock", metadata))
+        val idAttr = metadata?.id?.let { " id=\"${builder.escapeAttribute(it)}\"" } ?: ""
+        val videoId = target.takeIf { videoIdRegex.matches(it) }.orEmpty()
+        val pageUrl = when (metadata?.positional?.firstOrNull()) {
+            "youtube" -> {
+                val list = metadata.named["list"]?.takeIf { videoIdRegex.matches(it) }?.let { "&amp;list=$it" } ?: ""
+                "https://www.youtube.com/watch?v=$videoId$list"
+            }
+            "vimeo" -> "https://vimeo.com/$videoId"
+            else -> null
+        }
+        val content = if (pageUrl != null) {
+            "<a href=\"$pageUrl\">$pageUrl</a>"
+        } else {
+            val size = listOfNotNull(
+                metadata?.named?.get("width")?.toIntOrNull()?.let { " width=\"$it\"" },
+                metadata?.named?.get("height")?.toIntOrNull()?.let { " height=\"$it\"" },
+            ).joinToString("")
+            "<video$size controls src=\"${builder.escapeAttribute(target)}\"></video>"
+        }
+        return "<div class=\"$classes\"$idAttr>$title<div class=\"content\">$content</div></div>"
+    }
+
+    private val videoIdRegex = Regex("[A-Za-z0-9_-]+")
+    private val stemStyles = setOf("stem", "asciimath", "latexmath")
 
     /**
      * Renders an `image::target[alt]` block macro as an `imageblock` `<div>`

@@ -6,6 +6,233 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-08
+
+### Added
+
+- **Document header: several authors, attributes anywhere in the header.**
+  The author line takes several authors separated by `;`, each with an
+  optional `<address>`; they are available as `Header.authors` and as the
+  attributes `author`, `author_2`, `authorcount`, `authors` and so on. An
+  `author` attribute counts as one author. Attribute entries may come before
+  the title, and they set document attributes when there is no title at all.
+  Values may refer to earlier attributes (`{name}`), continue on the next
+  line (` \`), and attributes can be unset (`:name!:`, `:!name:`; see
+  `AsgDocument.unsetAttributes`). Comment blocks are allowed in the header.
+  With this, 78 instead of 58 of the third-party acdc cases in the official
+  ASG schema pass.
+- **Third-party test cases from acdc, reported case by case.** CI now also
+  runs test cases generated from [acdc](https://github.com/nlopes/acdc) (by
+  Norberto Lopes, MIT or Apache-2.0) at a pinned commit: acdc's parser
+  fixtures as input, the ASG acdc exports for them as expected output. They
+  are not part of the official TCK and are reported separately. The result of
+  every case, passing or not, is committed in
+  `tck-quality-testing/acdc/results.tsv` and published on the documentation
+  page "acdc fixture results"; CI fails when any case changes. First run: 58
+  of 255 cases in the official ASG schema pass (45 with source locations
+  compared); 404 further cases need acdc's own extension of the ASG, which
+  this implementation does not emit yet. Nothing of acdc is stored in the
+  repository; the cases are generated in a Docker image.
+- **`mordant-asciidoc`: AsciiDoc in the terminal.** A new module, published as
+  `org.markup-poet:mordant-asciidoc`, renders a document with
+  [Mordant](https://github.com/ajalt/mordant): `terminal.println(AsciiDoc(text))`.
+  It covers headings, paragraphs, lists and checklists, description lists,
+  admonitions, listings, quotes, sidebars, tables (column and row spans,
+  cell alignment and styles, header and footer) and inline styles and links.
+  Styling follows the terminal's Mordant theme; AsciiDoc-only parts have
+  their own keys in `AsciiDocStyles`. Targets: JVM (Java 8+), JS, wasmJs,
+  Linux x64 and arm64, Windows x64, macOS arm64, iOS arm64 and simulator
+  arm64. Includes are not resolved and conditionals are not evaluated. The
+  module adapts code from Mordant's `mordant-markdown` (Copyright AJ Alt,
+  Apache License 2.0; see `mordant-asciidoc/NOTICE`) and is not affiliated
+  with the Mordant project.
+- **Standard plugins for icons, math and video embeds.** The core renderer
+  stays neutral and loads nothing from third parties; three WASM plugins add
+  the usual web presentation and are off until enabled:
+  `icons` (Font Awesome for `icon:` under `:icons: font`, honoring
+  `:iconfont-cdn:` and `:iconfont-remote: false`), `math` (MathJax for
+  `stem:` / `latexmath:` / `asciimath:` and `[stem]` blocks under `:stem:`)
+  and `video` (YouTube and Vimeo players for `video::`). Enable them with
+  `html-renderer --with icons,math,video` or load `StandardPlugin.*.wasm()`
+  from the new `standard-plugins` module.
+- **Plugins run in the browser.** `BrowserPluginEngine` (`plugin-engine`,
+  `wasmJs`) runs plugins on the browser's own WebAssembly engine with the
+  same ABI, limits and import rule. The browser module (`wasm-bridge`) gained
+  `enableStandardPlugins(keys, baseUrl)`, `loadPluginFromUrl(url)`,
+  `loadPlugin(bytes, name)`, `unloadPlugins()`, `loadedPlugins()` and
+  `convert(source)`, which returns `{ html, head, warnings }`. The standard
+  plugins are not embedded in the bundle; the distribution ships them in
+  `plugins/` and they are fetched on demand. `plugin-api`, `plugin-engine`,
+  `plugin-integration`, `asciidoc-asg` and `standard-plugins` now build for
+  `wasmJs`.
+- **Plugins can be written in Kotlin.** The new `plugin-sdk` module
+  (`wasmWasi`) provides the guest side of the plugin ABI; `plugin-api` gained
+  a `wasmWasi` target so plugins share the request and response types with
+  the host. The standard plugins under `plugins/` are built this way.
+- **Plugin ABI additions** (optional fields, still ABI v1): the request
+  carries the output format (`backend`, `html5` for the HTML renderer) and,
+  for blocks, the block's `id`, `role`, `options` and `title`; a response may
+  list `assets` (for example a stylesheet link for `<head>`), collected once
+  per key into `PluginProcessingResult.assets`. A plugin can claim names the
+  host handles itself (`icon`, `stem`, the `video` / `audio` / `image` block
+  macros, built-in block styles) and can decline a single construct by
+  answering `ok` without a replacement.
+- **`OutputOptions.headContent`**: markup the host wants at the end of
+  `<head>` in standalone output.
+- **Android target** for `plugin-api`, `plugin-engine` and
+  `plugin-integration` (the docs already listed Android; the modules did not
+  build for it).
+
+- **More targets for `asciidoc-parser`** (#154): `js` (browser and Node.js),
+  `mingwX64`, `linuxArm64`, and Node.js for the existing `wasmJs` target.
+  Multiplatform libraries that depend on the parser can only offer the
+  targets the parser has. The other modules keep their target lists.
+
+- **Performance report** (#138): `./gradlew :tck-quality-testing:perfReport`
+  measures parse and parse + HTML render time (median, p95, MB/s) over the
+  official TCK inputs, a kitchen-sink document, and generated documents, and
+  writes Markdown and JSON reports. The Docs workflow publishes the table on
+  the `/tck/` page; it is informational and not a CI gate.
+
+### Changed
+
+- **The line below the document title is always the author line**, as in
+  Asciidoctor. Before, a line that did not look like a name stayed a
+  paragraph. A name of more than three words is not split into first, middle
+  and last name. Structural lines (a section title, a block delimiter, a
+  block attribute line) still end the header.
+- **A resolved attribute reference is part of the surrounding text.**
+  `use {product} here` now gives one text node instead of three; an attribute
+  set without a value resolves to nothing.
+- **`asciidoc-parser` is published as Java 8 bytecode** (#154). The JVM jar
+  was Java 17 bytecode, so libraries that support older JVMs could compile
+  against it but failed at runtime. The parser has no dependencies and uses no
+  newer JVM API. The build still runs on JDK 17.
+
+- **Plugin sandbox rule**: instead of rejecting every import, the engine now
+  provides inert `wasi_snapshot_preview1` stubs (no file, network, clock,
+  environment or randomness) so modules built by WASI toolchains such as
+  Kotlin/Wasm can load. A module importing any other function is still
+  rejected.
+
+- **TCK results are now reported in the format suggested by the AsciiDoc
+  Working Group**: TCK version (tag-relative version and commit), passing and
+  failing counts, skipped or unsupported tests with reasons, and intentionally
+  unsupported features. Tested against TCK `0.1.0-36-gb2fcd09` (commit
+  `b2fcd096`): 13 of 13 published tests pass, 0 fail, none skipped.
+- **The tested TCK commit is pinned** in
+  `tck-quality-testing/official-tck/tck-pin.txt`. CI and local runs check out
+  that pin instead of upstream HEAD; `./scripts/sync-official-tck.sh --latest`
+  moves it. The pin is at `b2fcd096`, upstream `main`, which has the same 13
+  tests as the `0.0.0-test.2` release test and the newer input envelope
+  (TCK version, test id and context, processor options, virtual path). CI
+  uses the Node.js version the TCK names in its `.node-version` file.
+- **Compatibility wording**: the project "aims to be compatible with" the
+  AsciiDoc Language Specification. All "certification" language was removed
+  from generated reports, since no official certification program exists.
+  Added an AsciiDoc trademark notice.
+
+### Fixed
+
+- **A block attribute line after a list continuation no longer makes the
+  parser fail.** `* item`, `+`, `[source]` and a block threw
+  `NoSuchElementException`; the attributes now belong to the attached block.
+- **The TCK adapter tells "unsupported" apart from a failure.** For a document
+  with a construct the official ASG schema does not define, it exits with code
+  2 and prints `tck-adapter unsupported: <construct>`; the serializer throws
+  `UnsupportedAsgNodeException` instead of a plain `IllegalStateException`.
+- **Lists nest by marker, and markers may be indented** (#154). Only a
+  longer run of the same character nested (`*` then `**`); any other marker
+  started a separate top-level list, and an indented marker line became a
+  paragraph. Now an item whose marker differs from the current list's and from
+  every enclosing list's starts a list nested in the current item (`-` then
+  `*`, `*` then `.`), an item with an enclosing list's marker continues that
+  list, and leading whitespace before a marker is allowed and has no meaning.
+  **Behaviour change:** a blank line no longer separates an unordered list
+  from a following ordered list (or any two lists with different markers);
+  the second list nests in the last item of the first, as in Asciidoctor and
+  in acdc's fixtures. Put a `//` line between blank lines to keep adjacent
+  lists apart.
+- **Table cell specs are parsed** (#154). Only the column span `N+|` was
+  recognised. A row span (`.2+|`) or a style letter (`a|`) ended up as text
+  in the neighbouring cell, and a line starting with an alignment spec (`^|`)
+  dropped its whole row. The parser now reads the full cell spec: column and
+  row spans (`2+`, `.2+`, `2.3+`), repeated cells (`3*`), horizontal alignment
+  (`<`, `^`, `>`; vertical alignment is accepted and ignored) and the style
+  letter. `TableCell` gained `alignment` and `style`, `TableColumn` gained
+  `style` (from `cols="1a,2m"`), and `rowSpan` is now set. Rows below a
+  spanning cell hold only the cells that start in them. With `%footer` the
+  last row is `TableBlock.footer` instead of a body row. The HTML renderer
+  emits `rowspan`, `<tfoot>`, per-cell alignment, `<th>` for header-style
+  cells and `<strong>` / `<em>` / `<code>` / `<pre>` for the text styles.
+  The content of an AsciiDoc-style cell (`a|`) is still parsed as inline
+  text, not as blocks.
+- **Wrapped list-item text stays in the item** (#154). The text of a list
+  item used to end at the first line break: `* item one` followed by a line
+  `wrapped text` produced a one-item list, a paragraph, and a second list for
+  the next item. The item text now continues until a blank line, a `+`
+  continuation, another list item, or the start of a block. Leading
+  indentation of a wrapped line is not part of the text.
+- **Comments are no longer content** (#154). `// line comments` and `////`
+  delimited comment blocks used to become paragraphs. The parser now emits a
+  `CommentBlock` for a run of comment lines and for a comment block, which the
+  HTML renderer already renders as nothing. A comment line inside a paragraph
+  or between list items is dropped without splitting the paragraph or list,
+  comment lines in the document header (and above the title) are skipped, and
+  a comment between a block attribute line or block title and its block no
+  longer detaches them. The ASG JSON serializer leaves comments out, since
+  the ASG has no comment node.
+- **The revision line below the author line is recognised.** A line such as
+  `v1.0, 2026-01-05: First draft` used to end the document header: it became
+  a paragraph, and attribute entries after it (`:icons:`, `:stem:`, `:toc:`)
+  were not document attributes. It now sets `revnumber`, `revdate` and
+  `revremark`, the header continues after it, and the HTML page header shows
+  the version, date and remark. The line counts only directly below an author
+  line and only when it starts with a digit or `v` and a digit.
+- **Published Gradle module metadata no longer records stale artifact file
+  names** (#117). Every module hardcoded `version = "0.1.1"` while the
+  publication coordinates came from `VERSION_NAME`, so the `.module` files on
+  Maven Central named `…-0.1.1.jar` for later releases. The project version
+  now comes from `VERSION_NAME` in all 13 modules. Already-published metadata
+  cannot be amended; the fix applies from the next release.
+- **A typical "kitchen sink" document now renders without placeholders**
+  (#139). The HTML renderer gained: the document title and author line as a
+  page header; `toc::[]` filled in under `:toc: macro`; section numbers under
+  `:sectnums:`; `footnote:` macros with a footnote list; block titles on
+  `video::`; `[%collapsible]` example blocks as `<details>`; and `cols`
+  widths as a `<colgroup>`. `icon:`, `stem:` / `latexmath:` / `asciimath:`,
+  `[stem]` blocks and YouTube/Vimeo `video::` targets render as neutral
+  markup (icon name, formula source, a link to the video page): the core
+  renderer loads nothing from third parties, and icon fonts, math typesetting
+  and embedded players are left to extension plugins. The parser now applies
+  inline formatting to attribute values (`:x: *bold*`), honors `\]` inside
+  inline macro brackets, and accepts percentage widths in `cols`.
+
+- **`include::` directives inside verbatim blocks (listings, literal blocks)
+  are now resolved** (#119). Includes are preprocessor-level in AsciiDoc, so
+  `include::Snippet.kt[lines=1..20]` between `----` fences — the canonical way
+  to pull source snippets into a listing — now splices in the raw,
+  line-filtered file content during include resolution, with the same
+  depth/cycle guards as block-level includes. Verbatim content is never parsed
+  as AsciiDoc; on a read error the directive line is kept verbatim and a
+  processing error is recorded.
+- **wasmJs browser tests work with Kotlin >= 2.4.20** (#110). The compiler's
+  generated wasm loader now uses `import.meta.resolve`, which is only legal in
+  ES modules, so the Karma bundle died with "Cannot use 'import.meta' outside
+  a module" before any test ran. A shared `karma.config.d` snippet in the three
+  wasmJs-browser modules now includes the bundled scripts as ES modules and
+  pins webpack's `publicPath` to the Karma-served output directory (the "auto"
+  default resolves via `document.currentScript`, which is null in module
+  scripts, 404-ing the .wasm asset).
+
+### Removed
+
+- **Dropped the `iosX64` (Intel-Mac iOS simulator) target** from all published
+  modules. Apple-silicon simulators (`iosSimulatorArm64`) and device builds
+  (`iosArm64`) remain. Chasm 2.x no longer ships an `ios_x64` variant, which
+  blocked the WASM plugin engine's dependency update; the target is obsolete on
+  current toolchains anyway.
+
 ## [0.1.3] - 2026-09-07
 
 ### Fixed

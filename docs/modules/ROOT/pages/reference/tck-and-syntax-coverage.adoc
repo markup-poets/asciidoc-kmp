@@ -4,28 +4,39 @@ include::partial$compatibility-note.adoc[]
 
 == Current TCK status
 
-Kept honest in CI on every pull request.
+Kept honest in CI on every pull request. The format follows what the AsciiDoc
+Working Group suggests reporting until an official format exists: the TCK
+version tested, passing and failing counts, and what is skipped or
+unsupported, with reasons.
 
 [cols="1,3"]
 |===
 |Fact |Value
 
 |TCK tested against
-|Commit `{tck-commit}` of the {url-tck}[official AsciiDoc TCK] (upstream HEAD at last sync)
+|{url-tck}[Official AsciiDoc TCK] `{tck-version}` (commit `{tck-commit}`), pinned in `tck-quality-testing/official-tck/tck-pin.txt`
 
-|Result
-|{tck-passing} of {tck-total} published tests passing via the official Node.js harness
+|Passing
+|{tck-passing} of {tck-total} published tests, via the official Node.js harness with source locations compared
+
+|Failing
+|{tck-failing}
+
+|Skipped
+|{tck-skipped}
 
 |Harness requirement
 |Node.js {node-min}+
 |===
+
+include::partial$tck-unsupported.adoc[]
 
 == Reproducing the result
 
 [source,bash]
 ----
 ./run-official-tck.sh              # run the official harness (source of truth)
-./scripts/sync-official-tck.sh     # re-sync the TCK repo to upstream HEAD
+./scripts/sync-official-tck.sh     # check out the pinned TCK commit
 ----
 
 Equivalent Gradle task: `./gradlew :tck-adapter:officialTck`. The harness
@@ -33,6 +44,12 @@ spawns the `tck-adapter` executable once per test, writes a JSON request to
 stdin, and compares the ASG JSON printed to stdout against the expected
 output. See xref:contributing/tck-workflow.adoc[TCK workflow] for the
 contributor loop.
+
+== Third-party test cases
+
+Besides the official TCK, CI runs test cases taken from the acdc project.
+They are not official and are reported separately, case by case, on
+xref:reference/acdc-fixture-results.adoc[acdc fixture results (third-party)].
 
 == Syntax coverage
 
@@ -46,7 +63,7 @@ Coverage as of version {artifact-version}:
 * Listing, literal, pass, stem, and verse verbatim blocks
 * Block macros and breaks
 * `include::` / `ifdef::` / `ifndef::` / `ifeval::` directives
-* Document header with author line
+* Document header with author line and revision line
 * Block metadata: `[#id.role%option]`, `.Title`
 * Rich inlines: strong/emphasis/code/mark/subscript/superscript spans, links,
   autolinks, xref shorthand and macro forms, attribute references, generic
@@ -61,12 +78,52 @@ constructs appear in the ASG.
 
 == What this does not claim
 
-This project aims to implement the AsciiDoc language in a way that is
-compatible with the official AsciiDoc Language Specification and its
-{url-tck}[Technology Compatibility Kit (TCK)]. Compatibility is a work in
-progress and should not be interpreted as official certification.
+This project aims to be compatible with the official AsciiDoc Language
+Specification and its {url-tck}[Technology Compatibility Kit (TCK)].
+Compatibility is a work in progress and should not be interpreted as official
+certification.
 
-The TCK itself is still growing alongside the specification; passing all
-currently published tests is a snapshot, not a completeness claim. As the
-TCK publishes more tests, the numbers above change — they live in a single
-place (the site's Antora attributes) and are updated at every TCK re-sync.
+There is currently no official certification or compatibility program for
+AsciiDoc implementations. The AsciiDoc Working Group has named a
+self-certification process as one of its goals for 2027; until it exists,
+nobody can claim to be certified, and this project does not. The
+specification and the TCK are themselves still in progress.
+
+The TCK is still growing alongside the specification; passing all currently
+published tests is a snapshot, not a completeness claim. As the TCK publishes
+more tests, the numbers above change. They live in a single place (the site's
+Antora attributes) and are updated at every TCK re-sync.
+
+== How results are reported
+
+There is no official terminology or report format for TCK results yet. This
+page follows what the AsciiDoc Working Group suggested on the
+`asciidoc-lang-dev` mailing list (July 2026) when this project asked, so that
+the results stay easy to compare once a certification process exists:
+
+* the TCK version tested, as a tag or commit hash
+* the number of passing and failing tests
+* the tests skipped or not supported yet, each with its reason, and any
+  feature intentionally not supported
+
+The same advice settled the wording: the project "aims to be compatible with"
+the specification.
+
+== Feedback to the specification and the TCK
+
+The Working Group welcomes feedback from implementers on gaps in the TCK and
+on ambiguous parts of the specification. Findings from this project are
+reported in the https://chat.asciidoc.org[AsciiDoc chat] or as issues in the
+{url-spec}[specification] and {url-tck}[TCK] repositories.
+
+== Trademark
+
+AsciiDoc(R) is a trademark of the Eclipse Foundation, Inc. This project uses
+the name only to describe the language it processes. It is independent: it is
+not affiliated with, endorsed by, or certified by the Eclipse Foundation or
+the AsciiDoc Working Group.
+
+Guidelines for naming projects and for claiming compatibility are being
+prepared by the Working Group. When they are published on
+https://asciidoc.org[asciidoc.org], this project's name and wording will be
+reviewed against them.
