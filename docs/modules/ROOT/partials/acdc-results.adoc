@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |255
-|58
-|45
-|154
+|78
+|63
+|134
 |43
 |0
 
@@ -95,17 +95,17 @@ Unsupported, by the first construct the adapter refused:
 |`asg-core-content`
 |differ
 |differ
-|first difference at attributes.authorcount
+|first difference at blocks[0].blocks[0].metadata.attributes.reftext
 
 |`author-from-attribute`
-|differ
-|differ
-|first difference at attributes.authorcount
+|pass
+|pass
+|
 
 |`basic-header`
-|differ
-|differ
-|first difference at attributes.author
+|pass
+|pass
+|
 
 |`block-metadata-eof-anchor`
 |differ
@@ -173,9 +173,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].blocks[0].id
 
 |`boolean-attribute-expansion`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`boolean-attributes`
 |pass
@@ -240,12 +240,12 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-typography-dash-order`
 |differ
 |differ
-|first difference at blocks[0].inlines[2].value
+|first difference at blocks[0].inlines[0].value
 
 |`compatibility-typography-word-context`
 |differ
 |differ
-|first difference at blocks[0].inlines[1].value
+|first difference at blocks[0].inlines[0].value
 
 |`constrained-bold`
 |pass
@@ -513,9 +513,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].items[0].blocks[0]
 
 |`document`
-|differ
-|differ
-|first difference at attributes.author
+|pass
+|pass
+|
 
 |`document-attribute-false-and-unset`
 |unsupported
@@ -523,9 +523,9 @@ Unsupported, by the first construct the adapter refused:
 |ConditionalBlock
 
 |`document-attributes-only`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`document-comment-start`
 |pass
@@ -533,19 +533,19 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`document-header-comment-before-author`
-|differ
-|differ
-|first difference at attributes.authorcount
+|pass
+|pass
+|
 
 |`document-header-nonstandard-author`
-|differ
-|differ
-|first difference at attributes.author
+|pass
+|pass
+|
 
 |`document-title-with-attributes`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`document-title-with-bold`
 |pass
@@ -575,7 +575,7 @@ Unsupported, by the first construct the adapter refused:
 |`dots-in-link-text`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].inlines[0].value
 
 |`empty`
 |pass
@@ -608,14 +608,14 @@ Unsupported, by the first construct the adapter refused:
 |inline macro xref
 
 |`hard-wrap-attribute-values`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-attribute-references`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-anchor-blank`
 |differ
@@ -623,14 +623,14 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].blocks
 
 |`header-boundary-atomic-comment`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-attribute-before-title`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].id
 
 |`header-boundary-attribute-list-blank`
 |differ
@@ -645,17 +645,17 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-block-title-above-title`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].id
 
 |`header-boundary-book-part`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].id
 
 |`header-boundary-continuation`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-include-before-title`
 |unsupported
@@ -663,39 +663,39 @@ Unsupported, by the first construct the adapter refused:
 |IncludeBlock
 
 |`header-boundary-invalid-attribute`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-leading-comments`
+|pass
 |differ
-|differ
-|first difference at attributes
+|with locations: first difference at location[0].line
 
 |`header-boundary-manpage`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.manname
 
 |`header-boundary-title-many-blanks`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].id
 
 |`header-boundary-triple-slash`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-unterminated-comment`
+|pass
 |differ
-|differ
-|first difference at attributes
+|with locations: first difference at location[1].col
 
 |`header-boundary-untitled-comment`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-boundary-untitled-conditional`
 |unsupported
@@ -703,9 +703,9 @@ Unsupported, by the first construct the adapter refused:
 |ConditionalBlock
 
 |`header-boundary-untitled-paragraph`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`header-comment-directives`
 |unsupported
@@ -720,17 +720,17 @@ Unsupported, by the first construct the adapter refused:
 |`header-metadata-attributes`
 |differ
 |differ
-|first difference at attributes.author
+|first difference at attributes.manname-title
 
 |`header-metadata-no-author`
 |differ
 |differ
-|first difference at attributes.chain
+|first difference at attributes.manname-title
 
 |`header-partial-attribute-refs`
-|differ
-|differ
-|first difference at attributes
+|pass
+|pass
+|
 
 |`highlight-constrained-in-passthrough`
 |unsupported
@@ -918,9 +918,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`multiline-description`
-|differ
-|differ
-|first difference at attributes.authorcount
+|pass
+|pass
+|
 
 |`multiple-contiguous-and-nested-sections-with-multiple-paragraphs`
 |differ
@@ -1150,7 +1150,7 @@ Unsupported, by the first construct the adapter refused:
 |`simple-attribute-substitution`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].id
 
 |`strong-constrained-single-char`
 |pass
@@ -1165,7 +1165,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-hardbreaks`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].inlines[0].name
 
 |`subs-macros-disabled`
 |unsupported
@@ -1230,7 +1230,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-specialchars-no-attributes`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].inlines[0].value
 
 |`test-noblanks`
 |differ
@@ -1420,7 +1420,7 @@ Unsupported, by the first construct the adapter refused:
 |`attribute-continuation`
 |differ
 |differ
-|first difference at attributes.blank
+|first difference at blocks[0].id
 
 |`attribute-continuation-include`
 |unsupported
@@ -1440,12 +1440,12 @@ Unsupported, by the first construct the adapter refused:
 |`basic-title-with-double-colon-with-subtitle`
 |differ
 |differ
-|first difference at attributes
+|first difference at header.subtitle
 
 |`basic-title-with-subtitle`
 |differ
 |differ
-|first difference at attributes
+|first difference at header.subtitle
 
 |`block-attribute-context-slots`
 |unsupported
@@ -2055,7 +2055,7 @@ Unsupported, by the first construct the adapter refused:
 |`delimited-block-styles`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].name
 
 |`delimited-block-with-header`
 |differ
@@ -2145,7 +2145,7 @@ Unsupported, by the first construct the adapter refused:
 |`document-attributes-values`
 |differ
 |differ
-|first difference at attributes.continued
+|first difference at attributes.max-include-depth
 
 |`document-reftext-context`
 |unsupported
@@ -2250,7 +2250,7 @@ Unsupported, by the first construct the adapter refused:
 |`hardbreaks-document-attributes`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].inlines[0].value
 
 |`hardbreaks-paragraph-options`
 |differ
@@ -2275,7 +2275,7 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-attribute-references`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-block-title-entries`
 |differ
@@ -2285,17 +2285,17 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-body-metadata`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[1].assignment
 
 |`header-boundary-comment-after-blank`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-comments-before-title`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-conditionals`
 |unsupported
@@ -2305,7 +2305,7 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-empty-continuation`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-include`
 |unsupported
@@ -2320,7 +2320,7 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-interleaved-blanks`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-metadata-before-title`
 |differ
@@ -2330,12 +2330,12 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-setext-title`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[1].caption
 
 |`header-boundary-title-author-attributes`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].blocks[0].inlines[0].value
 
 |`header-boundary-title-footnote`
 |unsupported
@@ -2345,7 +2345,7 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-unset`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-untitled-anchor`
 |differ
@@ -2355,37 +2355,37 @@ Unsupported, by the first construct the adapter refused:
 |`header-boundary-untitled-metadata`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-untitled-metadata-before-attribute`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-untitled-one-empty-line`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-untitled-two-empty-lines`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-untitled-without-body`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-boundary-unused-metadata`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].assignment
 
 |`header-comment-attributes`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.manname-title
 
 |`header-comment-boundaries`
 |differ
@@ -2395,7 +2395,7 @@ Unsupported, by the first construct the adapter refused:
 |`header-metadata-boundaries`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.manname-title
 
 |`header-with-metadata`
 |differ
@@ -2675,7 +2675,7 @@ Unsupported, by the first construct the adapter refused:
 |`monospace-with-multiple-plus`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].inlines[3].inlines[0].keys
 
 |`named-section-reftext-cross-references`
 |differ
@@ -2685,7 +2685,7 @@ Unsupported, by the first construct the adapter refused:
 |`native-json-attribute-values`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[1].assignment
 
 |`native-json-content-projection`
 |unsupported
@@ -2795,12 +2795,12 @@ Unsupported, by the first construct the adapter refused:
 |`source-block-complete`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].caption
 
 |`source-block-with-attribute-in-title`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].caption
 
 |`source-block-with-comments`
 |differ
@@ -2900,7 +2900,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-append-attributes`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].caption
 
 |`subs-append-quotes`
 |differ

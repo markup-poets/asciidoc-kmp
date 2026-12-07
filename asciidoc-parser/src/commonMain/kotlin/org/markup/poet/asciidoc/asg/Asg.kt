@@ -229,15 +229,35 @@ data class DiscreteHeading(
 // Document
 // ---------------------------------------------------------------------------
 
+/**
+ * One author of the document, from the author line below the title or from the
+ * `author` and `email` attributes. A name of one word has only a [firstname].
+ */
+data class Author(
+    val firstname: String,
+    val middlename: String? = null,
+    val lastname: String? = null,
+    val initials: String = "",
+    val address: String? = null,
+) {
+    val fullname: String get() = listOfNotNull(firstname, middlename, lastname?.takeIf { it.isNotEmpty() }).joinToString(" ")
+}
+
 /** Document header: `= Title`, the author and revision lines, and the attribute entries below. */
 data class Header(
     val title: List<Inline>,
     val location: Location? = null,
+    val authors: List<Author> = emptyList(),
 )
 
+/**
+ * [attributes] holds the attributes set in the header, in order. Names in
+ * [unsetAttributes] were unset there (`:name!:`) and are not in [attributes].
+ */
 data class AsgDocument(
     val attributes: Map<String, String> = emptyMap(),
     val header: Header? = null,
     val blocks: List<Block> = emptyList(),
     override val location: Location? = null,
+    val unsetAttributes: Set<String> = emptySet(),
 ) : AsgNode

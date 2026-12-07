@@ -182,7 +182,7 @@ class AsgInlineParser(
             i++
         }
         flushPlain()
-        return inlines
+        return mergeAdjacentText(inlines)
     }
 
     /**
@@ -192,6 +192,29 @@ class AsgInlineParser(
      * source. A plain value yields one text node whose value is the attribute
      * value; every produced node's location spans the reference in the source.
      */
+    /**
+     * Joins neighbouring text nodes into one. A resolved attribute reference in
+     * running text yields text next to text; the ASG has one node for it.
+     */
+    private fun mergeAdjacentText(inlines: List<Inline>): List<Inline> {
+        if (inlines.size < 2) return inlines
+        val merged = ArrayList<Inline>(inlines.size)
+        for (inline in inlines) {
+            val previous = merged.lastOrNull()
+            if (inline is InlineText && previous is InlineText) {
+                val start = previous.location?.start
+                val end = inline.location?.end
+                merged[merged.size - 1] = InlineText(
+                    value = previous.value + inline.value,
+                    location = if (start != null && end != null) Location(start, end) else previous.location,
+                )
+            } else {
+                merged += inline
+            }
+        }
+        return merged
+    }
+
     private fun tryParseAttributeReference(
         text: String,
         start: Int,
@@ -203,6 +226,7 @@ class AsgInlineParser(
         val name = text.substring(start + 1, close)
         if (!attributeNameRegex.matches(name)) return null
         val value = attributes[name] ?: return null
+        if (value.isEmpty()) return emptyList<Inline>() to (close + 1) // set, without a value
         val location = Location(map.position(start), map.position(close))
         val plain = listOf(InlineText(value = value, location = location))
         if (value.none { it in valueMarkupChars }) return plain to (close + 1)
