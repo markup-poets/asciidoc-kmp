@@ -1,0 +1,62 @@
+= acdc fixture results (third-party)
+
+include::partial$compatibility-note.adoc[]
+
+This page reports how this implementation does on test cases taken from
+https://github.com/nlopes/acdc[acdc], an AsciiDoc processor written in Rust by
+Norberto Lopes. They are *not* part of the official AsciiDoc TCK and say
+nothing about compatibility with the specification; the official result is on
+xref:reference/tck-and-syntax-coverage.adoc[TCK status and syntax coverage].
+They are run because acdc has many more cases than the TCK has today, written
+against Asciidoctor's behaviour and the draft specification, so they show
+early where this parser is incomplete.
+
+Every case is listed below with its result, including the ones that fail.
+The page is generated from the same run that CI checks on every pull request.
+
+== What is compared
+
+* The *input* of a case is one of acdc's parser fixtures, unchanged.
+* The *expected output* is the ASG that acdc itself produces for that input,
+  at the pinned acdc commit. It is acdc's reading of the language, not a
+  ruling by the AsciiDoc Working Group. Where the two implementations
+  disagree, either may be wrong.
+* The cases are loaded and compared with the official TCK harness's own
+  loader and comparison rules. A small runner around them records the result
+  of each case.
+
+Each case has one of four results:
+
+pass:: The ASG matches.
+differ:: The adapter answered, and the ASG is not the expected one. The
+detail column names the first place where the two differ.
+unsupported:: The adapter refused, because the document contains a construct
+that the official ASG schema does not define and that this implementation
+therefore does not serialize yet. The detail column names the construct.
+crashed:: The adapter failed in another way. This is always a bug here.
+
+== Origin and license
+
+acdc is licensed under MIT or Apache-2.0, at the user's choice. Nothing of
+acdc is stored in this repository: `tck-quality-testing/acdc/Dockerfile`
+builds acdc at the pinned commit inside a Docker image and generates the
+cases there, with acdc's license file next to them. In every report a case
+carries the name `acdc: <fixture>`, so its origin stays visible. Thanks to
+Norberto Lopes and the acdc contributors for making these fixtures available.
+
+include::partial$acdc-results.adoc[]
+
+== Reproducing the result
+
+Needs Docker, Node.js and a JDK.
+
+[source,bash]
+----
+./scripts/sync-acdc-fixtures.sh    # build acdc at the pinned commit, generate the cases
+./run-acdc-fixtures.sh             # run them and compare with the committed results
+./run-acdc-fixtures.sh --update    # rewrite the committed results and this page
+----
+
+The committed results are in `tck-quality-testing/acdc/results.tsv`. CI fails
+when a fresh run differs from that file in any case, in either direction, so
+a regression cannot go unnoticed and an improvement has to be recorded.

@@ -42,6 +42,16 @@ import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
 
 /**
+ * Thrown when a document contains a node the official ASG schema does not define.
+ * [construct] names the kind of node (for example `TableBlock` or `inline macro kbd`),
+ * so callers can report what is missing instead of a generic failure.
+ */
+class UnsupportedAsgNodeException(
+    val construct: String,
+    message: String,
+) : IllegalStateException(message)
+
+/**
  * Near-identity mapping from the ASG model to the official ASG JSON
  * (asciidoc-lang `asg/schema.json`). Unknown constructs fail loudly rather
  * than emitting placeholder nodes.
@@ -172,8 +182,9 @@ class AsgDocumentJsonSerializer(
         // a table shape (asg/schema.json draft-01 has none).
         is CommentBlock, is IncludeBlock, is ConditionalBlock, is BibliographyEntryBlock, is RawBlock,
         is CustomBlockMacro, is TableBlock,
-        -> error(
-            "${block::class.simpleName} has no official ASG serialization; " +
+        -> throw UnsupportedAsgNodeException(
+            construct = block::class.simpleName ?: "block",
+            message = "${block::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing or an extension before serializing",
         )
     }
@@ -261,13 +272,15 @@ class AsgDocumentJsonSerializer(
             addLocation(inline.location)
         }
         // Extension seam only — the official ASG schema has no generic macro node.
-        is InlineMacro -> error(
-            "Inline macro '${inline.name}:${inline.target}[…]' has no official ASG serialization; " +
+        is InlineMacro -> throw UnsupportedAsgNodeException(
+            construct = "inline macro ${inline.name}",
+            message = "Inline macro '${inline.name}:${inline.target}[…]' has no official ASG serialization; " +
                 "macros must be expanded by an extension before serializing",
         )
         // Processing-phase extension nodes are not part of the official schema.
-        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> error(
-            "${inline::class.simpleName} has no official ASG serialization; " +
+        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> throw UnsupportedAsgNodeException(
+            construct = inline::class.simpleName ?: "inline",
+            message = "${inline::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing before serializing",
         )
     }

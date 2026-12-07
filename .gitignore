@@ -42,6 +42,8 @@ build/
 
 # Official TCK files
 tck-quality-testing/official-tck/repository/
+# acdc test cases: generated in Docker by scripts/sync-acdc-fixtures.sh, third-party, never committed
+tck-quality-testing/acdc/tests/
 tck-quality-testing/official-tck/sync-metadata.json
 tck-quality-testing/official-tck/sync-log.json
 tck-quality-testing/official-tck/version.txt

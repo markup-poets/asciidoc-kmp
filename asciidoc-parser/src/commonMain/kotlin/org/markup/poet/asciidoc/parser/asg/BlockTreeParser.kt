@@ -1113,9 +1113,17 @@ class BlockTreeParser {
                     // `+` alone attaches the following block to the current item.
                     reader.next()
                     if (reader.eof || reader.peek().isBlank()) continue
-                    val attached: Block = tryParseDelimitedBlock(null)
+                    // Block attribute lines (`[source]`, `[.role]`) belong to the attached block.
+                    var attachedMetadata: BlockMetadata? = null
+                    while (!reader.eof) {
+                        val attribute = blockAttributeRegex.matchEntire(reader.peek()) ?: break
+                        attachedMetadata = mergeMetadata(attachedMetadata, parseBlockAttributes(attribute.groupValues[1]))
+                        reader.next()
+                    }
+                    if (reader.eof || reader.peek().isBlank()) continue
+                    val attached: Block = tryParseDelimitedBlock(attachedMetadata)
                         ?: reader.peek().takeUnless { isStructuralLine(it) || isLineComment(it) }
-                            ?.let { parseParagraph(closingDelimiter = null) }
+                            ?.let { parseParagraph(closingDelimiter = null, metadata = attachedMetadata) }
                         ?: continue // vacuous continuation (next line starts a new structure)
                     val last = items.removeAt(items.size - 1)
                     items += last.copy(
@@ -1278,14 +1286,15 @@ class BlockTreeParser {
                 if (line.isBlank()) break
                 if (closingDelimiter != null && line == closingDelimiter) break
                 if (isStructuralLine(line)) break
-                if (blockAttributeRegex.matchEntire(line) != null) break
+                // The first line always belongs to the paragraph: the caller chose to parse one here.
+                if (lines.isNotEmpty() && blockAttributeRegex.matchEntire(line) != null) break
                 // A line comment inside a paragraph is dropped; the paragraph continues.
                 if (!isLineComment(line)) lines += SourceSegment(reader.index, 1, line)
                 reader.next()
             }
             val logical = lines.joinToString("\n") { it.text }
             val inlines = inlineParser.parse(logical, segmentMapOf(lines))
-            val lastLineIndex = lines.last().lineIndex
+            val lastLineIndex = lines.lastOrNull()?.lineIndex ?: startLineIndex
             return LeafBlock(
                 name = LeafBlockName.PARAGRAPH,
                 form = LeafBlockForm.PARAGRAPH,

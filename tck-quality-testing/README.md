@@ -7,6 +7,8 @@ Two harnesses live here, and the distinction matters:
 - **`./run-official-tck.sh`** — the official Eclipse TCK via its Node.js harness. **This is the conformance gate**; a parser change must never reduce its pass count.
 - **`./gradlew :tck-quality-testing:jvmTest`** — fast in-process fixture replay, for the inner loop. Convenient, but not the gate.
 
+A third, separate check runs third-party cases from the acdc project: `./run-acdc-fixtures.sh`, see [acdc/README.md](acdc/README.md). It is not official and not the conformance gate.
+
 The upstream TCK clone under `official-tck/repository/` is gitignored and synced by `scripts/sync-official-tck.sh`. This module's own fixtures are in `fixtures/`.
 
 **Full documentation:**

@@ -831,6 +831,25 @@ class BlockTreeParserTest {
     }
 
     @Test
+    fun blockAttributesAfterListContinuationBelongToTheAttachedBlock() {
+        // Used to throw NoSuchElementException ("List is empty"); found with acdc's
+        // fixture compatibility_comment_contexts.adoc (github.com/nlopes/acdc).
+        val listing = parser.parseDocument("* item\n+\n[source,kotlin]\n----\ncode\n----")
+        val code = assertIs<LeafBlock>(assertIs<ListBlock>(listing.blocks.single()).items.single().blocks.single())
+        assertEquals(LeafBlockName.LISTING, code.name)
+        assertEquals(listOf("source", "kotlin"), code.metadata?.positional)
+
+        val paragraph = parser.parseDocument("* item\n+\n[.lead]\nattached text")
+        val attached = assertIs<LeafBlock>(assertIs<ListBlock>(paragraph.blocks.single()).items.single().blocks.single())
+        assertEquals("attached text", assertIs<InlineText>(attached.inlines.single()).value)
+        assertEquals(listOf("lead"), attached.metadata?.roles)
+
+        // Nothing to attach: must not throw.
+        parser.parseDocument("* item\n+\n[.attached]\n////\nhidden\n////\nafter")
+        parser.parseDocument("* item\n+\n[.attached]")
+    }
+
+    @Test
     fun wrappedListTextKeepsNestedItemsNested() {
         val doc = parser.parseDocument("* parent\nwrapped\n** child\nalso wrapped\n* sibling")
         val list = assertIs<ListBlock>(doc.blocks.single())

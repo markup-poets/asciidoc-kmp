@@ -244,6 +244,10 @@ Current TCK results, kept honest in CI on every pull request:
 
 The TCK itself is still growing alongside the specification; passing all currently published tests is a snapshot, not a completeness claim.
 
+### Third-party test cases (acdc)
+
+CI also runs test cases generated from [acdc](https://github.com/nlopes/acdc), an AsciiDoc processor in Rust by Norberto Lopes (MIT or Apache-2.0). They are not part of the official TCK and are reported separately, with the result of every case, passing or not: [acdc fixture results](https://markup-poets.github.io/asciidoc-kmp/asciidoc-kmp/reference/acdc-fixture-results.html). Nothing of acdc is stored in this repository; the cases are generated in a Docker image at a pinned acdc commit. Reproduce with `./run-acdc-fixtures.sh` (requires Docker); details in [tck-quality-testing/acdc/README.md](tck-quality-testing/acdc/README.md).
+
 See [tck-quality-testing/README.md](tck-quality-testing/README.md) for the quality suite's documentation and usage examples.
 
 ### Running Tests

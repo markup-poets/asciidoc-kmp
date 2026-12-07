@@ -185,3 +185,28 @@ https://gitlab.eclipse.org/eclipse/asciidoc-lang[specification / TCK repositorie
 * xref:explanation/tck-architecture.adoc[TCK architecture and data flow] — how the pieces fit together
 * xref:reference/official-tck-fixture-format.adoc[Official TCK fixture format] — the upstream fixture layout
 * xref:reference/tck-and-syntax-coverage.adoc[TCK status and syntax coverage]
+
+== Third-party cases from acdc
+
+A second, separate check runs test cases generated from
+https://github.com/nlopes/acdc[acdc] (by Norberto Lopes, MIT or Apache-2.0).
+It is not the conformance gate and not official; it shows where the parser is
+incomplete. See xref:reference/acdc-fixture-results.adoc[acdc fixture results]
+for what is compared and for the result of every case.
+
+[source,bash]
+----
+./scripts/sync-acdc-fixtures.sh    # needs Docker: build acdc at the pinned commit, generate the cases
+./run-acdc-fixtures.sh             # run and compare with tck-quality-testing/acdc/results.tsv
+./run-acdc-fixtures.sh --update    # after an intended change: rewrite the results and the docs page
+----
+
+The check fails when any case changes its result, better or worse. When a
+parser change makes cases pass, run it with `--update` and commit
+`tck-quality-testing/acdc/results.tsv` and
+`docs/modules/ROOT/partials/acdc-results.adoc` in the same pull request.
+Without Docker, download the `acdc-results` artifact of the failed CI job; it
+contains both files as CI generated them.
+
+To test against a newer acdc, put the full commit hash in
+`tck-quality-testing/acdc/acdc-pin.txt` and run with `--update`.

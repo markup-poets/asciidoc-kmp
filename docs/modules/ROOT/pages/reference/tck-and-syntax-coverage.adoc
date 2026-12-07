@@ -45,6 +45,12 @@ stdin, and compares the ASG JSON printed to stdout against the expected
 output. See xref:contributing/tck-workflow.adoc[TCK workflow] for the
 contributor loop.
 
+== Third-party test cases
+
+Besides the official TCK, CI runs test cases taken from the acdc project.
+They are not official and are reported separately, case by case, on
+xref:reference/acdc-fixture-results.adoc[acdc fixture results (third-party)].
+
 == Syntax coverage
 
 Coverage as of version {artifact-version}:
