@@ -1,6 +1,7 @@
 package org.markup.poet.asciidoc.parser.asg
 
 import org.markup.poet.asciidoc.asg.AsgDocument
+import org.markup.poet.asciidoc.asg.Author
 import org.markup.poet.asciidoc.asg.Block
 import org.markup.poet.asciidoc.asg.BlockMacro
 import org.markup.poet.asciidoc.asg.BlockMacroName
@@ -50,7 +51,9 @@ class BlockTreeParser {
     fun parseDocument(source: String): AsgDocument {
         val reader = Reader(source)
         val headerRun = ParseRun(reader, AsgInlineParser())
-        val (header, attributes) = headerRun.parseHeader()
+        val parsedHeader = headerRun.parseHeader()
+        val header = parsedHeader.header
+        val attributes = parsedHeader.attributes
         val run = ParseRun(reader, AsgInlineParser(attributes))
         val blocks = run.parseBlocks(stopHeadingLevel = null, closingDelimiter = null)
         val end = blocks.lastOrNull()?.location?.end ?: header?.location?.end
@@ -59,8 +62,16 @@ class BlockTreeParser {
             header = header,
             blocks = blocks,
             location = end?.let { Location(Position(1, 1), it) },
+            unsetAttributes = parsedHeader.unsetAttributes,
         )
     }
+
+    /** What the header phase found: the header, if there is a title, and the attributes. */
+    private class ParsedHeader(
+        val header: Header?,
+        val attributes: Map<String, String>,
+        val unsetAttributes: Set<String>,
+    )
 
     /** Parses a bare inline snippet (the TCK's inline test mode). */
     fun parseInline(source: String): List<Inline> {
@@ -95,7 +106,13 @@ class BlockTreeParser {
          * Lines with 7+ markers are not headings and fall through to paragraphs.
          */
         const val MAX_HEADING_MARKERS = 6
-        val attributeEntryRegex = Regex("""^:([A-Za-z0-9_][A-Za-z0-9_-]*):(?: (.*))?$""")
+        // `:name: value`; `:name!:` and `:!name:` unset the attribute.
+        val attributeEntryRegex = Regex("""^:(!?[A-Za-z0-9_][A-Za-z0-9_-]*!?):(?:[ \t]+(.*))?$""")
+        val attributeReferenceRegex = Regex("""\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}""")
+
+        /** `Name <address>`: the address at the end of an author. */
+        val authorAddressRegex = Regex("""^(.*?)\s*<([^<>]+)>$""")
+        val authorNameSeparatorRegex = Regex(""" +""")
         // Groups: 1 indentation, 2 marker, 3 text. Indentation is allowed and has no meaning.
         val listItemRegex = Regex("""^(\s*)(\*+|\.+|-|\d+\.) (.+)$""")
         val dlistItemRegex = Regex("""^([^\s:].*?)(::)(?: (.+))?$""")
@@ -208,66 +225,198 @@ class BlockTreeParser {
         // Header
         // -------------------------------------------------------------------
 
-        fun parseHeader(): Pair<Header?, Map<String, String>> {
-            if (reader.eof) return null to emptyMap()
-            // Line comments above the document title belong to the header. They are
-            // only consumed when a title follows, otherwise they stay body content.
-            var leadingComments = 0
-            while (reader.peekAt(leadingComments)?.let(::isLineComment) == true) leadingComments++
-            val titleLine = reader.peekAt(leadingComments) ?: return null to emptyMap()
-            val match = headingRegex.matchEntire(titleLine) ?: return null to emptyMap()
-            if (match.groupValues[1].length != 1) return null to emptyMap() // only `=` opens a header
-            repeat(leadingComments) { reader.next() }
+        /**
+         * The header is the first run of lines without a blank line in it:
+         * attribute entries and comments, optionally the document title
+         * (`= Title`), and below a title the author line, the revision line
+         * and more attribute entries. Blank lines and comments above it are
+         * skipped. Without a title there is no [Header], but the attribute
+         * entries still set document attributes.
+         */
+        fun parseHeader(): ParsedHeader {
+            val startIndex = reader.index
+            val attributes = LinkedHashMap<String, String>()
+            val unset = LinkedHashSet<String>()
+            var firstHeaderLineIndex = -1
+            var lastHeaderLineIndex = -1
+
+            fun resolve(text: String): String = attributeReferenceRegex.replace(text) { reference ->
+                attributes[reference.groupValues[1]] ?: reference.value
+            }
+
+            fun tryAttributeEntry(): Boolean {
+                if (reader.eof) return false
+                val entry = attributeEntryRegex.matchEntire(reader.peek()) ?: return false
+                if (firstHeaderLineIndex < 0) firstHeaderLineIndex = reader.index
+                var value = entry.groupValues[2].trimEnd()
+                lastHeaderLineIndex = reader.index
+                reader.next()
+                // ` \` at the end continues the value on the next line; ` + \` keeps the line break.
+                while (value.endsWith(" \\") && !reader.eof) {
+                    val continuation = reader.peek().trim()
+                    value = if (value.endsWith(" + \\")) {
+                        value + "\n" + continuation
+                    } else {
+                        value.dropLast(2).trimEnd() + " " + continuation
+                    }
+                    lastHeaderLineIndex = reader.index
+                    reader.next()
+                }
+                val name = entry.groupValues[1]
+                if (name.startsWith("!") || name.endsWith("!")) {
+                    val unsetName = name.trim('!')
+                    attributes.remove(unsetName)
+                    unset += unsetName
+                } else {
+                    unset -= name
+                    attributes[name] = resolve(value)
+                }
+                return true
+            }
+
+            while (!reader.eof) {
+                if (reader.peek().isBlank()) reader.next() else if (!skipComment()) break
+            }
+            while (skipComment() || tryAttributeEntry()) {
+                // consumed
+            }
+
+            val titleMatch = if (reader.eof) null else headingRegex.matchEntire(reader.peek())
+                ?.takeIf { it.groupValues[1].length == 1 } // only `=` opens a header
+            if (titleMatch == null) {
+                if (attributes.isEmpty() && unset.isEmpty()) {
+                    // No header at all: comments above the body stay body content.
+                    reader.index = startIndex
+                }
+                return ParsedHeader(null, attributes, unset)
+            }
 
             val titleLineIndex = reader.index
+            if (firstHeaderLineIndex < 0) firstHeaderLineIndex = titleLineIndex
+            lastHeaderLineIndex = titleLineIndex
             reader.next()
-            val titleText = match.groupValues[2]
-            val title = inlineParser.parse(
+            val titleText = titleMatch.groupValues[2]
+            val title = AsgInlineParser(attributes.toMap()).parse(
                 titleText,
                 SegmentMap.ofLines(listOf(titleText), firstSourceLine = titleLineIndex + 1, startCol = 3),
             )
 
-            val attributes = LinkedHashMap<String, String>()
-            var lastHeaderLineIndex = titleLineIndex
-            skipLineComments()
-
-            // Author line: the first non-attribute line directly below the title,
-            // when it has an author shape, becomes author metadata (never a paragraph).
-            if (!reader.eof && attributeEntryRegex.matchEntire(reader.peek()) == null) {
-                val author = authorLineRegex.matchEntire(reader.peek())
-                val email = author?.groupValues?.get(2).orEmpty()
-                if (author != null && (email.isNotEmpty() || author.groupValues[1].contains(' '))) {
-                    attributes += authorAttributes(author.groupValues[1], email)
-                    lastHeaderLineIndex = reader.index
-                    reader.next()
-                    skipLineComments()
-
-                    // Revision line: only directly below an author line.
-                    if (!reader.eof && revisionLineGateRegex.matches(reader.peek())) {
-                        attributes += revisionAttributes(reader.peek())
-                        lastHeaderLineIndex = reader.index
-                        reader.next()
-                        skipLineComments()
-                    }
-                }
-            }
-
+            // Below the title: the first line that is not an attribute entry or a
+            // comment is the author line, the next such line the revision line.
+            var authorCount = 0
+            var authorLineSeen = false
+            var revisionLineSeen = false
             while (!reader.eof) {
-                val attr = attributeEntryRegex.matchEntire(reader.peek()) ?: break
-                attributes[attr.groupValues[1]] = attr.groupValues[2]
+                if (skipComment() || tryAttributeEntry()) continue
+                val line = reader.peek()
+                if (line.isBlank() || isStructuralLine(line) || blockAttributeRegex.matches(line)) break
+                if (!authorLineSeen) {
+                    authorLineSeen = true
+                    val authors = resolve(line).split(';').map { it.trim() }.filter { it.isNotEmpty() }.map(::parseAuthor)
+                    authors.forEachIndexed { index, author ->
+                        val suffix = if (index == 0) "" else "_${index + 1}"
+                        attributes["author$suffix"] = author.fullname
+                        attributes["firstname$suffix"] = author.firstname
+                        author.middlename?.let { attributes["middlename$suffix"] = it }
+                        author.lastname?.let { attributes["lastname$suffix"] = it }
+                        attributes["authorinitials$suffix"] = author.initials
+                        author.address?.let { attributes["email$suffix"] = it }
+                    }
+                    authorCount = authors.size
+                } else if (!revisionLineSeen && revisionLineGateRegex.matches(resolve(line))) {
+                    revisionLineSeen = true
+                    attributes += revisionAttributes(resolve(line))
+                } else {
+                    break
+                }
                 lastHeaderLineIndex = reader.index
                 reader.next()
-                skipLineComments()
+            }
+
+            // An author given only as the `author` attribute counts as one author.
+            if (authorCount == 0) {
+                attributes["author"]?.takeIf { it.isNotBlank() }?.let { name ->
+                    val author = parseAuthor(name)
+                    if ("firstname" !in attributes) attributes["firstname"] = author.firstname
+                    if ("middlename" !in attributes) author.middlename?.let { attributes["middlename"] = it }
+                    if ("lastname" !in attributes) author.lastname?.let { attributes["lastname"] = it }
+                    if ("authorinitials" !in attributes) attributes["authorinitials"] = author.initials
+                    authorCount = 1
+                }
+            }
+            val authors = (1..authorCount).map { number ->
+                val suffix = if (number == 1) "" else "_$number"
+                Author(
+                    firstname = attributes["firstname$suffix"].orEmpty(),
+                    middlename = attributes["middlename$suffix"],
+                    lastname = attributes["lastname$suffix"],
+                    initials = attributes["authorinitials$suffix"].orEmpty(),
+                    address = attributes["email$suffix"],
+                )
+            }
+            if (authorCount > 0) {
+                attributes["authorcount"] = authorCount.toString()
+                if ("authors" !in attributes) {
+                    attributes["authors"] = (1..authorCount).joinToString(", ") { number ->
+                        attributes[if (number == 1) "author" else "author_$number"].orEmpty()
+                    }
+                }
             }
 
             val header = Header(
                 title = title,
                 location = Location(
-                    Position(titleLineIndex + 1, 1),
+                    Position(firstHeaderLineIndex + 1, 1),
                     Position(lastHeaderLineIndex + 1, reader.endCol(lastHeaderLineIndex)),
                 ),
+                authors = authors,
             )
-            return header to attributes
+            return ParsedHeader(header, attributes, unset)
+        }
+
+        /**
+         * One author: `First [Middle] Last [<address>]`. An underscore in a name
+         * part stands for a space. A name of more than three parts is not split.
+         */
+        private fun parseAuthor(text: String): Author {
+            val withAddress = authorAddressRegex.matchEntire(text)
+            val name = (withAddress?.groupValues?.get(1) ?: text).trim()
+            val address = withAddress?.groupValues?.get(2)
+            val parts = name.split(authorNameSeparatorRegex).map { it.replace('_', ' ') }
+            return when (parts.size) {
+                1 -> Author(firstname = parts[0], initials = parts[0].take(1), address = address)
+                2 -> Author(
+                    firstname = parts[0],
+                    lastname = parts[1],
+                    initials = parts[0].take(1) + parts[1].take(1),
+                    address = address,
+                )
+                3 -> Author(
+                    firstname = parts[0],
+                    middlename = parts[1],
+                    lastname = parts[2],
+                    initials = parts.joinToString("") { it.take(1) },
+                    address = address,
+                )
+                else -> Author(firstname = name, lastname = "", initials = name.take(1), address = address)
+            }
+        }
+
+        /** Consumes a `//` comment line or a `////` comment block, if one is next. */
+        private fun skipComment(): Boolean {
+            if (reader.eof) return false
+            val line = reader.peek()
+            if (isLineComment(line)) {
+                reader.next()
+                return true
+            }
+            val delimiter = line.trimEnd()
+            if (!commentDelimiterRegex.matches(delimiter)) return false
+            reader.next()
+            while (!reader.eof) {
+                if (reader.next().trimEnd() == delimiter) break
+            }
+            return true
         }
 
         /**
@@ -300,21 +449,6 @@ class BlockTreeParser {
             if (number.isNotEmpty()) attributes["revnumber"] = number
             if (date.isNotEmpty()) attributes["revdate"] = date
             remark?.groupValues?.get(2)?.let { attributes["revremark"] = it }
-            return attributes
-        }
-
-        /** Splits an author line into the implicit author attributes. */
-        private fun authorAttributes(fullName: String, email: String): Map<String, String> {
-            val attributes = LinkedHashMap<String, String>()
-            attributes["author"] = fullName
-            if (email.isNotEmpty()) attributes["email"] = email
-            val names = fullName.split(' ')
-            attributes["firstname"] = names.first()
-            if (names.size > 1) {
-                attributes["lastname"] = names.last()
-                if (names.size > 2) attributes["middlename"] = names.subList(1, names.size - 1).joinToString(" ")
-            }
-            attributes["authorinitials"] = names.take(3).map { it.first() }.joinToString("")
             return attributes
         }
 
