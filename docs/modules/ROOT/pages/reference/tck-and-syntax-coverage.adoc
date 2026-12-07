@@ -81,15 +81,49 @@ constructs appear in the ASG.
 This project aims to be compatible with the official AsciiDoc Language
 Specification and its {url-tck}[Technology Compatibility Kit (TCK)].
 Compatibility is a work in progress and should not be interpreted as official
-certification. There is currently no official certification or compatibility
-program for AsciiDoc implementations; the specification and the TCK are
-themselves still in progress.
+certification.
 
-The TCK itself is still growing alongside the specification; passing all
-currently published tests is a snapshot, not a completeness claim. As the
-TCK publishes more tests, the numbers above change — they live in a single
-place (the site's Antora attributes) and are updated at every TCK re-sync.
+There is currently no official certification or compatibility program for
+AsciiDoc implementations. The AsciiDoc Working Group has named a
+self-certification process as one of its goals for 2027; until it exists,
+nobody can claim to be certified, and this project does not. The
+specification and the TCK are themselves still in progress.
 
-AsciiDoc(R) is a trademark of the Eclipse Foundation, Inc. This project is
-independent: it is not affiliated with, endorsed by, or certified by the
-Eclipse Foundation or the AsciiDoc Working Group.
+The TCK is still growing alongside the specification; passing all currently
+published tests is a snapshot, not a completeness claim. As the TCK publishes
+more tests, the numbers above change. They live in a single place (the site's
+Antora attributes) and are updated at every TCK re-sync.
+
+== How results are reported
+
+There is no official terminology or report format for TCK results yet. This
+page follows what the AsciiDoc Working Group suggested on the
+`asciidoc-lang-dev` mailing list (July 2026) when this project asked, so that
+the results stay easy to compare once a certification process exists:
+
+* the TCK version tested, as a tag or commit hash
+* the number of passing and failing tests
+* the tests skipped or not supported yet, each with its reason, and any
+  feature intentionally not supported
+
+The same advice settled the wording: the project "aims to be compatible with"
+the specification.
+
+== Feedback to the specification and the TCK
+
+The Working Group welcomes feedback from implementers on gaps in the TCK and
+on ambiguous parts of the specification. Findings from this project are
+reported in the https://chat.asciidoc.org[AsciiDoc chat] or as issues in the
+{url-spec}[specification] and {url-tck}[TCK] repositories.
+
+== Trademark
+
+AsciiDoc(R) is a trademark of the Eclipse Foundation, Inc. This project uses
+the name only to describe the language it processes. It is independent: it is
+not affiliated with, endorsed by, or certified by the Eclipse Foundation or
+the AsciiDoc Working Group.
+
+Guidelines for naming projects and for claiming compatibility are being
+prepared by the Working Group. When they are published on
+https://asciidoc.org[asciidoc.org], this project's name and wording will be
+reviewed against them.
