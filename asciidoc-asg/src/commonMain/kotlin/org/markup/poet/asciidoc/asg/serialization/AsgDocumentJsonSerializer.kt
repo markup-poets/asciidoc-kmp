@@ -2,6 +2,7 @@ package org.markup.poet.asciidoc.asg.serialization
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonArray
@@ -82,13 +83,29 @@ class AsgDocumentJsonSerializer(
         put("name", "document")
         put("type", "block")
         val header = document.header
-        if (header != null) {
-            // The schema requires the (possibly empty) attributes map when a header exists.
+        // The schema requires the (possibly empty) attributes map when a header exists.
+        if (header != null || document.attributes.isNotEmpty() || document.unsetAttributes.isNotEmpty()) {
             put("attributes", buildJsonObject {
                 document.attributes.forEach { (key, value) -> put(key, value) }
+                document.unsetAttributes.forEach { put(it, JsonNull) } // unset in the header: `:name!:`
             })
+        }
+        if (header != null) {
             put("header", buildJsonObject {
                 putJsonArray("title") { header.title.forEach { add(inlineToJson(it)) } }
+                if (header.authors.isNotEmpty()) {
+                    putJsonArray("authors") {
+                        header.authors.forEach { author ->
+                            add(buildJsonObject {
+                                put("firstname", author.firstname)
+                                author.middlename?.let { put("middlename", it) }
+                                author.lastname?.let { put("lastname", it) }
+                                put("initials", author.initials)
+                                author.address?.let { put("address", it) }
+                            })
+                        }
+                    }
+                }
                 addLocation(header.location)
             })
         }

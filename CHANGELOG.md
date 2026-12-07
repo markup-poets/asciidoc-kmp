@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Document header: several authors, attributes anywhere in the header.**
+  The author line takes several authors separated by `;`, each with an
+  optional `<address>`; they are available as `Header.authors` and as the
+  attributes `author`, `author_2`, `authorcount`, `authors` and so on. An
+  `author` attribute counts as one author. Attribute entries may come before
+  the title, and they set document attributes when there is no title at all.
+  Values may refer to earlier attributes (`{name}`), continue on the next
+  line (` \`), and attributes can be unset (`:name!:`, `:!name:`; see
+  `AsgDocument.unsetAttributes`). Comment blocks are allowed in the header.
+  With this, 78 instead of 58 of the third-party acdc cases in the official
+  ASG schema pass.
 - **Third-party test cases from acdc, reported case by case.** CI now also
   runs test cases generated from [acdc](https://github.com/nlopes/acdc) (by
   Norberto Lopes, MIT or Apache-2.0) at a pinned commit: acdc's parser
@@ -83,6 +94,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The line below the document title is always the author line**, as in
+  Asciidoctor. Before, a line that did not look like a name stayed a
+  paragraph. A name of more than three words is not split into first, middle
+  and last name. Structural lines (a section title, a block delimiter, a
+  block attribute line) still end the header.
+- **A resolved attribute reference is part of the surrounding text.**
+  `use {product} here` now gives one text node instead of three; an attribute
+  set without a value resolves to nothing.
 - **`asciidoc-parser` is published as Java 8 bytecode** (#154). The JVM jar
   was Java 17 bytecode, so libraries that support older JVMs could compile
   against it but failed at runtime. The parser has no dependencies and uses no
