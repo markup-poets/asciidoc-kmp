@@ -325,12 +325,11 @@ class BlockTreeParserTest {
     fun definedAttributeReferenceIsSubstituted() {
         val doc = parser.parseDocument("= T\n:product: Markup Poet\n\nuse {product} and {undefined} here")
         val paragraph = assertIs<LeafBlock>(doc.blocks.single())
-        val values = paragraph.inlines.map { assertIs<InlineText>(it).value }
-        assertEquals(listOf("use ", "Markup Poet", " and {undefined} here"), values)
-        // The substituted node's location spans the reference in the source.
-        val substituted = paragraph.inlines[1]
-        assertEquals(Position(4, 5), substituted.location?.start)
-        assertEquals(Position(4, 13), substituted.location?.end)
+        // The substituted value is part of the running text: one text node.
+        val text = assertIs<InlineText>(paragraph.inlines.single())
+        assertEquals("use Markup Poet and {undefined} here", text.value)
+        assertEquals(Position(4, 1), text.location?.start)
+        assertEquals(Position(4, 34), text.location?.end)
     }
 
     // -----------------------------------------------------------------------
@@ -638,11 +637,20 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun nonAuthorShapedLineBelowTitleStaysAParagraph() {
+    fun anyLineDirectlyBelowTitleIsTheAuthorLine() {
+        // As in Asciidoctor: the line below the title is the author line whatever it
+        // looks like. A name of more than three words is not split.
         val doc = parser.parseDocument("= Title\nsome ordinary text right below")
+        assertEquals("some ordinary text right below", doc.attributes["author"])
+        assertEquals("some ordinary text right below", doc.header?.authors?.single()?.firstname)
+        assertTrue(doc.blocks.isEmpty())
+    }
+
+    @Test
+    fun structuralLineBelowTitleIsNotAnAuthorLine() {
+        val doc = parser.parseDocument("= Title\n== Section\n\ntext")
         assertNull(doc.attributes["author"])
-        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
-        assertEquals("some ordinary text right below", assertIs<InlineText>(paragraph.inlines.single()).value)
+        assertIs<SectionBlock>(doc.blocks.single())
     }
 
     @Test
@@ -679,11 +687,70 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun revisionShapedLineWithoutAuthorLineStaysAParagraph() {
+    fun revisionLineIsOnlyReadBelowAnAuthorLine() {
+        // The first line below the title is always the author line.
         val doc = parser.parseDocument("= Title\nv1.0, 2026")
         assertNull(doc.attributes["revnumber"])
-        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
-        assertEquals("v1.0, 2026", assertIs<InlineText>(paragraph.inlines.single()).value)
+        assertEquals("v1.0, 2026", doc.attributes["author"])
+    }
+
+    // --- Header: authors and attributes (cases from acdc's fixtures, github.com/nlopes/acdc) ---
+
+    @Test
+    fun authorLineWithSeveralAuthors() {
+        val doc = parser.parseDocument(
+            "= Title\nLorn_Kismet R. Lee <kismet@asciidoctor.org>; Norberto M. Lopes <nlopesml@gmail.com>\n\nbody",
+        )
+        val authors = doc.header!!.authors
+        assertEquals(2, authors.size)
+        assertEquals("Lorn Kismet", authors[0].firstname)
+        assertEquals("R.", authors[0].middlename)
+        assertEquals("Lee", authors[0].lastname)
+        assertEquals("LRL", authors[0].initials)
+        assertEquals("kismet@asciidoctor.org", authors[0].address)
+        assertEquals("2", doc.attributes["authorcount"])
+        assertEquals("Lorn Kismet R. Lee, Norberto M. Lopes", doc.attributes["authors"])
+        assertEquals("Norberto M. Lopes", doc.attributes["author_2"])
+        assertEquals("nlopesml@gmail.com", doc.attributes["email_2"])
+    }
+
+    @Test
+    fun authorAttributeCountsAsOneAuthor() {
+        val doc = parser.parseDocument("= Title\n:author: Test Author\n\nbody")
+        val author = doc.header!!.authors.single()
+        assertEquals("Test", author.firstname)
+        assertEquals("Author", author.lastname)
+        assertEquals("TA", doc.attributes["authorinitials"])
+        assertEquals("1", doc.attributes["authorcount"])
+    }
+
+    @Test
+    fun attributeEntriesWithoutTitleSetDocumentAttributes() {
+        val doc = parser.parseDocument(":a: 1\n\nBody text uses {a}.")
+        assertNull(doc.header)
+        assertEquals("1", doc.attributes["a"])
+        assertEquals("Body text uses 1.", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks.single()).inlines.single()).value)
+    }
+
+    @Test
+    fun headerAttributesMayPrecedeTheTitleAndReferToEachOther() {
+        val doc = parser.parseDocument("// comment\n:product: Acme\n:name: {product} Guide\n= {name}\n\nbody")
+        assertEquals("Acme Guide", doc.attributes["name"])
+        assertEquals("Acme Guide", assertIs<InlineText>(doc.header!!.title.single()).value)
+    }
+
+    @Test
+    fun attributeCanBeUnsetAndContinuedOnTheNextLine() {
+        val doc = parser.parseDocument("= T\n:gone: x\n:gone!:\n:!other:\n:long: one \\\ntwo\n\nbody")
+        assertNull(doc.attributes["gone"])
+        assertEquals(setOf("gone", "other"), doc.unsetAttributes)
+        assertEquals("one two", doc.attributes["long"])
+    }
+
+    @Test
+    fun attributeSetWithoutValueResolvesToNothing() {
+        val doc = parser.parseDocument(":flag:\n\nHas flag: {flag}")
+        assertEquals("Has flag: ", assertIs<InlineText>(assertIs<LeafBlock>(doc.blocks.single()).inlines.single()).value)
     }
 
     @Test

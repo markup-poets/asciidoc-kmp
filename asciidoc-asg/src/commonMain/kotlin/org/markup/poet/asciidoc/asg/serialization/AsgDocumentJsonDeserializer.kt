@@ -2,6 +2,7 @@ package org.markup.poet.asciidoc.asg.serialization
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -16,6 +17,7 @@ import org.markup.poet.asciidoc.asg.BreakVariant
 import org.markup.poet.asciidoc.asg.DListBlock
 import org.markup.poet.asciidoc.asg.DListItem
 import org.markup.poet.asciidoc.asg.DiscreteHeading
+import org.markup.poet.asciidoc.asg.Author
 import org.markup.poet.asciidoc.asg.Header
 import org.markup.poet.asciidoc.asg.Inline
 import org.markup.poet.asciidoc.asg.InlineRef
@@ -82,13 +84,23 @@ class AsgDocumentJsonDeserializer {
     fun documentFromJson(obj: JsonObject): AsgDocument {
         require(obj.name() == "document") { "Expected a 'document' node, got '${obj.name()}'" }
         val attributes = LinkedHashMap<String, String>()
+        val unsetAttributes = LinkedHashSet<String>()
         obj["attributes"]?.jsonObject?.forEach { (key, value) ->
-            attributes[key] = value.jsonPrimitive.content
+            if (value is JsonNull) unsetAttributes += key else attributes[key] = value.jsonPrimitive.content
         }
         val header = obj["header"]?.jsonObject?.let { headerObj ->
             Header(
                 title = inlinesOf(headerObj, "title"),
                 location = locationOf(headerObj),
+                authors = headerObj["authors"]?.jsonArray.orEmpty().map { it.jsonObject }.map { author ->
+                    Author(
+                        firstname = author["firstname"]?.jsonPrimitive?.content.orEmpty(),
+                        middlename = author["middlename"]?.jsonPrimitive?.content,
+                        lastname = author["lastname"]?.jsonPrimitive?.content,
+                        initials = author["initials"]?.jsonPrimitive?.content.orEmpty(),
+                        address = author["address"]?.jsonPrimitive?.content,
+                    )
+                },
             )
         }
         return AsgDocument(
@@ -96,6 +108,7 @@ class AsgDocumentJsonDeserializer {
             header = header,
             blocks = blocksOf(obj),
             location = locationOf(obj),
+            unsetAttributes = unsetAttributes,
         )
     }
 
