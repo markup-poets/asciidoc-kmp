@@ -46,6 +46,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   documents read: text such as `C++ and C++` is now a passthrough, as in
   Asciidoctor. `pass:[...]` used to be a generic inline macro node; the HTML
   and terminal renderers now write its content.
+- **Styled and literal paragraphs.** `[source]`, `[listing]` or `[literal]`
+  above a paragraph makes it a listing or literal block whose text is kept
+  as written (`form` `paragraph`). A paragraph whose first line is indented
+  is a literal block (`form` `indented`); the indentation all its lines
+  share is removed. `[verse]` makes a verse block, on a paragraph and on a
+  `____` block, with inline markup applied. These used to be ordinary
+  paragraphs (or a quote block) that only carried the style.
+- **Markdown-style code fences.** Three backticks, optionally followed by a
+  language, open a source listing that ends at the next line of three
+  backticks.
+- **Block metadata in the ASG JSON.** Positional attributes after the style
+  are written as `$1`, `$2`, ... (an empty slot keeps its number), a source
+  block gets `language` and `linenums` from its slots, and `metadata` has a
+  `location` covering the title, attribute and anchor lines. A block's own
+  location now starts at the first of these lines. `BlockMetadata` has a new
+  `location` property. The official TCK has no test with block metadata yet;
+  the shape follows acdc's TCK adapter.
 - **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
   sets its id; it used to be read as paragraph text.
 
@@ -60,6 +77,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as the TCK now tests. A block delimiter still ends a paragraph, and inside
   a list the next item still does. Documents that relied on the old
   behaviour need a blank line before the list or heading.
+- **Empty positional attribute slots are kept**: `[source,rust,,linenums]`
+  has four positional attributes, the third empty. A discrete heading keeps
+  `discrete` as its style.
 - **A constrained span may contain an unconstrained one of the same kind**:
   `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - **ASG JSON: `id` and `reftext` are properties of the block**, as in the
@@ -70,12 +90,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 141 of them pass (104 with locations).
+  official-schema suite; 155 of them pass (105 with locations).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases
   that pass only with that rule are marked "text nodes joined" in the
-  results; there are 15. Neighbouring `raw` nodes are joined the same way.
+  results; there are 16. Neighbouring `raw` nodes are joined the same way.
 - **The acdc comparison ignores the `profile` key** with which acdc marks
   its extended format (`urn:acdc:asg:1`). Before, every case of that suite
   differed on that key alone; 10 of its 357 cases now pass.
@@ -174,17 +194,6 @@ release with the changes below.
 
 ### Changed
 
-- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
-  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
-  49 of 49 pass, with source locations compared.
-- **A paragraph is no longer ended by a line that looks like a list item, a
-  heading, a callout item or a thematic or page break.** Without a blank
-  line in front, such a line is text of the paragraph, as in Asciidoctor and
-  as the TCK now tests. A block delimiter still ends a paragraph, and inside
-  a list the next item still does. Documents that relied on the old
-  behaviour need a blank line before the list or heading.
-- **A constrained span may contain an unconstrained one of the same kind**:
-  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - **The line below the document title is always the author line**, as in
   Asciidoctor. Before, a line that did not look like a name stayed a
   paragraph. A name of more than three words is not split into first, middle
@@ -358,17 +367,6 @@ release with the changes below.
 
 ### Changed
 
-- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
-  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
-  49 of 49 pass, with source locations compared.
-- **A paragraph is no longer ended by a line that looks like a list item, a
-  heading, a callout item or a thematic or page break.** Without a blank
-  line in front, such a line is text of the paragraph, as in Asciidoctor and
-  as the TCK now tests. A block delimiter still ends a paragraph, and inside
-  a list the next item still does. Documents that relied on the old
-  behaviour need a blank line before the list or heading.
-- **A constrained span may contain an unconstrained one of the same kind**:
-  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - Toolchain/dependency bumps: Kotlin 2.4.10, Gradle wrapper 9.7.1, AGP/KMP
   library plugin 9.3.1, Kotest 6.2.4, `com.gradleup.shadow` 9.6.1,
   `io.github.charlietap.chasm` 1.4.8, `org.eclipse.jgit` 7.7.1, and CI-only

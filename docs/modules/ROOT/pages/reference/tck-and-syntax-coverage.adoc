@@ -60,7 +60,9 @@ Coverage as of version {artifact-version}:
 * Tables: `|===`, `cols` alignment/widths, colspans, header rows
 * Admonitions
 * Sidebar, example, quote, and open containers
-* Listing, literal, pass, stem, and verse verbatim blocks
+* Listing, literal, pass, stem, and verse verbatim blocks, also as styled
+  paragraphs (`[source]`, `[literal]`, `[verse]`), indented literal
+  paragraphs and Markdown-style code fences
 * Block macros and breaks
 * `include::` / `ifdef::` / `ifndef::` / `ifeval::` directives
 * Document header with author line and revision line
