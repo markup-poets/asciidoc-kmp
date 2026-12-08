@@ -14,11 +14,14 @@ jobs:
       - name: Copy CI gradle.properties
         run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
-      - name: Set up JDK 21
+      # 17 is the toolchain the modules compile with, 21 runs Gradle (the last one listed is the default).
+      - name: Set up JDK 17 and 21
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: 21
+          java-version: |
+            17
+            21
 
 
       - name: Print git commit variables
@@ -58,11 +61,14 @@ jobs:
       - name: Copy CI gradle.properties
         run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
-      - name: Set up JDK 21
+      # 17 is the toolchain the modules compile with, 21 runs Gradle (the last one listed is the default).
+      - name: Set up JDK 17 and 21
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: 21
+          java-version: |
+            17
+            21
 
       # Sync first: the TCK names the Node.js version it is tested with.
       - name: Sync official TCK
@@ -91,11 +97,14 @@ jobs:
       - name: Copy CI gradle.properties
         run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
-      - name: Set up JDK 21
+      # 17 is the toolchain the modules compile with, 21 runs Gradle (the last one listed is the default).
+      - name: Set up JDK 17 and 21
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: 21
+          java-version: |
+            17
+            21
 
       # The official harness supplies the test loader and the comparison rules.
       - name: Sync official TCK

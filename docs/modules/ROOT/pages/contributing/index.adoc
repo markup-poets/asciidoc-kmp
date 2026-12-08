@@ -14,9 +14,10 @@ All participation is governed by the
 
 == Toolchain
 
-* JDK — any recent JDK to run Gradle; the Java toolchain is pinned to *17*
-  via `jvmToolchain(17)` in every module, so compilation is reproducible
-  regardless of your local default.
+* JDK — any recent JDK to run Gradle, plus an installed *JDK 17*: the Java
+  toolchain is pinned to 17 via `jvmToolchain(17)` in every module, so
+  compilation is reproducible regardless of your local default. Gradle finds
+  an installed JDK 17 by itself; the build does not download one.
 * Node.js — the official TCK harness requires Node *{node-min}+*. You only
   need it to run the conformance gate, not to build.
 
