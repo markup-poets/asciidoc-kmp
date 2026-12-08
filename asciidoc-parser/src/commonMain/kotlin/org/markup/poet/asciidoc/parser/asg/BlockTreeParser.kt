@@ -1258,7 +1258,7 @@ class BlockTreeParser {
                     if (reader.eof || reader.peek().isBlank()) continue
                     val attached: Block = tryParseDelimitedBlock(attachedMetadata)
                         ?: reader.peek().takeUnless { isStructuralLine(it) || isLineComment(it) }
-                            ?.let { parseParagraph(closingDelimiter = null, metadata = attachedMetadata) }
+                            ?.let { parseParagraph(closingDelimiter = null, metadata = attachedMetadata, inList = true) }
                         ?: continue // vacuous continuation (next line starts a new structure)
                     val last = items.removeAt(items.size - 1)
                     items += last.copy(
@@ -1413,14 +1413,27 @@ class BlockTreeParser {
         // Paragraphs
         // -------------------------------------------------------------------
 
-        private fun parseParagraph(closingDelimiter: String?, metadata: BlockMetadata? = null): LeafBlock {
+        /**
+         * What ends a paragraph without a blank line. Outside a list only a block delimiter or a
+         * preprocessor directive does: a line that looks like a list item, a heading or a break
+         * is text of the paragraph (as in Asciidoctor). In a list, the next item also ends it.
+         */
+        private fun interruptsParagraph(line: String, inList: Boolean): Boolean =
+            if (inList) {
+                isStructuralLine(line)
+            } else {
+                isDelimiterLine(line) || tableDelimiterRegex.matches(line) ||
+                    commentDelimiterRegex.matches(line) || isDirectiveLine(line)
+            }
+
+        private fun parseParagraph(closingDelimiter: String?, metadata: BlockMetadata? = null, inList: Boolean = false): LeafBlock {
             val startLineIndex = reader.index
             val lines = mutableListOf<SourceSegment>()
             while (!reader.eof) {
                 val line = reader.peek()
                 if (line.isBlank()) break
                 if (closingDelimiter != null && line == closingDelimiter) break
-                if (isStructuralLine(line)) break
+                if (lines.isNotEmpty() && interruptsParagraph(line, inList)) break
                 // The first line always belongs to the paragraph: the caller chose to parse one here.
                 if (lines.isNotEmpty() && blockAttributeRegex.matchEntire(line) != null) break
                 // A line comment inside a paragraph is dropped; the paragraph continues.

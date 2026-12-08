@@ -38,7 +38,7 @@ tests/
 
 So `tests/block/paragraph/single-line-input.adoc` is test `single-line` in category `block/paragraph`.
 
-Categories in use include `block/` (`paragraph`, `section`, `list`, `listing`, `header`, `document`, `sidebar`) and `inline/` (`no-markup`, and `span/` with `strong`, `emphasis`, `monospace`).
+Categories in use include `block/` (`paragraph`, `section`, `list`, `listing`, `header`, `document`, `sidebar`) and `inline/` (`no-markup`, and `span/` with `strong`, `emphasis`, `monospace`), and `preprocessor/` (`conditional`).
 
 == Node structure
 
@@ -183,6 +183,35 @@ A paragraph that wraps across source lines is *one* text node whose `value` cont
   "location": [{ "line": 1, "col": 1 }, { "line": 2, "col": 39 }]
 }
 ----
+
+== Preprocessor fixtures return lines
+
+Tests under `tests/preprocessor/` do not expect an ASG. The preprocessor is a separate stage that works on lines, so the expected output is the list of lines that survive it, each with the file and line number it comes from. A test may have a `+*-config.json+` whose `options.attributes` are passed to the adapter.
+
+.`ifdef-lines-input.adoc`, with the attribute `cloud` set
+[source,asciidoc]
+----
+\ifdef::cloud[]
+cloud
+\endif::[]
+\ifdef::on-premises[]
+on premises
+\endif::[]
+both
+----
+
+.`ifdef-lines-output.json`
+[source,json]
+----
+{
+  "lines": [
+    { "text": "cloud", "path": "ifdef-lines-input.adoc", "line": 2 },
+    { "text": "both", "path": "ifdef-lines-input.adoc", "line": 7 }
+  ]
+}
+----
+
+A line brought in by an include with a `leveloffset` carries a `leveloffset` key. Problems the specification requires to be reported go into a `diagnostics` array (`severity`, `path`, `line`, `message`); the harness does not compare the message text. In this project the adapter answers these tests with `org.markup.poet.asciidoc.preprocessor.Preprocessor`.
 
 == Test discovery
 

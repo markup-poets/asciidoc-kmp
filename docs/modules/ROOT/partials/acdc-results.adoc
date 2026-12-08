@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|120
-|87
-|134
+|121
+|88
+|133
 |48
 |0
 
@@ -186,9 +186,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`callout-list-not-after-verbatim`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|
 
 |`character-replacement-attributes`
 |differ
@@ -2027,7 +2027,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-list-principal`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[2].inlines[0].value
 
 |`compatibility-mapped-content`
 |unsupported
@@ -2577,7 +2577,7 @@ Unsupported, by the first construct the adapter refused:
 |`heading-lines-inside-text`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[1].items[0].blocks[0].items[0].blocks[0]
 
 |`ifeval-quoted-contexts`
 |unsupported

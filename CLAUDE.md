@@ -8,7 +8,7 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 
 ## Modules
 
-- `asciidoc-parser` — core parser + ASG document model (`org.markup.poet.asciidoc.{parser,asg,error}`); zero deps
+- `asciidoc-parser` — core parser + ASG document model + line-based preprocessor (`org.markup.poet.asciidoc.{parser,asg,error,preprocessor}`); zero deps
 - `asciidoc-asg` — serializes the parsed document to the official ASG JSON format (`org.markup.poet.asciidoc.asg`)
 - `tck-adapter` — CLI adapter for the official TCK harness (stdin JSON request → ASG JSON on stdout)
 - `tck-quality-testing` — fixture-replay harness, TCK sync, conformance reporting (`org.markup.poet.tck`)
@@ -39,7 +39,7 @@ The official TCK harness requires Node.js >= 20. The Java toolchain is pinned to
 
 ## TCK Compatibility (the core goal)
 
-The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/`, gitignored, synced via script) spawns `tck-adapter` once per test, writes `{"contents", "path", "type"}` JSON to stdin, and compares the ASG JSON printed to stdout against the expected output. Rules learned from the harness/fixtures:
+The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/`, gitignored, synced via script) spawns `tck-adapter` once per test, writes `{"contents", "path", "type", "options"}` JSON to stdin, and compares the ASG JSON printed to stdout against the expected output. For `type: "preprocessor"` the adapter runs only `Preprocessor` (`org.markup.poet.asciidoc.preprocessor`, line-based: conditionals and includes) and prints `{"lines": [{text, path, line, leveloffset?}], "diagnostics": [...]}` instead. Rules learned from the harness/fixtures:
 
 - stdout must contain ONLY the ASG JSON; all logging goes to stderr
 - ASG locations are 1-based with END-INCLUSIVE columns; if the output contains no `location` keys at all, the harness compares with locations stripped (escape hatch while positions are incomplete; toggle with `TCK_ADAPTER_LOCATIONS=true`)
