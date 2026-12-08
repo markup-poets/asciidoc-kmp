@@ -25,6 +25,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM build AS convert
 ARG ACDC_COMMIT
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends jq \
+ && rm -rf /var/lib/apt/lists/*
 COPY convert-fixtures.sh /convert-fixtures.sh
 RUN sh /convert-fixtures.sh /src/acdc-parser/fixtures/tests /acdc "$ACDC_COMMIT" \
  && cp /src/LICENSE /acdc/LICENSE

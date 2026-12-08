@@ -6,6 +6,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Export profiles for the ASG JSON.** `AsgDocumentJsonSerializer` takes an
+  `AsgExportProfile`. `FULL` writes an `id` for every section and discrete
+  heading, generated the way Asciidoctor does (`== Section 1` gets
+  `_section_1`, repeated titles `_title_2`; `idprefix`, `idseparator` and
+  `:sectids!:` are honoured). `TCK`, the default, leaves generated ids out
+  unless a cross-reference points at them, because the official TCK expects
+  none. The parser output is the same for both; the new
+  `SectionIdGenerator` is available on its own.
+- **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
+  sets its id; it used to be read as paragraph text.
+
+### Changed
+
+- **ASG JSON: `id` and `reftext` are properties of the block**, as in the
+  official schema, no longer entries of `metadata.attributes`. A block that
+  had attribute, anchor or title lines always has a `metadata` object, empty
+  if nothing else is set. Sections now carry their metadata (roles, id).
+  `AsgDocumentJsonDeserializer` reads both the new and the old place of `id`.
+- **Third-party acdc cases are generated with acdc's own TCK adapter**
+  (`acdc tck`) instead of its regular ASG export, so the expected output has
+  the shape the official TCK compares. 302 instead of 255 cases are in the
+  official-schema suite; 112 of them pass (79 with locations).
+
 ## [0.1.5] - 2026-12-08
 
 Version 0.1.4 was tagged but never published: Maven Central rejected the
