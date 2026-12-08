@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|112
-|79
-|142
+|120
+|87
+|134
 |48
 |0
 
@@ -45,6 +45,8 @@
 |===
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
+
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 8 of the passing cases pass only with that rule; they are marked "text nodes joined".
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -261,7 +263,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-typography-dash-order`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[0].metadata.attributes.subs
 
 |`compatibility-typography-verbatim`
 |differ
@@ -271,7 +273,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-typography-word-context`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[0].metadata.attributes.subs
 
 |`constrained-bold`
 |pass
@@ -289,9 +291,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro pass
 
 |`constrained-bold-with-internal-asterisks`
-|differ
-|differ
-|first difference at blocks[6].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`constrained-formatting-after-non-ascii-boundary`
 |pass
@@ -309,9 +311,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`constrained-highlight-with-internal-hashes`
-|differ
-|differ
-|first difference at blocks[6].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`constrained-italic`
 |pass
@@ -324,9 +326,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`constrained-italic-with-internal-underscores`
-|differ
-|differ
-|first difference at blocks[6].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`constrained-monospace`
 |pass
@@ -339,9 +341,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`constrained-monospace-with-internal-backticks`
-|differ
-|differ
-|first difference at blocks[6].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`constrained-nesting-boundary`
 |differ
@@ -389,9 +391,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro xref
 
 |`delimited-block`
-|differ
-|differ
-|first difference at blocks[1].blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`delimited-block-with-header`
 |differ
@@ -629,9 +631,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`escaped-character-replacements`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`escaped-cross-reference`
 |differ
@@ -644,9 +646,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].value
 
 |`escaped-formatting-constrained`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`escaped-formatting-unconstrained`
 |differ
@@ -1411,12 +1413,12 @@ Unsupported, by the first construct the adapter refused:
 |`subs-replacements-disabled`
 |differ
 |differ
-|first difference at blocks[0].metadata.attributes.subs
+|first difference at blocks[0].inlines[0].value
 
 |`subs-replacements-explicit`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[0].metadata.attributes.subs
 
 |`subs-specialchars`
 |differ
@@ -1484,9 +1486,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at attributes
 
 |`two-paragraphs`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`two-regular-paragraphs`
 |pass
@@ -1536,7 +1538,7 @@ Unsupported, by the first construct the adapter refused:
 |`utf8-box-drawing`
 |differ
 |differ
-|first difference at blocks[0].blocks[0].inlines[0].value
+|first difference at blocks[0].blocks[1].delimiter
 
 |`utf8-cjk-text`
 |pass
@@ -2430,7 +2432,7 @@ Unsupported, by the first construct the adapter refused:
 |`hardbreak-dialogue`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[1].inlines[0].value
 
 |`hardbreaks-document-attributes`
 |differ
@@ -3160,7 +3162,7 @@ Unsupported, by the first construct the adapter refused:
 |`superscript-inline`
 |differ
 |differ
-|first difference at blocks[0].inlines[2].value
+|first difference at profile
 
 |`superscript-subscript-combined`
 |differ

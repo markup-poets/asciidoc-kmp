@@ -164,7 +164,7 @@ acdc-asg-v1/footnote-occurrence-presence	unsupported	unsupported	inline macro fo
 acdc-asg-v1/footnote-reuse	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/footnotes	unsupported	unsupported	inline macro footnotefootnote
 acdc-asg-v1/formatted-inline-locations	unsupported	unsupported	inline macro anchor
-acdc-asg-v1/hardbreak-dialogue	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-asg-v1/hardbreak-dialogue	differ	differ	first difference at blocks[1].inlines[0].value
 acdc-asg-v1/hardbreaks-document-attributes	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-asg-v1/hardbreaks-paragraph-options	differ	differ	first difference at blocks[2].inlines[0].value
 acdc-asg-v1/header-boundary-after-title	differ	differ	first difference at blocks[0].assignment
@@ -310,7 +310,7 @@ acdc-asg-v1/subs-xref-nested-footnotes-highlighting	differ	differ	first differen
 acdc-asg-v1/subscript-in-passthrough	unsupported	unsupported	inline macro pass
 acdc-asg-v1/subscript-inline	differ	differ	first difference at profile
 acdc-asg-v1/superscript-in-passthrough	unsupported	unsupported	inline macro pass
-acdc-asg-v1/superscript-inline	differ	differ	first difference at blocks[0].inlines[2].value
+acdc-asg-v1/superscript-inline	differ	differ	first difference at profile
 acdc-asg-v1/superscript-subscript-combined	differ	differ	first difference at profile
 acdc-asg-v1/superscript-subscript-isolation	unsupported	unsupported	inline macro pass
 acdc-asg-v1/table-cell-alignment	unsupported	unsupported	TableBlock
@@ -396,23 +396,23 @@ acdc-upstream-asg/compatibility-standalone-inline-recovery	unsupported	unsupport
 acdc-upstream-asg/compatibility-style-aliases	differ	differ	first difference at blocks[0].name
 acdc-upstream-asg/compatibility-title-expansions	unsupported	unsupported	inline macro pass
 acdc-upstream-asg/compatibility-title-presence	unsupported	unsupported	inline macro footnote
-acdc-upstream-asg/compatibility-typography-dash-order	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/compatibility-typography-dash-order	differ	differ	first difference at blocks[0].metadata.attributes.subs
 acdc-upstream-asg/compatibility-typography-verbatim	differ	differ	first difference at blocks[0].inlines[0].value
-acdc-upstream-asg/compatibility-typography-word-context	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/compatibility-typography-word-context	differ	differ	first difference at blocks[0].metadata.attributes.subs
 acdc-upstream-asg/constrained-bold	pass	pass	
 acdc-upstream-asg/constrained-bold-html-tags	pass	pass	
 acdc-upstream-asg/constrained-bold-isolation	unsupported	unsupported	inline macro pass
-acdc-upstream-asg/constrained-bold-with-internal-asterisks	differ	differ	first difference at blocks[6].inlines[0].value
+acdc-upstream-asg/constrained-bold-with-internal-asterisks	pass	pass	text nodes joined
 acdc-upstream-asg/constrained-formatting-after-non-ascii-boundary	pass	pass	
 acdc-upstream-asg/constrained-highlight	pass	pass	
 acdc-upstream-asg/constrained-highlight-html-tags	pass	pass	
-acdc-upstream-asg/constrained-highlight-with-internal-hashes	differ	differ	first difference at blocks[6].inlines[0].value
+acdc-upstream-asg/constrained-highlight-with-internal-hashes	pass	pass	text nodes joined
 acdc-upstream-asg/constrained-italic	pass	pass	
 acdc-upstream-asg/constrained-italic-html-tags	pass	pass	
-acdc-upstream-asg/constrained-italic-with-internal-underscores	differ	differ	first difference at blocks[6].inlines[0].value
+acdc-upstream-asg/constrained-italic-with-internal-underscores	pass	pass	text nodes joined
 acdc-upstream-asg/constrained-monospace	pass	pass	
 acdc-upstream-asg/constrained-monospace-html-tags	pass	pass	
-acdc-upstream-asg/constrained-monospace-with-internal-backticks	differ	differ	first difference at blocks[6].inlines[0].value
+acdc-upstream-asg/constrained-monospace-with-internal-backticks	pass	pass	text nodes joined
 acdc-upstream-asg/constrained-nesting-boundary	differ	differ	first difference at blocks[0].inlines[0].inlines[0].name
 acdc-upstream-asg/constrained-passthrough-plus-invalid	pass	pass	
 acdc-upstream-asg/constrained-passthrough-plus-valid	differ	differ	first difference at blocks[0].inlines[0].value
@@ -422,7 +422,7 @@ acdc-upstream-asg/cross-reference-simple	unsupported	unsupported	inline macro xr
 acdc-upstream-asg/cross-reference-xref-macro	unsupported	unsupported	inline macro xref
 acdc-upstream-asg/cross-reference-xref-macro-path-fragment	unsupported	unsupported	inline macro xref
 acdc-upstream-asg/cross-reference-xref-macro-with-fragment	unsupported	unsupported	inline macro xref
-acdc-upstream-asg/delimited-block	differ	differ	first difference at blocks[1].blocks[0].inlines[0].value
+acdc-upstream-asg/delimited-block	pass	pass	text nodes joined
 acdc-upstream-asg/delimited-block-with-header	differ	differ	first difference at blocks[0].metadata.attributes.$1
 acdc-upstream-asg/delimited-block-with-identical-inner-delimited-symbol	differ	differ	first difference at blocks[0].metadata.attributes.$1
 acdc-upstream-asg/delimited-block-within-section	differ	differ	first difference at blocks[0].blocks
@@ -470,10 +470,10 @@ acdc-upstream-asg/document-with-toc-block	differ	differ	first difference at attr
 acdc-upstream-asg/document-with-two-video-ids	differ	differ	first difference at blocks[0].metadata.attributes.poster
 acdc-upstream-asg/dots-in-link-text	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/empty	pass	pass	
-acdc-upstream-asg/escaped-character-replacements	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/escaped-character-replacements	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-cross-reference	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/escaped-endif-directive	differ	differ	first difference at blocks[0].inlines[0].value
-acdc-upstream-asg/escaped-formatting-constrained	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/escaped-formatting-constrained	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-formatting-unconstrained	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/escaped-macros	unsupported	unsupported	inline macro xref
 acdc-upstream-asg/hard-wrap-attribute-values	pass	pass	
@@ -626,8 +626,8 @@ acdc-upstream-asg/subs-post-replacements-disabled	differ	differ	first difference
 acdc-upstream-asg/subs-prepend-quotes	differ	differ	first difference at blocks[0].inlines[0].form
 acdc-upstream-asg/subs-quotes-disabled	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/subs-remove-specialchars	differ	differ	first difference at blocks[0].inlines[0].name
-acdc-upstream-asg/subs-replacements-disabled	differ	differ	first difference at blocks[0].metadata.attributes.subs
-acdc-upstream-asg/subs-replacements-explicit	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/subs-replacements-disabled	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/subs-replacements-explicit	differ	differ	first difference at blocks[0].metadata.attributes.subs
 acdc-upstream-asg/subs-specialchars	differ	differ	first difference at blocks[0].metadata.attributes.subs
 acdc-upstream-asg/subs-specialchars-disabled	differ	differ	first difference at blocks[0].inlines[0].name
 acdc-upstream-asg/subs-specialchars-explicit	differ	differ	first difference at blocks[0].metadata.attributes.subs
@@ -641,7 +641,7 @@ acdc-upstream-asg/titled-list-with-nested	pass	differ	with locations: first diff
 acdc-upstream-asg/toc-empty-brackets	differ	differ	first difference at attributes
 acdc-upstream-asg/toc-with-attribute-substitution	differ	differ	first difference at attributes
 acdc-upstream-asg/toc-with-literal-levels	differ	differ	first difference at attributes
-acdc-upstream-asg/two-paragraphs	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/two-paragraphs	pass	pass	text nodes joined
 acdc-upstream-asg/two-regular-paragraphs	pass	pass	
 acdc-upstream-asg/unconstrained-highlight	pass	pass	
 acdc-upstream-asg/unconstrained-monospace	pass	pass	
@@ -651,7 +651,7 @@ acdc-upstream-asg/unordered-list-continuation-comment-midchain	pass	pass
 acdc-upstream-asg/unordered-list-with-explicit-continuation	pass	differ	with locations: first difference at blocks[0].items[0].blocks[0].location[0].line
 acdc-upstream-asg/url-macro-inline	pass	pass	
 acdc-upstream-asg/url-macro-url-display-text	differ	differ	first difference at blocks[0].inlines[0].inlines[0].name
-acdc-upstream-asg/utf8-box-drawing	differ	differ	first difference at blocks[0].blocks[0].inlines[0].value
+acdc-upstream-asg/utf8-box-drawing	differ	differ	first difference at blocks[0].blocks[1].delimiter
 acdc-upstream-asg/utf8-cjk-text	pass	pass	
 acdc-upstream-asg/utf8-multibyte-emoji	pass	differ	with locations: first difference at blocks[0].blocks[0].inlines[0].location[1].col
 acdc-upstream-asg/video-comprehensive	differ	differ	first difference at blocks[0].blocks[0].metadata

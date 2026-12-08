@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unless a cross-reference points at them, because the official TCK expects
   none. The parser output is the same for both; the new
   `SectionIdGenerator` is available on its own.
+- **Typographic replacements.** In running text, titles and inline spans the
+  parser now replaces `(C)`, `(R)`, `(TM)`, `...`, the arrows `->`, `=>`,
+  `<-`, `<=`, ` -- ` (em dash between thin spaces), `word--word` (em dash)
+  and an apostrophe between letters (`don't` becomes `don’t`), with
+  Asciidoctor's rules. A backslash in front keeps the source characters.
+  Listing and literal blocks are not touched. This changes rendered output:
+  HTML and terminal output now show the typographic characters.
 - **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
   sets its id; it used to be read as paragraph text.
 
@@ -29,7 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 112 of them pass (79 with locations).
+  official-schema suite; 120 of them pass (87 with locations).
+- **The acdc comparison joins neighbouring text nodes** on both sides, because
+  the ASG schema does not define how running text is cut into nodes (acdc
+  exports `don`, `’`, `t` as three nodes, this implementation one). Cases
+  that pass only with that rule are marked "text nodes joined" in the
+  results; there are 8.
 
 ## [0.1.5] - 2026-12-08
 
