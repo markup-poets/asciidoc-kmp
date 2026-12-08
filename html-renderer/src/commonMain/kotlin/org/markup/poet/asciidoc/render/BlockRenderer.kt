@@ -267,7 +267,7 @@ class DefaultBlockRenderer(
      */
     private fun renderVerbatim(block: LeafBlock, style: String?, context: RenderContext): String {
         val language = if (style == "source") {
-            block.metadata?.positional?.getOrNull(1) ?: block.metadata?.named?.get("language")
+            block.metadata?.positional?.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: block.metadata?.named?.get("language")
         } else {
             null
         }

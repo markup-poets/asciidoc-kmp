@@ -99,6 +99,13 @@ class BlockTreeParser {
 
     private companion object {
         val headingRegex = Regex("""^(=+) (.+)$""")
+        const val FENCE = "```"
+        val fencedCodeRegex = Regex("""^```([A-Za-z0-9_+#.-]*)$""")
+        val verbatimParagraphStyles = mapOf(
+            "source" to LeafBlockName.LISTING,
+            "listing" to LeafBlockName.LISTING,
+            "literal" to LeafBlockName.LITERAL,
+        )
 
         /**
          * The deepest heading marker that still opens a section: `======`
@@ -495,7 +502,10 @@ class BlockTreeParser {
 
                 val blockAttribute = blockAttributeRegex.matchEntire(line)
                 if (blockAttribute != null) {
-                    pending = mergeMetadata(pending, parseBlockAttributes(blockAttribute.groupValues[1]))
+                    pending = mergeMetadata(
+                        pending,
+                        parseBlockAttributes(blockAttribute.groupValues[1]).copy(location = lineLocation(reader.index)),
+                    )
                     reader.next()
                     continue
                 }
@@ -506,7 +516,7 @@ class BlockTreeParser {
                         titleText,
                         SegmentMap.ofLines(listOf(titleText), firstSourceLine = reader.index + 1, startCol = 2),
                     )
-                    pending = (pending ?: BlockMetadata()).copy(title = title)
+                    pending = mergeMetadata(pending, BlockMetadata(location = lineLocation(reader.index))).copy(title = title)
                     reader.next()
                     continue
                 }
@@ -606,6 +616,13 @@ class BlockTreeParser {
                 if (tableDelimiterRegex.matches(line)) {
                     blocks += parseTable(pending)
                     pending = null
+                    continue
+                }
+
+                val fenced = tryParseFencedCode(pending)
+                if (fenced != null) {
+                    pending = null
+                    blocks += fenced
                     continue
                 }
 
@@ -721,7 +738,7 @@ class BlockTreeParser {
             return DiscreteHeading(
                 title = headingTitle(heading, lineIndex),
                 level = markerLength - 1,
-                metadata = metadata.copy(positional = metadata.positional.drop(1)),
+                metadata = metadata,
                 location = lineLocation(lineIndex),
             )
         }
@@ -771,6 +788,52 @@ class BlockTreeParser {
             return line.all { it == c }
         }
 
+        /**
+         * A Markdown-style fenced code block: three backticks, optionally followed by the
+         * language, up to a line of three backticks. It is a source listing.
+         */
+        private fun tryParseFencedCode(metadata: BlockMetadata?): LeafBlock? {
+            val fence = fencedCodeRegex.matchEntire(reader.peek()) ?: return null
+            val openLineIndex = reader.index
+            reader.next()
+            val contentLines = mutableListOf<String>()
+            var closeLineIndex = -1
+            while (!reader.eof) {
+                if (reader.peek() == FENCE) {
+                    closeLineIndex = reader.index
+                    reader.next()
+                    break
+                }
+                contentLines.add(reader.next())
+            }
+            val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else reader.lines.size - 1
+            val language = fence.groupValues[1]
+            val fenceMetadata = if (language.isEmpty()) {
+                metadata
+            } else {
+                mergeMetadata(metadata, BlockMetadata(positional = listOf("source"), named = mapOf("language" to language)))
+            }
+            return LeafBlock(
+                name = LeafBlockName.LISTING,
+                form = LeafBlockForm.DELIMITED,
+                delimiter = FENCE,
+                inlines = if (contentLines.isEmpty()) emptyList() else listOf(
+                    InlineText(
+                        value = contentLines.joinToString("\n"),
+                        location = Location(
+                            Position(openLineIndex + 2, 1),
+                            Position(openLineIndex + 1 + contentLines.size, contentLines.last().length),
+                        ),
+                    ),
+                ),
+                metadata = fenceMetadata,
+                location = Location(
+                    Position(openLineIndex + 1, 1),
+                    Position(endLineIndex + 1, reader.endCol(endLineIndex)),
+                ),
+            )
+        }
+
         private fun tryParseDelimitedBlock(metadata: BlockMetadata?, stopAtEndif: Boolean = false): Block? {
             val line = reader.peek()
             if (!isDelimiterLine(line)) return null
@@ -813,6 +876,30 @@ class BlockTreeParser {
             }
 
             val style = metadata?.positional?.firstOrNull()
+            if (style == "verse" && line[0] == '_') {
+                // `[verse]` on a quote block: the lines are kept as they are, inline markup applies.
+                val segments = mutableListOf<SourceSegment>()
+                var closeLineIndex = reader.lines.size - 1
+                while (!reader.eof) {
+                    if (reader.peek() == line) {
+                        closeLineIndex = reader.index
+                        reader.next()
+                        break
+                    }
+                    segments += SourceSegment(reader.index, 1, reader.next())
+                }
+                return LeafBlock(
+                    name = LeafBlockName.VERSE,
+                    form = LeafBlockForm.DELIMITED,
+                    delimiter = line,
+                    inlines = inlineParser.parse(segments.joinToString("\n") { it.text }, segmentMapOf(segments)),
+                    metadata = metadata,
+                    location = Location(
+                        Position(openLineIndex + 1, 1),
+                        Position(closeLineIndex + 1, reader.endCol(closeLineIndex)),
+                    ),
+                )
+            }
             val children = parseBlocks(stopHeadingLevel = null, closingDelimiter = line, stopAtEndif = stopAtEndif)
             var closeLineIndex = reader.lines.size - 1
             if (!reader.eof && reader.peek() == line) {
@@ -1252,7 +1339,10 @@ class BlockTreeParser {
                     var attachedMetadata: BlockMetadata? = null
                     while (!reader.eof) {
                         val attribute = blockAttributeRegex.matchEntire(reader.peek()) ?: break
-                        attachedMetadata = mergeMetadata(attachedMetadata, parseBlockAttributes(attribute.groupValues[1]))
+                        attachedMetadata = mergeMetadata(
+                            attachedMetadata,
+                            parseBlockAttributes(attribute.groupValues[1]).copy(location = lineLocation(reader.index)),
+                        )
                         reader.next()
                     }
                     if (reader.eof || reader.peek().isBlank()) continue
@@ -1422,7 +1512,7 @@ class BlockTreeParser {
             if (inList) {
                 isStructuralLine(line)
             } else {
-                isDelimiterLine(line) || tableDelimiterRegex.matches(line) ||
+                isDelimiterLine(line) || tableDelimiterRegex.matches(line) || fencedCodeRegex.matches(line) ||
                     commentDelimiterRegex.matches(line) || isDirectiveLine(line)
             }
 
@@ -1441,10 +1531,38 @@ class BlockTreeParser {
                 reader.next()
             }
             val logical = lines.joinToString("\n") { it.text }
-            val inlines = inlineParser.parse(logical, segmentMapOf(lines))
             val lastLineIndex = lines.lastOrNull()?.lineIndex ?: startLineIndex
+            val style = metadata?.positional?.firstOrNull()
+            // `[source]`, `[listing]` or `[literal]` on a paragraph, or a paragraph whose first line
+            // is indented: the text is kept as it is, no inline markup.
+            val indented = style.isNullOrEmpty() && lines.isNotEmpty() && (lines[0].text[0] == ' ' || lines[0].text[0] == '\t')
+            val verbatimName = if (indented) LeafBlockName.LITERAL else verbatimParagraphStyles[style]
+            if (verbatimName != null && lines.isNotEmpty()) {
+                // The indentation all lines of a literal paragraph share is not part of its text.
+                val indent = if (indented) lines.minOf { it.text.length - it.text.trimStart(' ', '\t').length } else 0
+                val text = lines.joinToString("\n") { it.text.substring(indent) }
+                return LeafBlock(
+                    name = verbatimName,
+                    form = if (indented) LeafBlockForm.INDENTED else LeafBlockForm.PARAGRAPH,
+                    inlines = listOf(
+                        InlineText(
+                            value = text,
+                            location = Location(
+                                Position(lines.first().lineIndex + 1, 1 + indent),
+                                Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
+                            ),
+                        ),
+                    ),
+                    metadata = metadata,
+                    location = Location(
+                        Position(startLineIndex + 1, 1),
+                        Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
+                    ),
+                )
+            }
+            val inlines = inlineParser.parse(logical, segmentMapOf(lines))
             return LeafBlock(
-                name = LeafBlockName.PARAGRAPH,
+                name = if (style == "verse") LeafBlockName.VERSE else LeafBlockName.PARAGRAPH,
                 form = LeafBlockForm.PARAGRAPH,
                 inlines = inlines,
                 metadata = metadata,
@@ -1482,6 +1600,11 @@ class BlockTreeParser {
                 roles = base.roles + addition.roles,
                 options = base.options + addition.options,
                 title = addition.title ?: base.title,
+                location = when {
+                    base.location == null -> addition.location
+                    addition.location == null -> base.location
+                    else -> Location(base.location.start, addition.location.end)
+                },
             )
         }
 
@@ -1528,7 +1651,11 @@ class BlockTreeParser {
             val named = LinkedHashMap<String, String>()
             splitAttributeList(raw).forEach { part ->
                 val trimmed = part.trim()
-                if (trimmed.isEmpty()) return@forEach
+                if (trimmed.isEmpty()) {
+                    // An empty slot keeps its place, so that `[source,rust,,x]` has `x` in the fourth.
+                    positional += ""
+                    return@forEach
+                }
                 val eq = trimmed.indexOf('=')
                 if (eq > 0) {
                     named[trimmed.substring(0, eq).trim()] = trimmed.substring(eq + 1).trim().removeSurrounding("\"")
@@ -1536,6 +1663,8 @@ class BlockTreeParser {
                     positional += trimmed.removeSurrounding("\"")
                 }
             }
+
+            while (positional.isNotEmpty() && positional.last().isEmpty()) positional.removeAt(positional.size - 1)
 
             var id: String? = null
             val roles = mutableListOf<String>()
@@ -1565,7 +1694,7 @@ class BlockTreeParser {
                     }
                 }
                 flush()
-                if (style.isNotEmpty()) positional.add(0, style.toString())
+                if (style.isNotEmpty() || positional.isNotEmpty()) positional.add(0, style.toString())
             }
             return BlockMetadata(
                 positional = positional,
