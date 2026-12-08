@@ -4,7 +4,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -39,8 +41,25 @@ import org.markup.poet.asciidoc.asg.ListItem
 import org.markup.poet.asciidoc.asg.Location
 import org.markup.poet.asciidoc.asg.ParentBlock
 import org.markup.poet.asciidoc.asg.RawBlock
+import org.markup.poet.asciidoc.asg.SectionIdGenerator
+import org.markup.poet.asciidoc.asg.plainText
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.TableBlock
+
+/**
+ * What an ASG export contains beyond the tree the parser built.
+ */
+enum class AsgExportProfile {
+    /**
+     * The shape the official AsciiDoc TCK compares: generated section and
+     * heading ids are left out unless a cross-reference in the document points
+     * at them. Ids declared in the source are always exported.
+     */
+    TCK,
+
+    /** Everything: every section and discrete heading carries its id, generated ones included. */
+    FULL,
+}
 
 /**
  * Thrown when a document contains a node the official ASG schema does not define.
@@ -59,11 +78,76 @@ class UnsupportedAsgNodeException(
  */
 class AsgDocumentJsonSerializer(
     private val emitLocations: Boolean = true,
+    private val profile: AsgExportProfile = AsgExportProfile.TCK,
 ) {
     private val json = Json { prettyPrint = false }
 
-    fun serializeDocument(document: AsgDocument): String =
-        json.encodeToString(JsonElement.serializer(), documentToJson(document))
+    /** Section id generation for the document being serialized; null outside [serializeDocument]. */
+    private var sectionIds: SectionIdGenerator? = null
+    private val generatedIds = mutableSetOf<String>()
+
+    fun serializeDocument(document: AsgDocument): String {
+        sectionIds = SectionIdGenerator.forDocument(document.attributes, document.unsetAttributes)
+        generatedIds.clear()
+        try {
+            val full = documentToJson(document)
+            val exported = when (profile) {
+                AsgExportProfile.FULL -> full
+                AsgExportProfile.TCK -> withoutUnreferencedGeneratedIds(full)
+            }
+            return json.encodeToString(JsonElement.serializer(), exported)
+        } finally {
+            sectionIds = null
+            generatedIds.clear()
+        }
+    }
+
+    /**
+     * The [AsgExportProfile.TCK] projection: a generated section or heading id
+     * stays only where a cross-reference in the exported document points at it.
+     */
+    private fun withoutUnreferencedGeneratedIds(document: JsonObject): JsonObject {
+        if (generatedIds.isEmpty()) return document
+        val referenced = mutableSetOf<String>()
+        fun collect(element: JsonElement) {
+            when (element) {
+                is JsonObject -> {
+                    if ((element["name"] as? JsonPrimitive)?.content == "ref" &&
+                        (element["variant"] as? JsonPrimitive)?.content == "xref"
+                    ) {
+                        (element["target"] as? JsonPrimitive)?.content?.let { referenced += it.removePrefix("#") }
+                    }
+                    element.values.forEach(::collect)
+                }
+                is JsonArray -> element.forEach(::collect)
+                else -> Unit
+            }
+        }
+        collect(document)
+        val dropped = generatedIds - referenced
+        if (dropped.isEmpty()) return document
+        fun prune(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> {
+                val name = (element["name"] as? JsonPrimitive)?.content
+                val id = (element["id"] as? JsonPrimitive)?.content
+                val dropId = (name == "section" || name == "heading") && id != null && id in dropped
+                JsonObject(element.filterKeys { !(dropId && it == "id") }.mapValues { prune(it.value) })
+            }
+            is JsonArray -> JsonArray(element.map(::prune))
+            else -> element
+        }
+        return prune(document) as JsonObject
+    }
+
+    /** The id a section or discrete heading is exported with: the declared one, else a generated one. */
+    private fun headingId(metadata: BlockMetadata?, title: List<Inline>): String? {
+        val declared = metadata?.id
+        if (declared != null) {
+            sectionIds?.reserve(declared)
+            return declared
+        }
+        return sectionIds?.next(plainText(title))?.also { generatedIds += it }
+    }
 
     fun serializeInlines(inlines: List<Inline>): String =
         json.encodeToString(
@@ -147,8 +231,11 @@ class AsgDocumentJsonSerializer(
         is SectionBlock -> buildJsonObject {
             put("name", "section")
             put("type", "block")
+            // Before the nested blocks, so ids are generated in document order.
+            val id = headingId(block.metadata, block.title)
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
+            addMetadata(block.metadata, id)
             if (block.blocks.withoutComments().isNotEmpty()) {
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
@@ -190,7 +277,7 @@ class AsgDocumentJsonSerializer(
             put("type", "block")
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
-            addMetadata(block.metadata)
+            addMetadata(block.metadata, headingId(block.metadata, block.title))
             addLocation(block.location)
         }
         // Extension nodes are not part of the official schema; they must be
@@ -225,31 +312,40 @@ class AsgDocumentJsonSerializer(
     }
 
     /**
-     * Emits block metadata and title. Field naming is best-effort against the
-     * official schema (metadata: attributes/options/roles; title as inlines) —
-     * no TCK fixture covers these yet; adjust when one lands.
+     * Emits a block's id, reference text, title and metadata. As in the official
+     * schema, `id` and `reftext` are properties of the block itself; `metadata`
+     * holds the remaining attributes, the roles and the options, and is present
+     * (possibly empty) whenever the block had attribute, anchor or title lines.
      */
-    private fun JsonObjectBuilder.addMetadata(metadata: BlockMetadata?) {
+    private fun JsonObjectBuilder.addMetadata(metadata: BlockMetadata?, id: String? = metadata?.id) {
+        id?.let { put("id", it) }
         if (metadata == null) return
+        metadata.named["reftext"]?.let { reftext ->
+            putJsonArray("reftext") {
+                add(buildJsonObject {
+                    put("name", "text")
+                    put("type", "string")
+                    put("value", reftext)
+                })
+            }
+        }
         metadata.title?.let { title ->
             putJsonArray("title") { title.forEach { add(inlineToJson(it)) } }
         }
         val style = metadata.positional.firstOrNull()
-        val hasAttributes = metadata.named.isNotEmpty() || metadata.id != null || style != null
-        if (!hasAttributes && metadata.roles.isEmpty() && metadata.options.isEmpty()) return
+        val named = metadata.named - "reftext"
         put("metadata", buildJsonObject {
-            if (hasAttributes) {
+            if (named.isNotEmpty() || style != null) {
                 put("attributes", buildJsonObject {
                     style?.let { put("style", it) }
-                    metadata.id?.let { put("id", it) }
-                    metadata.named.forEach { (key, value) -> put(key, value) }
+                    named.forEach { (key, value) -> put(key, value) }
                 })
             }
             if (metadata.roles.isNotEmpty()) {
-                putJsonArray("roles") { metadata.roles.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                putJsonArray("roles") { metadata.roles.forEach { add(JsonPrimitive(it)) } }
             }
             if (metadata.options.isNotEmpty()) {
-                putJsonArray("options") { metadata.options.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                putJsonArray("options") { metadata.options.forEach { add(JsonPrimitive(it)) } }
             }
         })
     }

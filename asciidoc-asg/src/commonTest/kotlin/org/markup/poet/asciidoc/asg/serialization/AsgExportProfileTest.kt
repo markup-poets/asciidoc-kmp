@@ -1,0 +1,91 @@
+package org.markup.poet.asciidoc.asg.serialization
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.markup.poet.asciidoc.parser.DefaultAsciidocParser
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/**
+ * The export profile decides what an ASG export contains beyond the parsed
+ * tree; the parser output is the same for both.
+ */
+class AsgExportProfileTest {
+
+    private val parser = DefaultAsciidocParser()
+
+    private fun blocks(source: String, profile: AsgExportProfile): List<JsonObject> {
+        val serializer = AsgDocumentJsonSerializer(emitLocations = false, profile = profile)
+        val document = Json.parseToJsonElement(serializer.serializeDocument(parser.parse(source).document)).jsonObject
+        return document["blocks"]!!.jsonArray.map { it.jsonObject }
+    }
+
+    private fun JsonObject.id(): String? = this["id"]?.jsonPrimitive?.content
+
+    @Test
+    fun tckProfileLeavesGeneratedSectionIdsOut() {
+        val section = blocks("== Section 1\n\ntext", AsgExportProfile.TCK).single()
+        assertNull(section.id())
+    }
+
+    @Test
+    fun fullProfileExportsGeneratedSectionIds() {
+        val source = "== Section 1\n\n=== Section 1.1\n\ntext\n\n== Section 1"
+        val (first, second) = blocks(source, AsgExportProfile.FULL)
+        assertEquals("_section_1", first.id())
+        assertEquals("_section_1_1", first["blocks"]!!.jsonArray.first().jsonObject.id())
+        assertEquals("_section_1_2", second.id())
+    }
+
+    @Test
+    fun tckProfileKeepsAGeneratedIdACrossReferencePointsAt() {
+        val source = "== First\n\nSee <<_second>>.\n\n== Second\n\ntext"
+        val (first, second) = blocks(source, AsgExportProfile.TCK)
+        assertNull(first.id())
+        assertEquals("_second", second.id())
+    }
+
+    @Test
+    fun declaredIdsAreExportedOnTheBlockInBothProfiles() {
+        for (profile in AsgExportProfile.entries) {
+            val (section) = blocks("[#top.lead]\n== Title\n\n[[note]]\ntext", profile)
+            assertEquals("top", section.id(), "$profile")
+            val metadata = section["metadata"]!!.jsonObject
+            assertNull(metadata["attributes"], "the id is not repeated inside metadata ($profile)")
+            assertEquals("lead", metadata["roles"]!!.jsonArray.single().jsonPrimitive.content)
+            assertEquals("note", section["blocks"]!!.jsonArray.single().jsonObject.id(), "$profile")
+        }
+    }
+
+    @Test
+    fun discreteHeadingsGetGeneratedIdsOnlyInTheFullProfile() {
+        val source = "[discrete]\n== Aside"
+        assertNull(blocks(source, AsgExportProfile.TCK).single().id())
+        assertEquals("_aside", blocks(source, AsgExportProfile.FULL).single().id())
+    }
+
+    @Test
+    fun documentCanSwitchGeneratedIdsOff() {
+        val section = blocks(":sectids!:\n\n== Section", AsgExportProfile.FULL).single()
+        assertNull(section.id())
+    }
+
+    @Test
+    fun reftextIsExportedOnTheBlock() {
+        val section = blocks("[#top,reftext=The top]\n== Title", AsgExportProfile.TCK).single()
+        assertEquals("The top", section["reftext"]!!.jsonArray.single().jsonObject["value"]!!.jsonPrimitive.content)
+        assertNull(section["metadata"]!!.jsonObject["attributes"])
+    }
+
+    @Test
+    fun exportedIdsSurviveTheRoundTrip() {
+        val serializer = AsgDocumentJsonSerializer(emitLocations = false)
+        val json = serializer.serializeDocument(parser.parse("[#top]\n== Title\n\ntext").document)
+        val decoded = AsgDocumentJsonDeserializer().deserializeDocument(json)
+        assertEquals(json, serializer.serializeDocument(decoded))
+    }
+}

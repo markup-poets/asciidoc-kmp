@@ -50,7 +50,7 @@ const SUITES = [
     id: 'acdc-upstream-asg',
     title: 'Official ASG schema',
     about:
-      'Expected output is what acdc exports with `--format upstream-asg`: only nodes and fields the official ASG schema defines.',
+      'Expected output is what acdc\'s own adapter for the official TCK (`acdc tck`) prints: only nodes and fields the official ASG schema defines, without generated section ids that nothing refers to.',
   },
   {
     id: 'acdc-asg-v1',

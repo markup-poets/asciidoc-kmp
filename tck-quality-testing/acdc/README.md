@@ -16,7 +16,7 @@ These cases are **not** part of the official AsciiDoc TCK, and passing or failin
 - **Inputs:** acdc's parser fixtures, `acdc-parser/fixtures/tests/*.adoc`, unchanged.
 - **Expected output:** the ASG that acdc itself exports for each input at the pinned commit, in its `draft` compatibility mode (the mode acdc's own TCK adapter uses). This is acdc's reading of the language. Where this implementation and acdc disagree, either may be wrong.
 - **Two suites**, by how far acdc's export goes for a fixture:
-  - `acdc-upstream-asg`: `acdc parse --format upstream-asg`, only what the official ASG schema defines.
+  - `acdc-upstream-asg`: `acdc tck`, acdc's own adapter for the official TCK. Only what the official ASG schema defines, and in the shape the official TCK compares: generated section ids that nothing refers to and derived caption labels are left out, as acdc itself does to pass the official tests.
   - `acdc-asg-v1`: `acdc parse --format acdc-asg-v1`, acdc's own extension of the ASG for constructs the official schema does not define yet (tables, footnotes and others). Not official.
 - Fixtures that acdc exports in neither format are not run; their number is reported.
 
