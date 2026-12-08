@@ -20,6 +20,7 @@ import org.markup.poet.asciidoc.asg.DiscreteHeading
 import org.markup.poet.asciidoc.asg.Author
 import org.markup.poet.asciidoc.asg.Header
 import org.markup.poet.asciidoc.asg.Inline
+import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
@@ -263,6 +264,11 @@ class AsgDocumentJsonDeserializer {
     fun inlineFromJson(obj: JsonObject): Inline = when (val name = obj.name()) {
         "text" -> InlineText(
             value = obj.string("value") ?: "",
+            location = locationOf(obj),
+        )
+        "raw" -> InlineRaw(
+            format = InlineRaw.PASSTHROUGH,
+            content = obj.string("value") ?: "",
             location = locationOf(obj),
         )
         "span" -> InlineSpan(

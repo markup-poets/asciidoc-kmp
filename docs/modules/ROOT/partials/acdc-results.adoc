@@ -28,25 +28,25 @@
 
 |Official ASG schema
 |302
-|121
-|88
-|133
-|48
+|141
+|104
+|139
+|22
 |0
 
 |acdc's ASG extension (not official)
 |357
-|0
-|0
-|129
-|228
+|10
+|10
+|134
+|213
 |0
 
 |===
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
 
-Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 8 of the passing cases pass only with that rule; they are marked "text nodes joined".
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 15 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -56,7 +56,6 @@ Expected output is what acdc's own adapter for the official TCK (`acdc tck`) pri
 
 Unsupported, by the first construct the adapter refused:
 
-* inline macro pass: 26
 * IncludeBlock: 8
 * inline macro xref: 7
 * ConditionalBlock: 4
@@ -76,14 +75,14 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].location[0].line
 
 |`all-formatting-in-passthrough-constrained`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`all-formatting-in-passthrough-unconstrained`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`anchor-provenance`
 |unsupported
@@ -241,9 +240,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro footnote
 
 |`compatibility-standalone-inline-recovery`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[0].value
 
 |`compatibility-style-aliases`
 |differ
@@ -251,9 +250,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].name
 
 |`compatibility-title-expansions`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at attributes.outer
 
 |`compatibility-title-presence`
 |unsupported
@@ -286,9 +285,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`constrained-bold-isolation`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`constrained-bold-with-internal-asterisks`
 |pass
@@ -356,9 +355,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`constrained-passthrough-plus-valid`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|text nodes joined; with locations: first difference at blocks[1].inlines[0].location[1].col
 
 |`cross-reference-basic`
 |pass
@@ -801,14 +800,14 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`highlight-constrained-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`highlight-unconstrained-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`hr-after-paragraph`
 |pass
@@ -821,9 +820,9 @@ Unsupported, by the first construct the adapter refused:
 |ConditionalBlock
 
 |`inline-raw-text-location`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|differ
+|with locations: first difference at blocks[0].blocks[0].inlines[1].location[0].col
 
 |`leveloffset-include`
 |unsupported
@@ -866,9 +865,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`link-with-passthrough-text`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].inlines[0].value
+|with locations: first difference at blocks[0].inlines[0].inlines[0].location[0].col
 
 |`link-with-whitespace-text`
 |pass
@@ -986,9 +985,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[1].location[0].line
 
 |`monospace-constrained-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`monospace-in-regular-text`
 |pass
@@ -996,9 +995,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`monospace-unconstrained-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`monospace-with-nested-formatting`
 |pass
@@ -1026,9 +1025,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[1].target
 
 |`natural-title-cross-references-with-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[1].target
 
 |`nested-description-lists`
 |differ
@@ -1121,9 +1120,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].location[0].line
 
 |`passthrough-at-line-start`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`passthrough-block-with-comments`
 |differ
@@ -1131,59 +1130,59 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].name
 
 |`passthrough-boundary-conditions`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`passthrough-escaped-asterisks`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|text nodes joined
 
 |`passthrough-html-entities`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[1].value
 
 |`passthrough-macro-inline`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`passthrough-malformed-patterns`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`passthrough-multiple-bold`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`passthrough-multiple-passthroughs`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|differ
+|text nodes joined; with locations: first difference at blocks[0].inlines[3].location[0].col
 
 |`passthrough-nested-markup`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[6].inlines[0].value
 
 |`passthrough-substitution-locations`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|text nodes joined
 
 |`passthrough-unconstrained-bold`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`passthrough-unconstrained-italic`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`qanda-trailing-items`
 |pass
@@ -1336,9 +1335,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].name
 
 |`subs-incomplete-links`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at attributes.manname
 
 |`subs-inline-whitespace`
 |differ
@@ -1346,9 +1345,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at attributes.manname
 
 |`subs-link-label-brackets`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[0].inlines[0].value
 
 |`subs-macros-disabled`
 |unsupported
@@ -1376,19 +1375,19 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].value
 
 |`subs-pass-attributes-macros-disabled`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[0].value
 
 |`subs-pass-macros-disabled`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].inlines[0].value
 
 |`subs-passthrough-structural-escaping`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[4].inlines[0].value
 
 |`subs-post-replacements-disabled`
 |differ
@@ -1589,14 +1588,13 @@ Expected output is what acdc exports with `--format acdc-asg-v1`. These document
 
 Unsupported, by the first construct the adapter refused:
 
-* TableBlock: 52
-* inline macro footnote: 46
+* TableBlock: 53
+* inline macro footnote: 50
 * IncludeBlock: 33
 * inline macro image: 23
-* inline macro pass: 22
+* inline macro indexterm2: 10
 * inline macro xref: 10
-* inline macro indexterm2: 9
-* inline macro anchor: 7
+* inline macro anchor: 8
 * inline macro kbd: 7
 * inline macro stem: 5
 * ConditionalBlock: 3
@@ -1635,9 +1633,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].form
 
 |`all-formatting-in-passthrough-super-sub`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`anchor-macro`
 |unsupported
@@ -1805,9 +1803,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].blocks[0].items[0].blocks[0].items[0].checked
 
 |`combined-formatting-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`commas-in-link-text`
 |unsupported
@@ -1942,7 +1940,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-implicit-menus`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro footnote
 
 |`compatibility-indented-contexts`
 |unsupported
@@ -1975,14 +1973,14 @@ Unsupported, by the first construct the adapter refused:
 |inline macro footnote
 
 |`compatibility-inline-attribute-order`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at attributes.space
 
 |`compatibility-inline-boundaries`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[1].inlines[1].inlines[0].name
 
 |`compatibility-inline-boundary-contexts`
 |unsupported
@@ -2070,9 +2068,9 @@ Unsupported, by the first construct the adapter refused:
 |TableBlock
 
 |`compatibility-quote-content`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].attribution
 
 |`compatibility-quote-locations`
 |unsupported
@@ -2210,14 +2208,14 @@ Unsupported, by the first construct the adapter refused:
 |inline macro btn
 
 |`constrained-monospace-boundaries`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at attributes.manname
 
 |`constrained-opening-boundaries`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at attributes.manname
 
 |`constrained-quote-whitespace`
 |unsupported
@@ -2602,7 +2600,7 @@ Unsupported, by the first construct the adapter refused:
 |`incomplete-links`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro footnote
 
 |`indented-callouts`
 |differ
@@ -2615,9 +2613,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro indexterm2
 
 |`index-term-locations`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[1].inlines[0].name
 
 |`index-term-parentheses`
 |differ
@@ -2707,7 +2705,7 @@ Unsupported, by the first construct the adapter refused:
 |`inline-passthrough-metadata`
 |unsupported
 |unsupported
-|inline macro pass
+|TableBlock
 
 |`inline-span-id-locations`
 |unsupported
@@ -2882,17 +2880,17 @@ Unsupported, by the first construct the adapter refused:
 |`passthrough-brackets`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro anchor
 
 |`passthrough-inclusive-locations`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[3].inlines[0].name
 
 |`passthrough-quotes-multiple-markup`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`quote-block-with-url-citation`
 |differ
@@ -2915,9 +2913,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].attribution
 
 |`simple-patterns-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`single-quoted-attribute-values`
 |unsupported
@@ -3032,7 +3030,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-empty-profile-context`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro indexterm2
 
 |`subs-empty-profile-contexts`
 |unsupported
@@ -3072,12 +3070,12 @@ Unsupported, by the first construct the adapter refused:
 |`subs-invalid-code-attributes`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro footnote
 
 |`subs-mailto-query`
-|unsupported
-|unsupported
-|inline macro pass
+|differ
+|differ
+|first difference at blocks[0].id
 
 |`subs-media-content`
 |unsupported
@@ -3092,7 +3090,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-passthrough-brackets`
 |unsupported
 |unsupported
-|inline macro pass
+|inline macro footnote
 
 |`subs-post-replacements-explicit`
 |differ
@@ -3145,34 +3143,34 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].blocks[0].caption
 
 |`subscript-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`subscript-inline`
-|differ
-|differ
-|first difference at profile
+|pass
+|pass
+|
 
 |`superscript-in-passthrough`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|text nodes joined
 
 |`superscript-inline`
-|differ
-|differ
-|first difference at profile
+|pass
+|pass
+|text nodes joined
 
 |`superscript-subscript-combined`
-|differ
-|differ
-|first difference at profile
+|pass
+|pass
+|
 
 |`superscript-subscript-isolation`
-|unsupported
-|unsupported
-|inline macro pass
+|pass
+|pass
+|
 
 |`table-cell-alignment`
 |unsupported

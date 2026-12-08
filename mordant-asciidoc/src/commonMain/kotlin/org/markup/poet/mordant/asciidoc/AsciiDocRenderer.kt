@@ -374,8 +374,9 @@ internal class AsciiDocRenderer(
             is InlineAttributeRef -> "{${inline.name}}"
             is InlineCallout -> "<${inline.number}>"
             is InlineCitation -> "[${inline.citationId}]"
-            // Raw inlines contain pre-rendered output for another format, like html
-            is InlineRaw -> ""
+            // A passthrough from the source is shown as written; other raw inlines
+            // contain pre-rendered output for another format, like html
+            is InlineRaw -> if (inline.format == InlineRaw.PASSTHROUGH) inline.content else ""
         }
     }
 

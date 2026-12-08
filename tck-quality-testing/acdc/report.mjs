@@ -89,7 +89,8 @@ for (const suite of SUITES) {
 }
 const joinedNote =
   'Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. ' +
-  `${rows.filter((row) => row.joined).length} of the passing cases pass only with that rule; they are marked "text nodes joined".`
+  `${rows.filter((row) => row.joined).length} of the passing cases pass only with that rule; they are marked "text nodes joined".` +
+  ' The `profile` key, which only names acdc\'s extended format, is not compared.'
 summary.push('', joinedNote)
 summary.push('', `${notExported.length} further acdc fixtures have no ASG export in acdc and are not run.`, '')
 fs.writeFileSync(args.summary, summary.join('\n'))

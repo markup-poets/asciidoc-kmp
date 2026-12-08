@@ -68,7 +68,7 @@ class DefaultInlineRenderer(
             is InlineCallout -> renderCallout(inline)
             is InlineFootnote -> renderFootnote(inline)
             is InlineCitation -> renderCitation(inline)
-            is InlineRaw -> if (inline.format == "html") inline.content else ""
+            is InlineRaw -> if (inline.format == "html" || inline.format == InlineRaw.PASSTHROUGH) inline.content else ""
         }
     }
 

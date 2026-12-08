@@ -182,7 +182,11 @@ class DefaultAsciidocRenderer : AsciidocRenderer {
             is InlineCallout -> "<${inline.number}>"
             is InlineFootnote -> "footnote:${inline.id}[${renderInlines(inline.inlines)}]"
             is InlineCitation -> "<<${inline.citationId}>>"
-            is InlineRaw -> if (inline.format == "asciidoc") inline.content else ""
+            is InlineRaw -> when (inline.format) {
+                "asciidoc" -> inline.content
+                InlineRaw.PASSTHROUGH -> "pass:[${inline.content.replace("]", "\\]")}]"
+                else -> ""
+            }
         }
     }
 }

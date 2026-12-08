@@ -68,6 +68,9 @@ Coverage as of version {artifact-version}:
 * Rich inlines: strong/emphasis/code/mark/subscript/superscript spans, links,
   autolinks, xref shorthand and macro forms, attribute references, generic
   inline macros
+* Inline passthroughs: `pass:[...]` with substitutions (`pass:q[...]`),
+  `pass:[+++raw+++]`, `pass:[++literal++]` and `pass:[+literal+]`
+* Typographic replacements (`(C)`, `...`, `->`, `--`, curved apostrophe)
 
 Document processing adds include resolution, conditional evaluation,
 attribute substitution, cross-reference indexing, table-of-contents
