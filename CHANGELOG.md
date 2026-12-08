@@ -92,6 +92,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `manname` and `manpurpose` set in the header win; without a name the
   fallback is `command`. With `:backend: manpage`, `docname` and
   `outfilesuffix` are set too.
+- **Block tests with preprocessor directives.** For a `block` request whose
+  input has `ifdef`, `ifndef`, `ifeval`, `endif` or `include` lines,
+  `tck-adapter` runs the preprocessor first, with the request's
+  `additionalFiles` as the files that can be included, and parses the
+  result. Locations are mapped back: the line number is the one in the file
+  the line comes from, and a position in an included file names it in
+  `file`. `BlockTreeParser.parseDocument(source, lineLevelOffsets)` takes
+  the level offset of each line (`leveloffset=+1` on an include) and adds it
+  to section titles. A document without directives is parsed as before.
 - **Markdown-style headings.** `# Title` to `###### Title` are headings like
   `= Title` to `====== Title`.
 
@@ -128,7 +137,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 210 of them pass (130 with locations).
+  official-schema suite; 217 of them pass (136 with locations).
+- **The acdc runner sends included files to the adapter** as
+  `additionalFiles`. The acdc image now also exports the files that acdc's
+  fixtures include (`tests/include-files/`, not committed like the cases).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases

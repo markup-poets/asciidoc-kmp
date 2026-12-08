@@ -48,8 +48,15 @@ import org.markup.poet.asciidoc.asg.TableRow
  */
 class BlockTreeParser {
 
-    fun parseDocument(source: String): AsgDocument {
-        val reader = Reader(source)
+    fun parseDocument(source: String): AsgDocument = parseDocument(source, emptyList())
+
+    /**
+     * Parses preprocessed [source]. [lineLevelOffsets] has, for each line, the level offset its
+     * include directives asked for (`leveloffset=+1`); it is added to the level of a section
+     * title on that line. Lines beyond the list have no offset.
+     */
+    fun parseDocument(source: String, lineLevelOffsets: List<Int>): AsgDocument {
+        val reader = Reader(source, lineLevelOffsets)
         val headerRun = ParseRun(reader, AsgInlineParser())
         val parsedHeader = headerRun.parseHeader()
         val header = parsedHeader.header
@@ -84,7 +91,11 @@ class BlockTreeParser {
     // Infrastructure
     // -----------------------------------------------------------------------
 
-    private class Reader(source: String) {
+    private class Reader(source: String, private val lineLevelOffsets: List<Int> = emptyList()) {
+        /** The section level of a heading with [markers] `=` on the line at [lineIndex]. */
+        fun headingLevel(markers: Int, lineIndex: Int): Int =
+            (markers - 1 + (lineLevelOffsets.getOrNull(lineIndex) ?: 0)).coerceAtLeast(0)
+
         val lines: List<String> = source.replace("\r\n", "\n").split("\n")
         var index = 0
 
@@ -656,7 +667,7 @@ class BlockTreeParser {
 
                 val heading = sectionHeadingMatch(line)
                 if (heading != null) {
-                    val level = heading.groupValues[1].length - 1
+                    val level = reader.headingLevel(heading.groupValues[1].length, reader.index)
                     if (pending?.positional?.firstOrNull() == "discrete") {
                         blocks += parseDiscreteHeading(heading, pending)
                         pending = null
@@ -792,7 +803,7 @@ class BlockTreeParser {
             val markerLength = heading.groupValues[1].length
             return DiscreteHeading(
                 title = headingTitle(heading, lineIndex),
-                level = markerLength - 1,
+                level = reader.headingLevel(markerLength, lineIndex),
                 metadata = metadata,
                 location = lineLocation(lineIndex),
             )
@@ -805,7 +816,7 @@ class BlockTreeParser {
         ): SectionBlock {
             val headingLineIndex = reader.index
             reader.next()
-            val level = heading.groupValues[1].length - 1
+            val level = reader.headingLevel(heading.groupValues[1].length, headingLineIndex)
             val children = parseBlocks(stopHeadingLevel = level, closingDelimiter = null, stopAtEndif = stopAtEndif)
             val end = children.lastOrNull()?.location?.end
                 ?: Position(headingLineIndex + 1, reader.endCol(headingLineIndex))

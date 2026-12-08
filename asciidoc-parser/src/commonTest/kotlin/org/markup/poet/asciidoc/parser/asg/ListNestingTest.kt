@@ -140,6 +140,17 @@ class ListNestingTest {
     }
 
     @Test
+    fun lineLevelOffsetsShiftSectionTitles() {
+        // `= Part` and `== Sub` come from an include with leveloffset=+1.
+        val document = parser.parseDocument("== Main\n\n= Part\n\n== Sub\n\n== Next", listOf(0, 0, 1, 1, 1, 1, 0))
+        val sections = document.blocks.map { assertIs<SectionBlock>(it) }
+        assertEquals(listOf("Main", "Part", "Next"), sections.map { plainText(it.title) })
+        assertEquals(listOf(1, 1, 1), sections.map { it.level })
+        val sub = assertIs<SectionBlock>(sections[1].blocks.single())
+        assertEquals(2, sub.level)
+    }
+
+    @Test
     fun hashWithoutASpaceIsText() {
         assertIs<LeafBlock>(blocks("#hashtag text").single())
     }
