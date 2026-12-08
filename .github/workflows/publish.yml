@@ -20,6 +20,13 @@ jobs:
           java-version: |
             17
             22
+
+      # Maven Central answers some runners with HTTP 429 (too many requests). With the
+      # Gradle cache restored, a job does not need to ask it. Only develop and main write the cache.
+      - name: Set up Gradle with dependency cache
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
       - name: Validate signing configuration
         run: |
           if ! grep -Eq '^[[:space:]]*signAllPublications[[:space:]]*=[[:space:]]*true[[:space:]]*$' gradle.properties; then

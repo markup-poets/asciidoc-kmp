@@ -42,8 +42,7 @@ own plugins.
 == In code
 
 Depend on the `standard-plugins` and `plugin-integration` modules
-(`org.markup-poet:standard-plugins` is published from the release after
-0.1.4), load the plugins you want, run the plugin pass, and
+(`org.markup-poet:standard-plugins` is published since 0.1.5), load the plugins you want, run the plugin pass, and
 hand the collected head content to the renderer:
 
 [source,kotlin]
