@@ -128,6 +128,16 @@ class AsgInlineParser(
                 i += 2
                 continue
             }
+            if (c == '\\' && i + 1 < to) {
+                // A backslash keeps a typographic replacement from happening.
+                val escaped = replacementAt(text, i + 1, to)
+                if (escaped != null) {
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append(text, i + 1, i + 1 + escaped.length)
+                    i += 1 + escaped.length
+                    continue
+                }
+            }
             val variant = spanDelimiters[c]
             if (variant != null) {
                 val span = tryParseSpan(text, i, to, c, variant, map, inCode)
@@ -177,6 +187,38 @@ class AsgInlineParser(
                     continue
                 }
             }
+            if (c == '-' && text.startsWith("--", i)) {
+                val before = if (i > from) text[i - 1] else null
+                val after = if (i + 2 < to) text[i + 2] else null
+                if ((before == null || before == ' ' || before == '\n') && (after == null || after == ' ' || after == '\n')) {
+                    // ` -- `: an em dash between thin spaces, which replace the spaces around it.
+                    if (before != null && plain.isNotEmpty() && plain.last() == before) plain.setLength(plain.length - 1)
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append("\u2009\u2014\u2009")
+                    i += if (after != null) 3 else 2
+                    continue
+                }
+                if (before != null && after != null && before.isWordChar() && after.isWordChar()) {
+                    // `word--word`: an em dash the line may break after.
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append("\u2014\u200B")
+                    i += 2
+                    continue
+                }
+            }
+            if (c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
+                if (plain.isEmpty()) plainStart = i
+                plain.append('\u2019')
+                i++
+                continue
+            }
+            val replacement = replacementAt(text, i, to)
+            if (replacement != null && replacement.symbol != null) {
+                if (plain.isEmpty()) plainStart = i
+                plain.append(replacement.symbol)
+                i += replacement.length
+                continue
+            }
             if (plain.isEmpty()) plainStart = i
             plain.append(c)
             i++
@@ -192,6 +234,42 @@ class AsgInlineParser(
      * source. A plain value yields one text node whose value is the attribute
      * value; every produced node's location spans the reference in the source.
      */
+    /** A typographic replacement pattern in the source: its [length] and the [symbol] it becomes. */
+    private class Replacement(val length: Int, val symbol: String?)
+
+    /**
+     * The typographic replacement whose pattern starts at [index]: `(C)`, `(R)`,
+     * `(TM)`, `...` and the arrows `->`, `=>`, `<-`, `<=`. `--` is reported
+     * without a symbol, because what it becomes depends on the characters
+     * around it; it is listed here so that `\--` is recognised as escaped.
+     */
+    private fun replacementAt(text: String, index: Int, to: Int): Replacement? {
+        fun at(pattern: String) = index + pattern.length <= to && text.startsWith(pattern, index)
+        return when (text[index]) {
+            '(' -> when {
+                at("(C)") -> Replacement(3, "\u00A9")
+                at("(R)") -> Replacement(3, "\u00AE")
+                at("(TM)") -> Replacement(4, "\u2122")
+                else -> null
+            }
+            '.' -> if (at("...")) Replacement(3, "\u2026") else null
+            '-' -> when {
+                at("->") -> Replacement(2, "\u2192")
+                at("--") -> Replacement(2, null)
+                else -> null
+            }
+            '=' -> if (at("=>")) Replacement(2, "\u21D2") else null
+            '<' -> when {
+                at("<-") -> Replacement(2, "\u2190")
+                at("<=") -> Replacement(2, "\u21D0")
+                else -> null
+            }
+            else -> null
+        }
+    }
+
+    private fun Char.isWordChar(): Boolean = isLetterOrDigit() || this == '_'
+
     /**
      * Joins neighbouring text nodes into one. A resolved attribute reference in
      * running text yields text next to text; the ASG has one node for it.

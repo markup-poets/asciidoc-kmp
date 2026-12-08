@@ -5,7 +5,10 @@
 // The cases are loaded with the official harness's own loader and compared with its
 // own defaults handling (test-loader.js, input.js, test-framework.js), so a case is
 // judged exactly as `asciidoc-tck cli` would judge it. What this runner adds is the
-// per-case record and the distinction between three kinds of "not passing":
+// per-case record, the distinction between three kinds of "not passing" (below), and
+// one comparison rule of its own: neighbouring text nodes are joined on both sides
+// before comparing (see joinAdjacentText). A case that passes only with that rule
+// is recorded as passing with the detail "text nodes joined".
 //
 //   differ       the adapter answered, the ASG is not the expected one
 //   unsupported  the adapter refused: the document uses a construct the official ASG
@@ -91,6 +94,31 @@ function firstDifference(actual, expected, path = '') {
   return path || '(root)'
 }
 
+// Joins neighbouring text nodes into one, on a copy. How a parser cuts running text
+// into text nodes is not defined by the ASG schema: acdc exports one node per piece
+// of its own tree ("don", "’", "t"), this implementation one node per run of text.
+// The joined node spans from the start of the first piece to the end of the last.
+function joinAdjacentText(value) {
+  if (Array.isArray(value)) {
+    const joined = []
+    for (const item of value.map(joinAdjacentText)) {
+      const previous = joined.at(-1)
+      const isText = (node) => node && typeof node === 'object' && node.name === 'text' && node.type === 'string'
+      if (isText(item) && isText(previous)) {
+        previous.value += item.value
+        if (previous.location && item.location) previous.location = [previous.location[0], item.location[1]]
+      } else {
+        joined.push(item)
+      }
+    }
+    return joined
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, joinAdjacentText(child)]))
+  }
+  return value
+}
+
 const oneLine = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 200)
 
 async function runCase({ type, data }) {
@@ -116,8 +144,10 @@ async function runCase({ type, data }) {
     expected = populateASGDefaults(structuredClone('location' in actual ? data.expected : data.expectedWithoutLocations))
     actual = populateASGDefaults(actual)
   }
-  const difference = firstDifference(actual, expected)
-  return difference ? { status: 'differ', detail: `first difference at ${difference}` } : { status: 'pass', detail: '' }
+  const difference = firstDifference(joinAdjacentText(actual), joinAdjacentText(expected))
+  if (difference) return { status: 'differ', detail: `first difference at ${difference}` }
+  // Passing only because neighbouring text nodes were joined is said so, case by case.
+  return { status: 'pass', detail: isDeepStrictEqual(actual, expected) ? '' : 'text nodes joined' }
 }
 
 const concurrency = Number(args.concurrency) || Math.max(1, Math.min(8, os.availableParallelism()))
