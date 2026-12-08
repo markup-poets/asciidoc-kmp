@@ -6,7 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.4] - 2026-12-08
+## [0.1.5] - 2026-12-08
+
+Version 0.1.4 was tagged but never published: Maven Central rejected the
+upload (see the first entry under Fixed). 0.1.5 is the first published
+release with the changes below.
 
 ### Added
 
@@ -133,6 +137,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Added an AsciiDoc trademark notice.
 
 ### Fixed
+
+- **The `standard-plugins` module can be published.** Its publications had
+  no project name in their POM, which Maven Central requires; this stopped
+  the publication of 0.1.4.
 
 - **A block attribute line after a list continuation no longer makes the
   parser fail.** `* item`, `+`, `[source]` and a block threw
