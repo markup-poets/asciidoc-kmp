@@ -8,6 +8,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Export profiles for the ASG JSON.** `AsgDocumentJsonSerializer` takes an
+  `AsgExportProfile`. `FULL` writes an `id` for every section and discrete
+  heading, generated the way Asciidoctor does (`== Section 1` gets
+  `_section_1`, repeated titles `_title_2`; `idprefix`, `idseparator` and
+  `:sectids!:` are honoured). `TCK`, the default, leaves generated ids out
+  unless a cross-reference points at them, because the official TCK expects
+  none. The parser output is the same for both; the new
+  `SectionIdGenerator` is available on its own.
+- **Typographic replacements.** In running text, titles and inline spans the
+  parser now replaces `(C)`, `(R)`, `(TM)`, `...`, the arrows `->`, `=>`,
+  `<-`, `<=`, ` -- ` (em dash between thin spaces), `word--word` (em dash)
+  and an apostrophe between letters (`don't` becomes `don’t`), with
+  Asciidoctor's rules. A backslash in front keeps the source characters.
+  Listing and literal blocks are not touched. This changes rendered output:
+  HTML and terminal output now show the typographic characters.
+- **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
+  sets its id; it used to be read as paragraph text.
+
+### Changed
+
+- **ASG JSON: `id` and `reftext` are properties of the block**, as in the
+  official schema, no longer entries of `metadata.attributes`. A block that
+  had attribute, anchor or title lines always has a `metadata` object, empty
+  if nothing else is set. Sections now carry their metadata (roles, id).
+  `AsgDocumentJsonDeserializer` reads both the new and the old place of `id`.
+- **Third-party acdc cases are generated with acdc's own TCK adapter**
+  (`acdc tck`) instead of its regular ASG export, so the expected output has
+  the shape the official TCK compares. 302 instead of 255 cases are in the
+  official-schema suite; 120 of them pass (87 with locations).
+- **The acdc comparison joins neighbouring text nodes** on both sides, because
+  the ASG schema does not define how running text is cut into nodes (acdc
+  exports `don`, `’`, `t` as three nodes, this implementation one). Cases
+  that pass only with that rule are marked "text nodes joined" in the
+  results; there are 8.
+
+## [0.1.5] - 2026-12-08
+
+Version 0.1.4 was tagged but never published: Maven Central rejected the
+upload (see the first entry under Fixed). 0.1.5 is the first published
+release with the changes below.
+
+### Added
+
 - **Document header: several authors, attributes anywhere in the header.**
   The author line takes several authors separated by `;`, each with an
   optional `<address>`; they are available as `Header.authors` and as the
@@ -131,6 +174,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Added an AsciiDoc trademark notice.
 
 ### Fixed
+
+- **The `standard-plugins` module can be published.** Its publications had
+  no project name in their POM, which Maven Central requires; this stopped
+  the publication of 0.1.4.
 
 - **A block attribute line after a list continuation no longer makes the
   parser fail.** `* item`, `+`, `[source]` and a block threw

@@ -898,6 +898,22 @@ class BlockTreeParserTest {
     }
 
     @Test
+    fun blockAnchorLineSetsTheIdOfTheBlockBelow() {
+        val paragraph = assertIs<LeafBlock>(parser.parseDocument("[[note]]\ntext").blocks.single())
+        assertEquals("note", paragraph.metadata?.id)
+        assertEquals("text", assertIs<InlineText>(paragraph.inlines.single()).value)
+
+        val section = assertIs<SectionBlock>(parser.parseDocument("[[top,The top]]\n[.lead]\n== Title").blocks.single())
+        assertEquals("top", section.metadata?.id)
+        assertEquals("The top", section.metadata?.named?.get("reftext"))
+        assertEquals(listOf("lead"), section.metadata?.roles)
+
+        // Not an anchor: stays text.
+        val text = assertIs<LeafBlock>(parser.parseDocument("[[]]\ntext").blocks.single())
+        assertEquals("[[]]\ntext", assertIs<InlineText>(text.inlines.single()).value)
+    }
+
+    @Test
     fun blockAttributesAfterListContinuationBelongToTheAttachedBlock() {
         // Used to throw NoSuchElementException ("List is empty"); found with acdc's
         // fixture compatibility_comment_contexts.adoc (github.com/nlopes/acdc).

@@ -1,5 +1,6 @@
 package org.markup.poet.tck.adapter
 
+import org.markup.poet.asciidoc.asg.serialization.AsgExportProfile
 import org.markup.poet.asciidoc.asg.serialization.UnsupportedAsgNodeException
 import kotlin.system.exitProcess
 
@@ -17,7 +18,9 @@ fun main() {
     try {
         val requestJson = System.`in`.readBytes().decodeToString()
         val emitLocations = System.getenv("TCK_ADAPTER_LOCATIONS") != "false"
-        print(Adapter(emitLocations).handle(requestJson))
+        // TCK_ADAPTER_PROFILE=full keeps every generated section id; the default is what the TCK compares.
+        val profile = if (System.getenv("TCK_ADAPTER_PROFILE") == "full") AsgExportProfile.FULL else AsgExportProfile.TCK
+        print(Adapter(emitLocations, profile).handle(requestJson))
         System.out.flush()
         exitProcess(0)
     } catch (e: UnsupportedAsgNodeException) {

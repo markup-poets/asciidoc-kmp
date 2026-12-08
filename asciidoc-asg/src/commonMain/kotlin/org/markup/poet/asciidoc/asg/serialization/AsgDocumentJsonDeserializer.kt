@@ -136,6 +136,8 @@ class AsgDocumentJsonDeserializer {
                 title = inlinesOf(obj, "title"),
                 level = obj.int("level"),
                 blocks = blocksOf(obj),
+                // As for a heading, the block-level "title" key is the section title.
+                metadata = metadataFromJson(obj, includeTitle = false),
                 location = locationOf(obj),
             )
             "heading" -> DiscreteHeading(
@@ -228,15 +230,19 @@ class AsgDocumentJsonDeserializer {
     private fun metadataFromJson(obj: JsonObject, includeTitle: Boolean = true): BlockMetadata? {
         val meta = obj["metadata"]?.jsonObject
         val title = if (includeTitle) obj["title"]?.jsonArray?.map { inlineFromJson(it.jsonObject) } else null
-        if (meta == null && title == null) return null
+        // `id` and `reftext` are properties of the block itself.
+        val blockId = obj["id"]?.jsonPrimitive?.content
+        val reftext = obj["reftext"]?.jsonArray?.joinToString("") { it.jsonObject["value"]?.jsonPrimitive?.content ?: "" }
+        if (meta == null && title == null && blockId == null && reftext == null) return null
 
         var style: String? = null
-        var id: String? = null
+        var id: String? = blockId
         val named = LinkedHashMap<String, String>()
+        reftext?.let { named["reftext"] = it }
         meta?.get("attributes")?.jsonObject?.forEach { (key, value) ->
             when (key) {
                 "style" -> style = value.jsonPrimitive.content
-                "id" -> id = value.jsonPrimitive.content
+                "id" -> id = id ?: value.jsonPrimitive.content // written inside metadata before 0.1.6
                 else -> named[key] = value.jsonPrimitive.content
             }
         }
