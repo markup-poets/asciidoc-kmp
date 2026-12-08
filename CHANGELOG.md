@@ -106,6 +106,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`xref:` macro is a cross-reference node.** `xref:target[text]` now parses
+  to the same `InlineRef` (variant `xref`) as `<<target,text>>`, with the text
+  parsed as inline content, instead of a generic `InlineMacro`. The HTML and
+  terminal renderers and the Antora assembler already handle that node. Code
+  that looked for an `InlineMacro` named `xref` must look for the `InlineRef`.
+- **Escaped references and macros.** `\<<id>>` and `\name:target[...]` stay as
+  written, without the backslash, and are no longer parsed.
+- **Block attributes attach across blank lines.** An anchor, attribute or
+  title line followed by blank lines belongs to the next block, as in
+  Asciidoctor; before, a blank line dropped it. Attribute lines above a
+  section that follows a nested section are no longer lost either.
+- **`[id=name]`** sets the block id like `[#name]` and is no longer kept as a
+  named attribute.
+- **References by section title.** In the ASG export, `<<Section Title>>`
+  points at the id of the first section or discrete heading with that title,
+  when no block has the text as its id.
+
 - **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
   instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
   49 of 49 pass, with source locations compared.

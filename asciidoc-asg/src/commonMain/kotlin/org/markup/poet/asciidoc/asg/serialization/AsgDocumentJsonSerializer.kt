@@ -87,11 +87,15 @@ class AsgDocumentJsonSerializer(
     private var sectionIds: SectionIdGenerator? = null
     private val generatedIds = mutableSetOf<String>()
 
+    /** The id of the first section or discrete heading with a given title text, for references by title. */
+    private val idsByTitle = LinkedHashMap<String, String>()
+
     fun serializeDocument(document: AsgDocument): String {
         sectionIds = SectionIdGenerator.forDocument(document.attributes, document.unsetAttributes)
         generatedIds.clear()
+        idsByTitle.clear()
         try {
-            val full = documentToJson(document)
+            val full = withTitleReferencesResolved(documentToJson(document))
             val exported = when (profile) {
                 AsgExportProfile.FULL -> full
                 AsgExportProfile.TCK -> withoutUnreferencedGeneratedIds(full)
@@ -100,8 +104,46 @@ class AsgDocumentJsonSerializer(
         } finally {
             sectionIds = null
             generatedIds.clear()
+            idsByTitle.clear()
         }
     }
+
+    /**
+     * A cross-reference may name a section by its title (`<<Section Title>>`).
+     * Where the target is not an id in the document but is the title of a
+     * section or discrete heading, the target becomes that id.
+     */
+    private fun withTitleReferencesResolved(document: JsonObject): JsonObject {
+        if (idsByTitle.isEmpty()) return document
+        val ids = mutableSetOf<String>()
+        var candidates = false
+        fun collect(element: JsonElement) {
+            when (element) {
+                is JsonObject -> {
+                    (element["id"] as? JsonPrimitive)?.content?.let { ids += it }
+                    if (isXref(element) && (element["target"] as? JsonPrimitive)?.content in idsByTitle) candidates = true
+                    element.values.forEach(::collect)
+                }
+                is JsonArray -> element.forEach(::collect)
+                else -> Unit
+            }
+        }
+        collect(document)
+        if (!candidates) return document
+        fun resolve(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> {
+                val target = (element["target"] as? JsonPrimitive)?.content
+                val id = if (isXref(element) && target != null && target !in ids) idsByTitle[target] else null
+                JsonObject(element.mapValues { (key, value) -> if (id != null && key == "target") JsonPrimitive(id) else resolve(value) })
+            }
+            is JsonArray -> JsonArray(element.map(::resolve))
+            else -> element
+        }
+        return resolve(document) as JsonObject
+    }
+
+    private fun isXref(element: JsonObject): Boolean =
+        (element["name"] as? JsonPrimitive)?.content == "ref" && (element["variant"] as? JsonPrimitive)?.content == "xref"
 
     /**
      * The [AsgExportProfile.TCK] projection: a generated section or heading id
@@ -143,11 +185,16 @@ class AsgDocumentJsonSerializer(
     /** The id a section or discrete heading is exported with: the declared one, else a generated one. */
     private fun headingId(metadata: BlockMetadata?, title: List<Inline>): String? {
         val declared = metadata?.id
+        val text = plainText(title)
         if (declared != null) {
             sectionIds?.reserve(declared)
+            if (sectionIds != null && text !in idsByTitle) idsByTitle[text] = declared
             return declared
         }
-        return sectionIds?.next(plainText(title))?.also { generatedIds += it }
+        return sectionIds?.next(text)?.also {
+            generatedIds += it
+            if (text !in idsByTitle) idsByTitle[text] = it
+        }
     }
 
     fun serializeInlines(inlines: List<Inline>): String =

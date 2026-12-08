@@ -28,25 +28,25 @@
 
 |Official ASG schema
 |302
-|217
-|136
-|77
-|8
+|229
+|142
+|71
+|2
 |0
 
 |acdc's ASG extension (not official)
 |357
 |11
 |10
-|139
-|207
+|145
+|201
 |0
 
 |===
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
 
-Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 20 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 22 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -56,7 +56,6 @@ Expected output is what acdc's own adapter for the official TCK (`acdc tck`) pri
 
 Unsupported, by the first construct the adapter refused:
 
-* inline macro xref: 6
 * inline macro footnote: 1
 * inline macro label: 1
 
@@ -83,9 +82,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`anchor-provenance`
+|pass
 |differ
-|differ
-|first difference at blocks[2].id
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`anchor-with-spaces`
 |differ
@@ -158,9 +157,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at location[1].col
 
 |`block-metadata-gaps-sections`
+|pass
 |differ
-|differ
-|first difference at blocks[1].id
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`body-only-output`
 |pass
@@ -368,24 +367,24 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`cross-reference-simple`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|pass
+|
 
 |`cross-reference-xref-macro`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|pass
+|
 
 |`cross-reference-xref-macro-path-fragment`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|pass
+|
 
 |`cross-reference-xref-macro-with-fragment`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|pass
+|
 
 |`delimited-block`
 |pass
@@ -633,9 +632,9 @@ Unsupported, by the first construct the adapter refused:
 |text nodes joined
 
 |`escaped-cross-reference`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|pass
+|pass
+|text nodes joined
 
 |`escaped-endif-directive`
 |differ
@@ -653,9 +652,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].value
 
 |`escaped-macros`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|pass
+|text nodes joined
 
 |`hard-wrap-attribute-values`
 |pass
@@ -673,9 +672,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`header-boundary-anchor-blank`
+|pass
 |differ
-|differ
-|first difference at blocks[0].id
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-boundary-atomic-comment`
 |pass
@@ -688,9 +687,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`header-boundary-attribute-list-blank`
+|pass
 |differ
-|differ
-|first difference at blocks[0].id
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-boundary-attribute-list-block-title`
 |differ
@@ -1018,14 +1017,14 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`natural-title-cross-references`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[1].target
+|with locations: first difference at blocks[6].metadata.location[1].col
 
 |`natural-title-cross-references-with-passthrough`
 |differ
 |differ
-|first difference at blocks[0].inlines[1].target
+|first difference at blocks[0].inlines[5].target
 
 |`nested-description-lists`
 |pass
@@ -1573,9 +1572,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`xref-partial-sources`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|differ
+|with locations: first difference at blocks[3].metadata.location[1].col
 
 |===
 ====
@@ -1586,19 +1585,18 @@ Expected output is what acdc exports with `--format acdc-asg-v1`. These document
 
 Unsupported, by the first construct the adapter refused:
 
-* TableBlock: 65
-* inline macro footnote: 58
-* inline macro image: 24
+* TableBlock: 66
+* inline macro footnote: 60
+* inline macro image: 26
 * inline macro indexterm2: 13
-* inline macro xref: 12
 * inline macro anchor: 10
-* inline macro kbd: 8
+* inline macro kbd: 7
 * inline macro stem: 5
-* inline macro btn: 3
+* inline macro btn: 4
 * inline macro menu: 3
 * inline macro icon: 2
+* inline macro indexterm: 2
 * inline macro footnotefootnote: 1
-* inline macro indexterm: 1
 * inline macro left-pass: 1
 * inline macro prefix-indexterm2: 1
 
@@ -1717,7 +1715,7 @@ Unsupported, by the first construct the adapter refused:
 |`block-metadata-gaps-boundaries`
 |differ
 |differ
-|first difference at blocks[0].blocks[1].id
+|first difference at blocks[0].blocks[1].id_location
 
 |`block-monotonic-coverage`
 |unsupported
@@ -1962,7 +1960,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-inline-attribute-contexts`
 |unsupported
 |unsupported
-|inline macro xref
+|TableBlock
 
 |`compatibility-inline-attribute-effects`
 |unsupported
@@ -1987,7 +1985,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-inline-escapes`
 |unsupported
 |unsupported
-|inline macro kbd
+|inline macro footnote
 
 |`compatibility-intrinsic-references`
 |unsupported
@@ -2002,12 +2000,12 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-legacy-controls`
 |unsupported
 |unsupported
-|inline macro xref
+|inline macro btn
 
 |`compatibility-link-content`
 |unsupported
 |unsupported
-|inline macro xref
+|inline macro image
 
 |`compatibility-link-contexts`
 |unsupported
@@ -2225,9 +2223,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro footnote
 
 |`cross-reference-quoted-label-locations`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at blocks[0].inlines[1].inlines[0].value
 
 |`curved-apostrophe-inline`
 |differ
@@ -2335,14 +2333,14 @@ Unsupported, by the first construct the adapter refused:
 |first difference at attributes.max-include-depth
 
 |`document-reftext-context`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at attributes
 
 |`document-reftext-precedence`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at attributes
 
 |`document-title-anchor-reference`
 |differ
@@ -2637,12 +2635,12 @@ Unsupported, by the first construct the adapter refused:
 |`inline-attribute-passthroughs`
 |unsupported
 |unsupported
-|inline macro xref
+|inline macro image
 
 |`inline-heavy`
 |unsupported
 |unsupported
-|inline macro xref
+|inline macro indexterm
 
 |`inline-hyperlink-contexts`
 |unsupported
@@ -2717,7 +2715,7 @@ Unsupported, by the first construct the adapter refused:
 |`inline-whitespace`
 |unsupported
 |unsupported
-|inline macro xref
+|inline macro footnote
 
 |`keyboard-comma-only`
 |unsupported
@@ -3110,9 +3108,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro indexterm2
 
 |`subs-verbatim-links`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at blocks[0].caption
 
 |`subs-verbatim-precedence`
 |unsupported
@@ -3130,14 +3128,14 @@ Unsupported, by the first construct the adapter refused:
 |inline macro footnote
 
 |`subs-xref-nested-footnotes`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at blocks[0].blocks[0].caption
 
 |`subs-xref-nested-footnotes-highlighting`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at blocks[0].blocks[0].caption
 
 |`subscript-in-passthrough`
 |pass

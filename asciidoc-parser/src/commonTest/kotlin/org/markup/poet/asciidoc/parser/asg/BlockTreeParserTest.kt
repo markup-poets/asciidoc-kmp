@@ -577,10 +577,10 @@ class BlockTreeParserTest {
     @Test
     fun xrefMacroTargetMayContainColons() {
         val inlines = parser.parseInline("see xref:recipes:tips.adoc[the tips]")
-        val macro = assertIs<InlineMacro>(inlines[1])
-        assertEquals("xref", macro.name)
-        assertEquals("recipes:tips.adoc", macro.target)
-        assertEquals(listOf("the tips"), macro.positional)
+        val ref = assertIs<InlineRef>(inlines[1])
+        assertEquals(RefVariant.XREF, ref.variant)
+        assertEquals("recipes:tips.adoc", ref.target)
+        assertEquals("the tips", assertIs<InlineText>(ref.inlines.single()).value)
     }
 
     @Test
