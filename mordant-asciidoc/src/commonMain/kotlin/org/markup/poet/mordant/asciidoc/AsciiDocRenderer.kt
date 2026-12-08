@@ -141,7 +141,8 @@ internal class AsciiDocRenderer(
         if (!theme.flag("markdown.code.block.border")) return content
 
         val positional = block.metadata?.positional.orEmpty()
-        val language = positional.getOrNull(1)?.takeIf { positional[0] == "source" }
+        val language = positional.getOrNull(1)?.takeIf { positional[0] == "source" && it.isNotEmpty() }
+            ?: block.metadata?.named?.get("language")
         val title = block.metadata?.title?.takeIf { it.isNotEmpty() }?.let { blockTitle(it) }
         return Panel(
             content,

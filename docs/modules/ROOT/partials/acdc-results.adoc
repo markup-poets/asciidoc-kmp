@@ -28,25 +28,25 @@
 
 |Official ASG schema
 |302
-|141
-|104
-|139
-|22
+|155
+|105
+|126
+|21
 |0
 
 |acdc's ASG extension (not official)
 |357
 |10
 |10
-|134
-|213
+|135
+|212
 |0
 
 |===
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
 
-Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 15 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 16 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -59,7 +59,7 @@ Unsupported, by the first construct the adapter refused:
 * IncludeBlock: 8
 * inline macro xref: 7
 * ConditionalBlock: 4
-* inline macro footnote: 2
+* inline macro footnote: 1
 * inline macro label: 1
 
 [%collapsible]
@@ -72,7 +72,7 @@ Unsupported, by the first construct the adapter refused:
 |`admonition-block`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`all-formatting-in-passthrough-constrained`
 |pass
@@ -217,7 +217,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-discrete-headings`
 |differ
 |differ
-|first difference at blocks[0].metadata.attributes.style
+|first difference at blocks[1].name
 
 |`compatibility-setext-boundaries`
 |differ
@@ -235,9 +235,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[1].blocks[1].inlines[0].value
 
 |`compatibility-shared-delimiters`
-|unsupported
-|unsupported
-|inline macro footnote
+|differ
+|differ
+|first difference at blocks[0].blocks
 
 |`compatibility-standalone-inline-recovery`
 |differ
@@ -395,14 +395,14 @@ Unsupported, by the first construct the adapter refused:
 |text nodes joined
 
 |`delimited-block-with-header`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`delimited-block-with-identical-inner-delimited-symbol`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].inlines[0].location[1].col
 
 |`delimited-block-within-section`
 |differ
@@ -412,7 +412,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-anchor-boundary`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-basic`
 |pass
@@ -422,12 +422,12 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-block-attributes-boundary`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-boundaries`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-complex-terms`
 |pass
@@ -447,7 +447,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-effective-styles`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-empty-description`
 |differ
@@ -517,7 +517,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-term-inlines`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-with-auto-attached-list`
 |differ
@@ -535,19 +535,19 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[1].items[1].blocks[0]
 
 |`discrete-header`
+|pass
 |differ
-|differ
-|first difference at blocks[0].blocks[1].metadata.attributes.style
+|with locations: first difference at blocks[0].blocks[1].metadata.location[1].col
 
 |`discrete-heading`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.style
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`discrete-heading-eof`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.style
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`dlist-continuation-comment-at-eof`
 |differ
@@ -665,9 +665,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`hardbreaks-verbatim-contexts`
+|pass
 |differ
-|differ
-|first difference at blocks[0].form
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-attribute-references`
 |pass
@@ -922,12 +922,12 @@ Unsupported, by the first construct the adapter refused:
 |`listing-block-with-comments`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`literal-block-with-comments`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`literal-header-controls`
 |unsupported
@@ -942,7 +942,7 @@ Unsupported, by the first construct the adapter refused:
 |`literal-paragraph-leading-spaces`
 |differ
 |differ
-|first difference at blocks[0].form
+|first difference at blocks[0].metadata
 
 |`literal-without-source-attribute`
 |differ
@@ -975,14 +975,14 @@ Unsupported, by the first construct the adapter refused:
 |first difference at attributes.docname
 
 |`markdown-listing-blocks`
+|pass
 |differ
-|differ
-|first difference at blocks[1].metadata.attributes.$1
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`mixed-comments-and-blocks`
 |pass
 |differ
-|with locations: first difference at blocks[1].location[0].line
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`monospace-constrained-in-passthrough`
 |pass
@@ -1062,7 +1062,7 @@ Unsupported, by the first construct the adapter refused:
 |`open-block-with-paragraphs`
 |pass
 |differ
-|with locations: first difference at blocks[0].blocks[2].location[0].line
+|with locations: first difference at blocks[0].blocks[2].metadata.location[1].col
 
 |`ordered-list`
 |differ
@@ -1080,9 +1080,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].blocks
 
 |`ordered-list-with-explicit-continuation`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[0].blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].items[0].blocks[0].metadata.location[1].col
 
 |`ordinary-description-attachment-modes`
 |differ
@@ -1102,22 +1102,22 @@ Unsupported, by the first construct the adapter refused:
 |`paragraph-followed-by-listing-block`
 |pass
 |differ
-|with locations: first difference at blocks[1].location[0].line
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`paragraph-roles`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`paragraph-with-literal-attribute`
 |differ
 |differ
-|first difference at blocks[0].form
+|first difference at blocks[0].metadata
 
 |`paragraph-with-title`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`passthrough-at-line-start`
 |pass
@@ -1187,12 +1187,12 @@ Unsupported, by the first construct the adapter refused:
 |`qanda-trailing-items`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`quote-block-with-paragraphs`
 |pass
 |differ
-|with locations: first difference at blocks[0].blocks[2].location[0].line
+|with locations: first difference at blocks[0].blocks[2].metadata.location[1].col
 
 |`regular-paragraph`
 |pass
@@ -1217,7 +1217,7 @@ Unsupported, by the first construct the adapter refused:
 |`role-horizontal-properties`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`role-horizontal-properties-with-options`
 |differ
@@ -1230,9 +1230,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`section-id-shorthand-with-positional`
+|pass
 |differ
-|differ
-|first difference at blocks[0].blocks[0].blocks
+|with locations: first difference at blocks[0].blocks[0].metadata.location[1].col
 
 |`section-with-invalid-subsection`
 |pass
@@ -1260,24 +1260,24 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].metadata.attributes.$1
 
 |`source-block-with-attribute-in-title`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`source-block-with-comments`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`source-block-with-delimiter-in-content`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`source-positional-attributes`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`strong-constrained-single-char`
 |pass
@@ -1287,7 +1287,7 @@ Unsupported, by the first construct the adapter refused:
 |`style-with-formal-attributes`
 |differ
 |differ
-|first difference at blocks[0].form
+|first difference at blocks[0].metadata.attributes.title
 
 |`subs-append-attributes`
 |differ
@@ -1452,7 +1452,7 @@ Unsupported, by the first construct the adapter refused:
 |`test-noblanks`
 |pass
 |differ
-|with locations: first difference at blocks[1].location[0].line
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`test-sep`
 |pass
@@ -1467,7 +1467,7 @@ Unsupported, by the first construct the adapter refused:
 |`titled-list-with-nested`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`toc-empty-brackets`
 |differ
@@ -1522,7 +1522,7 @@ Unsupported, by the first construct the adapter refused:
 |`unordered-list-with-explicit-continuation`
 |pass
 |differ
-|with locations: first difference at blocks[0].items[0].blocks[0].location[0].line
+|with locations: first difference at blocks[0].items[0].blocks[0].metadata.location[1].col
 
 |`url-macro-inline`
 |pass
@@ -1535,9 +1535,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].inlines[0].name
 
 |`utf8-box-drawing`
-|differ
-|differ
-|first difference at blocks[0].blocks[1].delimiter
+|pass
+|pass
+|text nodes joined
 
 |`utf8-cjk-text`
 |pass
@@ -1572,7 +1572,7 @@ Unsupported, by the first construct the adapter refused:
 |`xref-include-target`
 |pass
 |differ
-|with locations: first difference at blocks[0].location[0].line
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`xref-partial-sources`
 |unsupported
@@ -1593,7 +1593,7 @@ Unsupported, by the first construct the adapter refused:
 * IncludeBlock: 33
 * inline macro image: 23
 * inline macro indexterm2: 10
-* inline macro xref: 10
+* inline macro xref: 9
 * inline macro anchor: 8
 * inline macro kbd: 7
 * inline macro stem: 5
@@ -3113,9 +3113,9 @@ Unsupported, by the first construct the adapter refused:
 |IncludeBlock
 
 |`subs-verbatim-links`
-|unsupported
-|unsupported
-|inline macro xref
+|differ
+|differ
+|first difference at blocks[0].caption
 
 |`subs-verbatim-precedence`
 |unsupported

@@ -36,6 +36,7 @@ import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.LeafBlockForm
+import org.markup.poet.asciidoc.asg.LeafBlockName
 import org.markup.poet.asciidoc.asg.ListBlock
 import org.markup.poet.asciidoc.asg.ListItem
 import org.markup.poet.asciidoc.asg.Location
@@ -203,13 +204,14 @@ class AsgDocumentJsonSerializer(
         is LeafBlock -> buildJsonObject {
             put("name", block.name.asgName)
             put("type", "block")
-            if (block.form != LeafBlockForm.PARAGRAPH) {
+            // A paragraph has no form; a listing, literal or verse made from a paragraph says so.
+            if (block.form != LeafBlockForm.PARAGRAPH || block.name != LeafBlockName.PARAGRAPH) {
                 put("form", block.form.asgName)
             }
             block.delimiter?.let { put("delimiter", it) }
             putJsonArray("inlines") { block.inlines.forEach { add(inlineToJson(it)) } }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is ParentBlock -> buildJsonObject {
             put("name", block.name.asgName)
@@ -226,7 +228,7 @@ class AsgDocumentJsonSerializer(
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is SectionBlock -> buildJsonObject {
             put("name", "section")
@@ -239,7 +241,7 @@ class AsgDocumentJsonSerializer(
             if (block.blocks.withoutComments().isNotEmpty()) {
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is ListBlock -> buildJsonObject {
             put("name", "list")
@@ -248,7 +250,7 @@ class AsgDocumentJsonSerializer(
             put("marker", block.marker)
             putJsonArray("items") { block.items.forEach { add(listItemToJson(it)) } }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is DListBlock -> buildJsonObject {
             put("name", "dlist")
@@ -256,7 +258,7 @@ class AsgDocumentJsonSerializer(
             put("marker", block.marker)
             putJsonArray("items") { block.items.forEach { add(dlistItemToJson(it)) } }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is BreakBlock -> buildJsonObject {
             put("name", "break")
@@ -270,7 +272,7 @@ class AsgDocumentJsonSerializer(
             put("form", "macro")
             block.target?.let { put("target", it) }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is DiscreteHeading -> buildJsonObject {
             put("name", "heading")
@@ -278,7 +280,7 @@ class AsgDocumentJsonSerializer(
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
             addMetadata(block.metadata, headingId(block.metadata, block.title))
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         // Extension nodes are not part of the official schema; they must be
         // resolved (by document-processing or an extension plugin) before
@@ -332,12 +334,23 @@ class AsgDocumentJsonSerializer(
         metadata.title?.let { title ->
             putJsonArray("title") { title.forEach { add(inlineToJson(it)) } }
         }
-        val style = metadata.positional.firstOrNull()
-        val named = metadata.named - "reftext"
+        val style = metadata.positional.firstOrNull()?.takeIf { it.isNotEmpty() }
+        // Positional attributes after the style are `$1`, `$2`, ...; an empty slot keeps its number.
+        val positional = metadata.positional.drop(1).mapIndexedNotNull { index, value ->
+            if (value.isEmpty()) null else "$${index + 1}" to value
+        }
+        val named = LinkedHashMap<String, String>()
+        if (style == "source") {
+            // The second and third slot of a source block are its language and `linenums`.
+            metadata.positional.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { named["language"] = it }
+            metadata.positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["linenums"] = it }
+        }
+        named.putAll(metadata.named - "reftext")
         put("metadata", buildJsonObject {
-            if (named.isNotEmpty() || style != null) {
+            if (named.isNotEmpty() || style != null || positional.isNotEmpty()) {
                 put("attributes", buildJsonObject {
                     style?.let { put("style", it) }
+                    positional.forEach { (key, value) -> put(key, value) }
                     named.forEach { (key, value) -> put(key, value) }
                 })
             }
@@ -347,7 +360,14 @@ class AsgDocumentJsonSerializer(
             if (metadata.options.isNotEmpty()) {
                 putJsonArray("options") { metadata.options.forEach { add(JsonPrimitive(it)) } }
             }
+            addLocation(metadata.location)
         })
+    }
+
+    /** A block starts at the first of its metadata lines (title, attribute and anchor lines). */
+    private fun withMetadataLines(location: Location?, metadata: BlockMetadata?): Location? {
+        val start = metadata?.location?.start ?: return location
+        return location?.let { Location(start, it.end) }
     }
 
     private fun listItemToJson(item: ListItem): JsonObject = buildJsonObject {
