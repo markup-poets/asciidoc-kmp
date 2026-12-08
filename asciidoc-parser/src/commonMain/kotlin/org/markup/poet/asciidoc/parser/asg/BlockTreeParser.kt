@@ -98,7 +98,7 @@ class BlockTreeParser {
     }
 
     private companion object {
-        val headingRegex = Regex("""^(=+) (.+)$""")
+        val headingRegex = Regex("""^(=+|#+) (.+)$""")
         const val FENCE = "```"
         val fencedCodeRegex = Regex("""^```([A-Za-z0-9_+#.-]*)$""")
         val verbatimParagraphStyles = mapOf(
@@ -122,7 +122,7 @@ class BlockTreeParser {
         val authorNameSeparatorRegex = Regex(""" +""")
         // Groups: 1 indentation, 2 marker, 3 text. Indentation is allowed and has no meaning.
         val listItemRegex = Regex("""^(\s*)(\*+|\.+|-|\d+\.) (.+)$""")
-        val dlistItemRegex = Regex("""^([^\s:].*?)(::)(?: (.+))?$""")
+        val dlistItemRegex = Regex("""^[ \t]*([^\s:].*?)(:{2,4}|;;)(?:[ \t]+(.+))?$""")
         // `[attributes]`, or a block anchor `[[id]]` / `[[id,reference text]]`.
         val blockAttributeRegex = Regex("""^\[(\[[^\[\],]+(?:,[^\[\]]*)?\]|[^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
@@ -650,7 +650,7 @@ class BlockTreeParser {
                     pending = null
                     continue
                 }
-                if (dlistItemRegex.matchEntire(line) != null && blockMacroRegex.matchEntire(line) == null) {
+                if (isDListItemLine(line)) {
                     blocks += parseDList(pending)
                     pending = null
                     continue
@@ -1327,33 +1327,24 @@ class BlockTreeParser {
                     var ahead = 1
                     while (reader.peekAt(ahead)?.isBlank() == true) ahead++
                     val nextLine = reader.peekAt(ahead) ?: break
-                    if (listItemRegex.matchEntire(nextLine) == null) break
+                    if (nextLine == LIST_CONTINUATION && ancestorMarkers.isNotEmpty()) {
+                        // A blank line before `+` attaches the block to the enclosing item.
+                        reader.next()
+                        break
+                    }
+                    if (listItemRegex.matchEntire(nextLine) == null && !isDListItemLine(nextLine)) break
                     repeat(ahead) { reader.next() }
                     continue
                 }
                 if (line == LIST_CONTINUATION && items.isNotEmpty()) {
                     // `+` alone attaches the following block to the current item.
                     reader.next()
-                    if (reader.eof || reader.peek().isBlank()) continue
-                    // Block attribute lines (`[source]`, `[.role]`) belong to the attached block.
-                    var attachedMetadata: BlockMetadata? = null
-                    while (!reader.eof) {
-                        val attribute = blockAttributeRegex.matchEntire(reader.peek()) ?: break
-                        attachedMetadata = mergeMetadata(
-                            attachedMetadata,
-                            parseBlockAttributes(attribute.groupValues[1]).copy(location = lineLocation(reader.index)),
-                        )
-                        reader.next()
-                    }
-                    if (reader.eof || reader.peek().isBlank()) continue
-                    val attached: Block = tryParseDelimitedBlock(attachedMetadata)
-                        ?: reader.peek().takeUnless { isStructuralLine(it) || isLineComment(it) }
-                            ?.let { parseParagraph(closingDelimiter = null, metadata = attachedMetadata, inList = true) }
-                        ?: continue // vacuous continuation (next line starts a new structure)
+                    val attached = parseAttachedBlocks()
+                    if (attached.isEmpty()) continue // vacuous continuation
                     val last = items.removeAt(items.size - 1)
                     items += last.copy(
                         blocks = last.blocks + attached,
-                        location = last.location?.let { Location(it.start, attached.location?.end ?: it.end) },
+                        location = last.location?.let { Location(it.start, attached.last().location?.end ?: it.end) },
                     )
                     continue
                 }
@@ -1361,7 +1352,19 @@ class BlockTreeParser {
                     reader.next() // a comment between items does not end the list
                     continue
                 }
-                val match = listItemRegex.matchEntire(line) ?: break
+                val match = listItemRegex.matchEntire(line)
+                if (match == null) {
+                    // A description list item nests in the current item, unless it continues an enclosing list.
+                    val term = dlistItemMatch(line)
+                    if (term == null || items.isEmpty() || ancestorMarkers.any { it == term.groupValues[2] }) break
+                    val nested = parseDList(null, ancestorMarkers + marker!!)
+                    val last = items.removeAt(items.size - 1)
+                    items += last.copy(
+                        blocks = last.blocks + nested,
+                        location = last.location?.let { Location(it.start, nested.location?.end ?: it.end) },
+                    )
+                    continue
+                }
                 val indent = match.groupValues[1].length
                 val itemMarker = match.groupValues[2]
                 if (marker == null) marker = itemMarker
@@ -1390,7 +1393,7 @@ class BlockTreeParser {
                         reader.next()
                         continue
                     }
-                    if (isStructuralLine(wrapped) || blockAttributeRegex.matches(wrapped)) break
+                    if (isStructuralLine(wrapped) || blockAttributeRegex.matches(wrapped) || isDListItemLine(wrapped)) break
                     val text = wrapped.trimStart()
                     principalLines += SourceSegment(reader.index, wrapped.length - text.length + 1, text)
                     reader.next()
@@ -1434,70 +1437,162 @@ class BlockTreeParser {
         // Description lists
         // -------------------------------------------------------------------
 
-        private fun parseDList(metadata: BlockMetadata?): DListBlock {
-            val items = mutableListOf<DListItem>()
+        /** The description list item match for [line], or null (a block macro such as `image::x[]` is none). */
+        private fun dlistItemMatch(line: String): MatchResult? =
+            dlistItemRegex.matchEntire(line)?.takeIf { !isLineComment(line) && blockMacroRegex.matchEntire(line) == null }
+
+        private fun isDListItemLine(line: String): Boolean = dlistItemMatch(line) != null
+
+        /**
+         * The blocks after a `+` line (already read) that attach to the current list item. Comments
+         * between the `+` and the block do not break the attachment; a comment block is kept in the
+         * tree. Empty when nothing attaches (a blank line or a new item follows).
+         */
+        private fun parseAttachedBlocks(): List<Block> {
+            val attached = mutableListOf<Block>()
+            var attachedMetadata: BlockMetadata? = null
             while (!reader.eof) {
-                val match = dlistItemRegex.matchEntire(reader.peek()) ?: break
-                if (blockMacroRegex.matchEntire(reader.peek()) != null) break
+                val line = reader.peek()
+                if (isLineComment(line)) {
+                    reader.next()
+                    continue
+                }
+                if (commentDelimiterRegex.matches(line)) {
+                    attached += parseCommentBlock()
+                    continue
+                }
+                // Block attribute lines (`[source]`, `[.role]`) belong to the attached block.
+                val attribute = blockAttributeRegex.matchEntire(line) ?: break
+                attachedMetadata = mergeMetadata(
+                    attachedMetadata,
+                    parseBlockAttributes(attribute.groupValues[1]).copy(location = lineLocation(reader.index)),
+                )
+                reader.next()
+            }
+            if (reader.eof || reader.peek().isBlank()) return attached
+            val block: Block? = tryParseFencedCode(attachedMetadata)
+                ?: tryParseDelimitedBlock(attachedMetadata)
+                ?: reader.peek().takeUnless { it == LIST_CONTINUATION || isStructuralLine(it) || isDListItemLine(it) }
+                    ?.let { parseParagraph(closingDelimiter = null, metadata = attachedMetadata, inList = true) }
+            if (block != null) attached += block
+            return attached
+        }
+
+        /**
+         * Parses a description list and the lists nested in it. As in [parseList], an item with
+         * another marker (`:::`, `;;`, or a bullet or number) starts a list nested in the current
+         * item, unless the marker belongs to an enclosing list ([ancestorMarkers]).
+         */
+        private fun parseDList(metadata: BlockMetadata?, ancestorMarkers: List<String> = emptyList()): DListBlock {
+            val items = mutableListOf<DListItem>()
+            var marker: String? = null
+
+            fun attach(blocks: List<Block>) {
+                val last = items.removeAt(items.size - 1)
+                items += last.copy(
+                    blocks = last.blocks + blocks,
+                    location = last.location?.let { Location(it.start, blocks.last().location?.end ?: it.end) },
+                )
+            }
+
+            while (!reader.eof) {
+                val line = reader.peek()
+                if (line.isBlank()) {
+                    // Blank lines between items, and before a nested list, continue the list.
+                    var ahead = 1
+                    while (reader.peekAt(ahead)?.isBlank() == true) ahead++
+                    val nextLine = reader.peekAt(ahead) ?: break
+                    if (nextLine == LIST_CONTINUATION && ancestorMarkers.isNotEmpty()) {
+                        reader.next()
+                        break
+                    }
+                    if (listItemRegex.matchEntire(nextLine) == null && !isDListItemLine(nextLine)) break
+                    repeat(ahead) { reader.next() }
+                    continue
+                }
+                if (line == LIST_CONTINUATION && items.isNotEmpty()) {
+                    reader.next()
+                    val attached = parseAttachedBlocks()
+                    if (attached.isNotEmpty()) attach(attached)
+                    continue
+                }
+                if (isLineComment(line) && items.isNotEmpty()) {
+                    reader.next()
+                    continue
+                }
+                val listItem = listItemRegex.matchEntire(line)
+                if (listItem != null) {
+                    if (items.isEmpty() || ancestorMarkers.any { isSameListMarker(listItem.groupValues[2], it) }) break
+                    attach(listOf(parseList(ancestorMarkers = ancestorMarkers + marker!!)))
+                    continue
+                }
+                val match = dlistItemMatch(line) ?: break
+                val itemMarker = match.groupValues[2]
+                if (marker == null) marker = itemMarker
+                if (itemMarker != marker) {
+                    if (itemMarker in ancestorMarkers) break // back to an enclosing list
+                    attach(listOf(parseDList(null, ancestorMarkers + marker)))
+                    continue
+                }
                 val termLineIndex = reader.index
                 reader.next()
+                // MatchGroup.range is not available on every target: the columns follow from the line.
+                val termStart = line.length - line.trimStart().length
                 val termText = match.groupValues[1]
                 val term = inlineParser.parse(
                     termText,
-                    SegmentMap.ofLines(listOf(termText), firstSourceLine = termLineIndex + 1),
+                    SegmentMap.ofLines(listOf(termText), firstSourceLine = termLineIndex + 1, startCol = termStart + 1),
                 )
-                val sameLineDescription = match.groupValues[3]
-
-                val principal: List<Inline>
-                var lastLineIndex = termLineIndex
-                if (sameLineDescription.isNotEmpty()) {
-                    principal = inlineParser.parse(
-                        sameLineDescription,
-                        SegmentMap.ofLines(
-                            listOf(sameLineDescription),
-                            firstSourceLine = termLineIndex + 1,
-                            startCol = termText.length + 4, // after "term:: "
-                        ),
-                    )
-                } else {
-                    // Description on the following lines until blank/structural.
-                    while (!reader.eof && reader.peek().isBlank()) reader.next()
-                    val descLines = mutableListOf<String>()
-                    val descStartIndex = reader.index
-                    while (!reader.eof) {
-                        val l = reader.peek()
-                        if (l.isBlank() || isStructuralLine(l) || dlistItemRegex.matches(l)) break
-                        descLines.add(reader.next())
-                    }
-                    principal = if (descLines.isEmpty()) emptyList() else inlineParser.parse(
-                        descLines.joinToString("\n"),
-                        SegmentMap.ofLines(descLines, firstSourceLine = descStartIndex + 1),
-                    )
-                    if (descLines.isNotEmpty()) lastLineIndex = descStartIndex + descLines.size - 1
+                val principalLines = mutableListOf<SourceSegment>()
+                match.groupValues[3].takeIf { it.isNotEmpty() }
+                    ?.let { principalLines += SourceSegment(termLineIndex, line.length - it.length + 1, it) }
+                if (principalLines.isEmpty()) {
+                    // The description may start on a later line; a list or a term there is not text.
+                    var ahead = 0
+                    while (reader.peekAt(ahead)?.isBlank() == true) ahead++
+                    val first = reader.peekAt(ahead)
+                    if (first != null && !endsDListText(first)) repeat(ahead) { reader.next() }
                 }
+                // The text wraps onto the following lines, as in a list item.
+                while (!reader.eof) {
+                    val wrapped = reader.peek()
+                    if (wrapped.isBlank()) break
+                    if (isLineComment(wrapped)) {
+                        reader.next()
+                        continue
+                    }
+                    if (endsDListText(wrapped)) break
+                    val text = wrapped.trimStart()
+                    principalLines += SourceSegment(reader.index, wrapped.length - text.length + 1, text)
+                    reader.next()
+                }
+                val principal = if (principalLines.isEmpty()) {
+                    emptyList()
+                } else {
+                    inlineParser.parse(principalLines.joinToString("\n") { it.text }, segmentMapOf(principalLines))
+                }
+                val lastLineIndex = principalLines.lastOrNull()?.lineIndex ?: termLineIndex
                 items += DListItem(
-                    marker = match.groupValues[2],
+                    marker = itemMarker,
                     terms = listOf(term),
                     principal = principal,
                     location = Location(
-                        Position(termLineIndex + 1, 1),
+                        Position(termLineIndex + 1, termStart + 1),
                         Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                     ),
                 )
-                // Blank lines between items continue the dlist.
-                var ahead = 0
-                while (reader.peekAt(ahead)?.isBlank() == true) ahead++
-                val nextLine = reader.peekAt(ahead) ?: break
-                if (dlistItemRegex.matchEntire(nextLine) == null || blockMacroRegex.matches(nextLine)) break
-                repeat(ahead) { reader.next() }
             }
             return DListBlock(
-                marker = "::",
+                marker = marker ?: "::",
                 items = items,
                 metadata = metadata,
                 location = Location(items.first().location!!.start, items.last().location!!.end),
             )
         }
+
+        /** True when [line] cannot be text of a description: a continuation, a new item or a new block. */
+        private fun endsDListText(line: String): Boolean =
+            line == LIST_CONTINUATION || isStructuralLine(line) || blockAttributeRegex.matches(line) || isDListItemLine(line)
 
         // -------------------------------------------------------------------
         // Paragraphs
@@ -1510,7 +1605,7 @@ class BlockTreeParser {
          */
         private fun interruptsParagraph(line: String, inList: Boolean): Boolean =
             if (inList) {
-                isStructuralLine(line)
+                isStructuralLine(line) || isDListItemLine(line)
             } else {
                 isDelimiterLine(line) || tableDelimiterRegex.matches(line) || fencedCodeRegex.matches(line) ||
                     commentDelimiterRegex.matches(line) || isDirectiveLine(line)
