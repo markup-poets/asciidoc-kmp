@@ -346,6 +346,8 @@ class AsgDocumentJsonSerializer(
             metadata.positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["linenums"] = it }
         }
         named.putAll(metadata.named - "reftext")
+        // `subs` has done its work in the parser; the TCK shape does not repeat it.
+        if (profile == AsgExportProfile.TCK) named.remove("subs")
         put("metadata", buildJsonObject {
             if (named.isNotEmpty() || style != null || positional.isNotEmpty()) {
                 put("attributes", buildJsonObject {

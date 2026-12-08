@@ -100,7 +100,30 @@ class AsgInlineParser(
         val attributes: Boolean,
         val replacements: Boolean,
         val macros: Boolean,
+        /** Whether `+x+` and `pass:[]` are read. Never inside a `pass:` macro. */
+        val passthroughs: Boolean = false,
     )
+
+    /**
+     * Parses the text of a block that has a `subs` attribute: only the substitutions in [subs]
+     * apply. Without special character substitution the text becomes raw (passthrough) nodes.
+     */
+    fun parse(text: String, map: SegmentMap, subs: InlineSubstitutions): List<Inline> {
+        val outer = passSubs
+        passSubs = PassSubs(
+            specialChars = subs.specialChars,
+            quotes = subs.quotes,
+            attributes = subs.attributes,
+            replacements = subs.replacements,
+            macros = subs.macros,
+            passthroughs = subs.macros,
+        )
+        try {
+            return parseRange(text, 0, text.length, map)
+        } finally {
+            passSubs = outer
+        }
+    }
 
     private var passSubs: PassSubs? = null
 
@@ -221,7 +244,8 @@ class AsgInlineParser(
 
         while (i < to) {
             val c = text[i]
-            if (subs == null && (c == '+' || c == 'p')) {
+            val passthroughs = subs == null || subs.passthroughs
+            if (passthroughs && (c == '+' || c == 'p')) {
                 val pass = passthroughAt(text, i, to)
                 if (pass != null) {
                     if (pass.raw) {
@@ -236,7 +260,7 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (subs == null && c == '\\' && i + 1 < to && (text[i + 1] == '+' || text[i + 1] == 'p') &&
+            if (passthroughs && c == '\\' && i + 1 < to && (text[i + 1] == '+' || text[i + 1] == 'p') &&
                 passthroughAt(text, i + 1, to) != null
             ) {
                 // An escaped passthrough: the marks stay as text, what is between them is parsed as usual.
@@ -444,7 +468,9 @@ class AsgInlineParser(
 
         // The value is parsed without its own name defined, so a self-referencing
         // attribute cannot recurse.
-        val parsed = AsgInlineParser(attributes - name)
+        val valueParser = AsgInlineParser(attributes - name)
+        valueParser.passSubs = passSubs // the value gets the substitutions of the text it is in
+        val parsed = valueParser
             .parse(value, SegmentMap.ofLines(value.split('\n'), firstSourceLine = 1))
         val nodes = if (parsed.size == 1 && parsed[0] is InlineText) plain else parsed.map { relocate(it, location) }
         return nodes to (close + 1)
@@ -733,7 +759,7 @@ class AsgInlineParser(
 
     /** End of the passthrough starting at [index], so that marks inside it close no span. */
     private fun skipPassthrough(text: String, index: Int, to: Int): Int? {
-        if (passSubs != null) return null
+        if (passSubs?.passthroughs == false) return null
         val c = text[index]
         if (c != '+' && c != 'p') return null
         return passthroughAt(text, index, to)?.end

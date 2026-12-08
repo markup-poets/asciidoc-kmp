@@ -28,25 +28,25 @@
 
 |Official ASG schema
 |302
-|182
-|125
-|99
-|21
+|210
+|130
+|72
+|20
 |0
 
 |acdc's ASG extension (not official)
 |357
+|11
 |10
-|10
-|135
-|212
+|131
+|215
 |0
 
 |===
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
 
-Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 17 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 20 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -57,7 +57,7 @@ Expected output is what acdc's own adapter for the official TCK (`acdc tck`) pri
 Unsupported, by the first construct the adapter refused:
 
 * IncludeBlock: 8
-* inline macro xref: 7
+* inline macro xref: 6
 * ConditionalBlock: 4
 * inline macro footnote: 1
 * inline macro label: 1
@@ -252,7 +252,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-title-expansions`
 |differ
 |differ
-|first difference at attributes.outer
+|first difference at blocks[0].metadata.attributes.title
 
 |`compatibility-title-presence`
 |unsupported
@@ -262,17 +262,17 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-typography-dash-order`
 |differ
 |differ
-|first difference at blocks[0].metadata.attributes.subs
+|first difference at blocks[1].inlines[0].value
 
 |`compatibility-typography-verbatim`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[3].inlines[0].value
 
 |`compatibility-typography-word-context`
 |differ
 |differ
-|first difference at blocks[0].metadata.attributes.subs
+|first difference at blocks[1].inlines[0].value
 
 |`constrained-bold`
 |pass
@@ -730,9 +730,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at location[0].line
 
 |`header-boundary-manpage`
-|differ
-|differ
-|first difference at attributes.manname
+|pass
+|pass
+|text nodes joined
 
 |`header-boundary-setext-title`
 |pass
@@ -770,9 +770,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`header-comment-attributes`
+|pass
 |differ
-|differ
-|first difference at attributes.manname-title
+|with locations: first difference at blocks[1].blocks[3].metadata.location[1].col
 
 |`header-comment-directives`
 |unsupported
@@ -787,12 +787,12 @@ Unsupported, by the first construct the adapter refused:
 |`header-metadata-attributes`
 |differ
 |differ
-|first difference at attributes.manname-title
+|first difference at blocks[1].blocks[0].inlines[0].value
 
 |`header-metadata-no-author`
 |differ
 |differ
-|first difference at attributes.manname-title
+|first difference at blocks[1].blocks[0].inlines[0].value
 
 |`header-partial-attribute-refs`
 |pass
@@ -935,9 +935,9 @@ Unsupported, by the first construct the adapter refused:
 |IncludeBlock
 
 |`literal-manpage-attributes`
-|differ
-|differ
-|first difference at attributes.manname-title
+|pass
+|pass
+|
 
 |`literal-paragraph-leading-spaces`
 |differ
@@ -955,24 +955,24 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].inlines
 
 |`manpage-name-displaced`
-|differ
-|differ
-|first difference at attributes.docname
+|pass
+|pass
+|
 
 |`manpage-name-explicit-attributes`
-|differ
-|differ
-|first difference at attributes.docname
+|pass
+|pass
+|
 
 |`manpage-name-invalid-front-matter`
-|differ
-|differ
-|first difference at attributes.docname
+|pass
+|pass
+|
 
 |`manpage-name-with-setext`
 |differ
 |differ
-|first difference at attributes.docname
+|first difference at blocks[1].inlines[0].value
 
 |`markdown-listing-blocks`
 |pass
@@ -1290,29 +1290,29 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].metadata.attributes.title
 
 |`subs-append-attributes`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-append-quotes`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-append-replacements`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|text nodes joined; with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-attribute-brace-escapes`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[0].inlines[0].value
 
 |`subs-callouts-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-comma-list`
 |differ
@@ -1322,27 +1322,27 @@ Unsupported, by the first construct the adapter refused:
 |`subs-constrained-quote-whitespace`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[7].inlines[0].value
 
 |`subs-explicit-no-macros`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-hardbreaks`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-incomplete-links`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[0].inlines[0].value
 
 |`subs-inline-whitespace`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[0].inlines[1].inlines[0].value
 
 |`subs-link-label-brackets`
 |differ
@@ -1350,39 +1350,39 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[0].inlines[0].value
 
 |`subs-macros-disabled`
-|unsupported
-|unsupported
-|inline macro xref
+|pass
+|differ
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-modifier-order`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[2].inlines[0].value
 
 |`subs-none`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-paragraph-modifier-add`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-paragraph-modifier-remove`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-pass-attributes-macros-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-pass-macros-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-passthrough-structural-escaping`
 |differ
@@ -1390,54 +1390,54 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[4].inlines[0].value
 
 |`subs-post-replacements-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-prepend-quotes`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].form
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-quotes-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-remove-specialchars`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-replacements-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-replacements-explicit`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|text nodes joined; with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-specialchars`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-specialchars-disabled`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-specialchars-explicit`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.subs
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-specialchars-no-attributes`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-url-opening-boundaries`
 |unsupported
@@ -1447,7 +1447,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-verbatim-quotes-order`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[1].blocks[0].inlines[4].value
 
 |`test-noblanks`
 |pass
@@ -1589,12 +1589,12 @@ Expected output is what acdc exports with `--format acdc-asg-v1`. These document
 Unsupported, by the first construct the adapter refused:
 
 * TableBlock: 53
-* inline macro footnote: 50
+* inline macro footnote: 48
 * IncludeBlock: 33
 * inline macro image: 23
+* inline macro xref: 12
+* inline macro anchor: 10
 * inline macro indexterm2: 10
-* inline macro xref: 9
-* inline macro anchor: 8
 * inline macro kbd: 7
 * inline macro stem: 5
 * ConditionalBlock: 3
@@ -1795,7 +1795,7 @@ Unsupported, by the first construct the adapter refused:
 |`callout-xml-line-comment`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`checklist-contexts`
 |differ
@@ -1835,7 +1835,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-attribute-expansions`
 |differ
 |differ
-|first difference at attributes.saved
+|first difference at blocks[0].attribution
 
 |`compatibility-attribute-locations`
 |unsupported
@@ -2210,12 +2210,12 @@ Unsupported, by the first construct the adapter refused:
 |`constrained-monospace-boundaries`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`constrained-opening-boundaries`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`constrained-quote-whitespace`
 |unsupported
@@ -2258,9 +2258,9 @@ Unsupported, by the first construct the adapter refused:
 |inline macro image
 
 |`delimited-block-styles`
-|differ
-|differ
-|first difference at blocks[0].name
+|unsupported
+|unsupported
+|inline macro footnote
 
 |`delimited-style-contexts`
 |unsupported
@@ -2385,7 +2385,7 @@ Unsupported, by the first construct the adapter refused:
 |`empty-quoted-attributes`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`escaped-superscript-subscript`
 |differ
@@ -2560,12 +2560,12 @@ Unsupported, by the first construct the adapter refused:
 |`header-comment-boundaries`
 |differ
 |differ
-|first difference at attributes.manname-title
+|first difference at blocks[0].assignment
 
 |`header-metadata-boundaries`
 |differ
 |differ
-|first difference at attributes.manname-title
+|first difference at blocks[1].id
 
 |`header-with-metadata`
 |differ
@@ -2605,7 +2605,7 @@ Unsupported, by the first construct the adapter refused:
 |`indented-callouts`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`index-term-boundaries`
 |unsupported
@@ -2715,7 +2715,7 @@ Unsupported, by the first construct the adapter refused:
 |`inline-unicode-attributes`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`inline-whitespace`
 |unsupported
@@ -2945,7 +2945,7 @@ Unsupported, by the first construct the adapter refused:
 |`standalone-callout-numbering`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`standalone-callouts`
 |unsupported
@@ -3000,7 +3000,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-anchor-macro-highlighting`
 |unsupported
 |unsupported
-|inline macro footnote
+|inline macro anchor
 
 |`subs-attribute-continuation`
 |unsupported
@@ -3040,22 +3040,22 @@ Unsupported, by the first construct the adapter refused:
 |`subs-empty-quoted-attributes`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`subs-group-removal`
-|unsupported
-|unsupported
-|inline macro footnote
+|differ
+|differ
+|first difference at blocks[0].id
 
 |`subs-hardbreak-dialogue`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].name
+|first difference at blocks[2].inlines[0].value
 
 |`subs-indented-callouts`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`subs-index-control-snapshots`
 |unsupported
@@ -3090,17 +3090,17 @@ Unsupported, by the first construct the adapter refused:
 |`subs-passthrough-brackets`
 |unsupported
 |unsupported
-|inline macro footnote
+|inline macro anchor
 
 |`subs-post-replacements-explicit`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].name
+|first difference at blocks[0].inlines[0].value
 
 |`subs-quotes-explicit`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`subs-split-typography`
 |unsupported
@@ -3113,9 +3113,9 @@ Unsupported, by the first construct the adapter refused:
 |IncludeBlock
 
 |`subs-verbatim-links`
-|differ
-|differ
-|first difference at blocks[0].caption
+|unsupported
+|unsupported
+|inline macro xref
 
 |`subs-verbatim-precedence`
 |unsupported
@@ -3125,7 +3125,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-verbatim-quote-styles`
 |differ
 |differ
-|first difference at attributes.manname
+|first difference at blocks[0].id
 
 |`subs-verse-inline-content`
 |unsupported
@@ -3133,14 +3133,14 @@ Unsupported, by the first construct the adapter refused:
 |inline macro footnote
 
 |`subs-xref-nested-footnotes`
-|differ
-|differ
-|first difference at blocks[0].blocks[0].caption
+|unsupported
+|unsupported
+|inline macro xref
 
 |`subs-xref-nested-footnotes-highlighting`
-|differ
-|differ
-|first difference at blocks[0].blocks[0].caption
+|unsupported
+|unsupported
+|inline macro xref
 
 |`subscript-in-passthrough`
 |pass
