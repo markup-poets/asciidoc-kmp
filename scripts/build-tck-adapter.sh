@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Build the TCK adapter jar (tck-adapter/build/libs/tck-adapter-all.jar).
 #
-# On CI the very first repository lookup of a Gradle run fails now and then, and
+# On CI, Maven Central answers some runners with HTTP 429 (too many requests), and
 # Gradle then reports the first plugin as "not found" without saying why. So a
-# failed build is tried again, and the retries log what the repositories answered,
-# which Gradle otherwise hides.
+# failed build is tried again, and the retries log what the repositories answered.
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
