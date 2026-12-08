@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|155
-|105
-|126
+|182
+|125
+|99
 |21
 |0
 
@@ -46,7 +46,7 @@
 
 "Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.
 
-Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 16 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
+Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. 17 of the passing cases pass only with that rule; they are marked "text nodes joined". The `profile` key, which only names acdc's extended format, is not compared.
 
 152 further acdc fixtures are not run, because acdc exports them in neither format.
 
@@ -197,7 +197,7 @@ Unsupported, by the first construct the adapter refused:
 |`character-replacement-empty`
 |differ
 |differ
-|first difference at blocks[0].items[0].blocks[0]
+|first difference at blocks[0].items[0].principal[0]
 
 |`comment-block-style`
 |differ
@@ -405,9 +405,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].inlines[0].location[1].col
 
 |`delimited-block-within-section`
+|pass
 |differ
-|differ
-|first difference at blocks[0].blocks
+|text nodes joined; with locations: first difference at blocks[0].blocks[1].metadata.location[1].col
 
 |`description-list-anchor-boundary`
 |pass
@@ -435,14 +435,14 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`description-list-delimiter-transitions`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-different-delimiters`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-effective-styles`
 |pass
@@ -455,59 +455,59 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].items[0].principal
 
 |`description-list-explicit-continuation`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-hash-term-in-section`
-|differ
-|differ
-|first difference at blocks[0].blocks[0].items[0].principal[0].value
+|pass
+|pass
+|
 
 |`description-list-implicit-continuation`
-|differ
-|differ
-|first difference at blocks[0].items[0].principal[3].value
+|pass
+|pass
+|
 
 |`description-list-in-sidebar-section`
-|differ
-|differ
-|first difference at blocks[0].blocks[0].blocks[0].items[0].principal[0].value
+|pass
+|pass
+|
 
 |`description-list-mixed-content`
-|differ
-|differ
-|first difference at blocks[4].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-multiline-formatting-locations`
-|differ
-|differ
-|first difference at blocks[0].items[0].principal[1]
+|pass
+|pass
+|
 
 |`description-list-multiple-blank-lines`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-nested-lists`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-no-blank-line`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-no-inline-with-lists`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-principal-source-locations`
-|differ
-|differ
-|first difference at blocks[0].items[0].principal[0].value
+|pass
+|pass
+|
 
 |`description-list-separated-paragraphs`
 |pass
@@ -520,19 +520,19 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-with-auto-attached-list`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-with-ordered-list`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`description-list-with-surrounding-blocks`
-|differ
-|differ
-|first difference at blocks[1].items[1].blocks[0]
+|pass
+|pass
+|
 
 |`discrete-header`
 |pass
@@ -550,14 +550,14 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`dlist-continuation-comment-at-eof`
+|pass
 |differ
-|differ
-|first difference at blocks[1]
+|with locations: first difference at blocks[0].items[0].location[1].col
 
 |`dlist-continuation-trailing-block-comment`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|with locations: first difference at blocks[0].items[0].location[1].col
 
 |`document`
 |pass
@@ -607,12 +607,12 @@ Unsupported, by the first construct the adapter refused:
 |`document-with-page-breaks`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[2].name
 
 |`document-with-toc-block`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.toc
 
 |`document-with-two-video-ids`
 |differ
@@ -875,14 +875,14 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`list-ancestor-continuation`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[0].blocks[1]
+|with locations: first difference at blocks[0].items[0].blocks[0].items[1].location[0].col
 
 |`list-continuation-comments`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|with locations: first difference at blocks[0].items[3].location[1].col
 
 |`list-continuation-list-boundaries`
 |differ
@@ -915,9 +915,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`list-to-section-transition`
-|differ
-|differ
-|first difference at blocks[0].blocks
+|pass
+|pass
+|
 
 |`listing-block-with-comments`
 |pass
@@ -1030,9 +1030,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].inlines[1].target
 
 |`nested-description-lists`
-|differ
-|differ
-|first difference at blocks[0].items[0].blocks[0]
+|pass
+|pass
+|
 
 |`nested-list-with-parent-continuation`
 |differ
@@ -1045,9 +1045,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].items[0].blocks[0].items[1].location[0].col
 
 |`nested-ordered-list-with-checkmarks`
+|pass
 |differ
-|differ
-|first difference at blocks[0].blocks
+|with locations: first difference at blocks[0].blocks[0].metadata.location[1].col
 
 |`nested-sections`
 |pass
@@ -1065,9 +1065,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].blocks[2].metadata.location[1].col
 
 |`ordered-list`
-|differ
-|differ
-|first difference at blocks[0].blocks
+|pass
+|pass
+|
 
 |`ordered-list-numbered-siblings`
 |pass
@@ -1075,9 +1075,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`ordered-list-with-checkmarks`
-|differ
-|differ
-|first difference at blocks[0].blocks
+|pass
+|pass
+|
 
 |`ordered-list-with-explicit-continuation`
 |pass
@@ -1087,7 +1087,7 @@ Unsupported, by the first construct the adapter refused:
 |`ordinary-description-attachment-modes`
 |differ
 |differ
-|first difference at blocks[0].items[0].blocks[0].items
+|first difference at blocks[0].items[0].blocks[0].items[0].blocks[0].inlines[0].value
 
 |`page-break-eof`
 |differ
@@ -1472,17 +1472,17 @@ Unsupported, by the first construct the adapter refused:
 |`toc-empty-brackets`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.toc
 
 |`toc-with-attribute-substitution`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.toc
 
 |`toc-with-literal-levels`
 |differ
 |differ
-|first difference at attributes
+|first difference at attributes.toc
 
 |`two-paragraphs`
 |pass
@@ -1510,9 +1510,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`unordered-list`
-|differ
-|differ
-|first difference at blocks[0].blocks
+|pass
+|pass
+|
 
 |`unordered-list-continuation-comment-midchain`
 |pass
@@ -2035,7 +2035,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-markdown-forms`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].blocks[0].attribution
 
 |`compatibility-menu-contexts`
 |unsupported
@@ -2245,7 +2245,7 @@ Unsupported, by the first construct the adapter refused:
 |`curved-quotes`
 |differ
 |differ
-|first difference at attributes
+|first difference at blocks[0].blocks[1].inlines[0].form
 
 |`curved-quotes-combined`
 |differ
@@ -2270,7 +2270,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-continuations`
 |differ
 |differ
-|first difference at blocks[0].items[0].blocks[0]
+|first difference at blocks[0].items[0].blocks[0].inlines[0].value
 
 |`description-list-followed-by-table-with-attributes`
 |unsupported
@@ -2285,7 +2285,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-with-continuation`
 |differ
 |differ
-|first difference at blocks[0].items[0].blocks[0]
+|first difference at blocks[0].items[0].definition_location
 
 |`description-shared-definitions`
 |unsupported
@@ -2575,7 +2575,7 @@ Unsupported, by the first construct the adapter refused:
 |`heading-lines-inside-text`
 |differ
 |differ
-|first difference at blocks[1].items[0].blocks[0].items[0].blocks[0]
+|first difference at blocks[1].items[0].blocks[0]
 
 |`ifeval-quoted-contexts`
 |unsupported

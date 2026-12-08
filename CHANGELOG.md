@@ -65,6 +65,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the shape follows acdc's TCK adapter.
 - **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
   sets its id; it used to be read as paragraph text.
+- **Nested description lists.** `:::`, `::::` and `;;` are description list
+  markers of their own: an item with another marker than the current list
+  starts a list nested in the current item, and a marker of an enclosing
+  list returns to it (`Root:: … Child::: …`). Before, only `::` was known
+  and the extra colons ended up in the term.
+- **Lists in description list items and the other way round.** A bullet or
+  numbered list that follows a description, with or without blank lines in
+  between, belongs to that item, and a description list after a list item
+  belongs to that list item, as in Asciidoctor. A `+` line attaches a block
+  to a description list item; `DListItem.blocks` is now filled.
+- **Markdown-style headings.** `# Title` to `###### Title` are headings like
+  `= Title` to `====== Title`.
 
 ### Changed
 
@@ -77,6 +89,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as the TCK now tests. A block delimiter still ends a paragraph, and inside
   a list the next item still does. Documents that relied on the old
   behaviour need a blank line before the list or heading.
+- **List continuations**: line comments and comment blocks between a `+`
+  line and the block do not break the attachment, a blank line before `+`
+  in a nested list attaches the block to the enclosing item, and a code
+  fence can be attached. The text of a description wraps onto the following
+  lines also when it starts on the term line, and a description list item
+  ends the text of a list item and of a paragraph attached in a list.
+  `DListBlock.marker` is the marker of its items, no longer always `::`.
 - **Empty positional attribute slots are kept**: `[source,rust,,linenums]`
   has four positional attributes, the third empty. A discrete heading keeps
   `discrete` as its style.
@@ -90,12 +109,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 155 of them pass (105 with locations).
+  official-schema suite; 182 of them pass (125 with locations).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases
   that pass only with that rule are marked "text nodes joined" in the
-  results; there are 16. Neighbouring `raw` nodes are joined the same way.
+  results; there are 17. Neighbouring `raw` nodes are joined the same way.
 - **The acdc comparison ignores the `profile` key** with which acdc marks
   its extended format (`urn:acdc:asg:1`). Before, every case of that suite
   differed on that key alone; 10 of its 357 cases now pass.
