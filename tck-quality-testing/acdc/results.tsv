@@ -83,7 +83,7 @@ acdc-asg-v1/compatibility-legacy-controls	unsupported	unsupported	inline macro x
 acdc-asg-v1/compatibility-link-content	unsupported	unsupported	inline macro xref
 acdc-asg-v1/compatibility-link-contexts	unsupported	unsupported	IncludeBlock
 acdc-asg-v1/compatibility-list-contexts	unsupported	unsupported	IncludeBlock
-acdc-asg-v1/compatibility-list-principal	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-asg-v1/compatibility-list-principal	differ	differ	first difference at blocks[2].inlines[0].value
 acdc-asg-v1/compatibility-mapped-content	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-markdown-forms	differ	differ	first difference at attributes
 acdc-asg-v1/compatibility-menu-contexts	unsupported	unsupported	inline macro menu
@@ -193,7 +193,7 @@ acdc-asg-v1/header-boundary-unused-metadata	differ	differ	first difference at bl
 acdc-asg-v1/header-comment-boundaries	differ	differ	first difference at attributes.manname-title
 acdc-asg-v1/header-metadata-boundaries	differ	differ	first difference at attributes.manname-title
 acdc-asg-v1/header-with-metadata	differ	differ	first difference at attributes
-acdc-asg-v1/heading-lines-inside-text	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-asg-v1/heading-lines-inside-text	differ	differ	first difference at blocks[1].items[0].blocks[0].items[0].blocks[0]
 acdc-asg-v1/ifeval-quoted-contexts	unsupported	unsupported	ConditionalBlock
 acdc-asg-v1/image-block-attributes	differ	differ	first difference at blocks[0].blocks[0].caption
 acdc-asg-v1/image-dimensions	differ	differ	first difference at blocks[0].alt
@@ -381,7 +381,7 @@ acdc-upstream-asg/body-only-output	pass	pass
 acdc-upstream-asg/book-parts	pass	pass	
 acdc-upstream-asg/boolean-attribute-expansion	pass	pass	
 acdc-upstream-asg/boolean-attributes	pass	pass	
-acdc-upstream-asg/callout-list-not-after-verbatim	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/callout-list-not-after-verbatim	pass	pass	
 acdc-upstream-asg/character-replacement-attributes	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/character-replacement-empty	differ	differ	first difference at blocks[0].items[0].blocks[0]
 acdc-upstream-asg/comment-block-style	differ	differ	first difference at blocks[0].inlines

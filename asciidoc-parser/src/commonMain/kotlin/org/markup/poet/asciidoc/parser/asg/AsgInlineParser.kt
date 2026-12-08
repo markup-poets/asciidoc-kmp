@@ -612,6 +612,14 @@ class AsgInlineParser(
 
         var j = contentStart
         while (j < to) {
+            if (text[j] == delimiter && j + 1 < to && text[j + 1] == delimiter) {
+                // An unconstrained span inside (`*very **s**trong*`) is matched first; its marks close nothing here.
+                val close = text.indexOf("$delimiter$delimiter", j + 3)
+                if (close != -1 && close + 2 <= to) {
+                    j = close + 2
+                    continue
+                }
+            }
             if (text[j] == delimiter) {
                 // Closing: preceded by non-space; followed by end or non-word char.
                 val before = text[j - 1]

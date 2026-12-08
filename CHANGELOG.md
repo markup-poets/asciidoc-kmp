@@ -23,11 +23,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Asciidoctor's rules. A backslash in front keeps the source characters.
   Listing and literal blocks are not touched. This changes rendered output:
   HTML and terminal output now show the typographic characters.
+- **Line-based preprocessor.** New `Preprocessor` in `asciidoc-parser`
+  (`org.markup.poet.asciidoc.preprocessor`). It evaluates `ifdef`, `ifndef`,
+  `ifeval` and `endif` and resolves `include` (with `leveloffset`, `lines`,
+  `tag`/`tags`, `indent` and `opts=optional`) on lines, before parsing, and
+  keeps for every output line the file and line number it comes from.
+  Problems in directives are returned as diagnostics. The rules follow
+  Asciidoctor. The parser and `document-processing` do not use it yet; they
+  still handle these directives on the parsed tree.
+- **TCK adapter: test type `preprocessor`.** The official TCK added tests
+  that check the preprocessor output directly. The adapter answers them with
+  the new preprocessor, reads `options.attributes` from the request, and
+  accepts the announced `additionalFiles` key for includes.
 - **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
   sets its id; it used to be read as paragraph text.
 
 ### Changed
 
+- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
+  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
+  49 of 49 pass, with source locations compared.
+- **A paragraph is no longer ended by a line that looks like a list item, a
+  heading, a callout item or a thematic or page break.** Without a blank
+  line in front, such a line is text of the paragraph, as in Asciidoctor and
+  as the TCK now tests. A block delimiter still ends a paragraph, and inside
+  a list the next item still does. Documents that relied on the old
+  behaviour need a blank line before the list or heading.
+- **A constrained span may contain an unconstrained one of the same kind**:
+  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - **ASG JSON: `id` and `reftext` are properties of the block**, as in the
   official schema, no longer entries of `metadata.attributes`. A block that
   had attribute, anchor or title lines always has a `metadata` object, empty
@@ -36,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 120 of them pass (87 with locations).
+  official-schema suite; 121 of them pass (88 with locations).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases
@@ -137,6 +160,17 @@ release with the changes below.
 
 ### Changed
 
+- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
+  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
+  49 of 49 pass, with source locations compared.
+- **A paragraph is no longer ended by a line that looks like a list item, a
+  heading, a callout item or a thematic or page break.** Without a blank
+  line in front, such a line is text of the paragraph, as in Asciidoctor and
+  as the TCK now tests. A block delimiter still ends a paragraph, and inside
+  a list the next item still does. Documents that relied on the old
+  behaviour need a blank line before the list or heading.
+- **A constrained span may contain an unconstrained one of the same kind**:
+  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - **The line below the document title is always the author line**, as in
   Asciidoctor. Before, a line that did not look like a name stayed a
   paragraph. A name of more than three words is not split into first, middle
@@ -310,6 +344,17 @@ release with the changes below.
 
 ### Changed
 
+- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
+  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
+  49 of 49 pass, with source locations compared.
+- **A paragraph is no longer ended by a line that looks like a list item, a
+  heading, a callout item or a thematic or page break.** Without a blank
+  line in front, such a line is text of the paragraph, as in Asciidoctor and
+  as the TCK now tests. A block delimiter still ends a paragraph, and inside
+  a list the next item still does. Documents that relied on the old
+  behaviour need a blank line before the list or heading.
+- **A constrained span may contain an unconstrained one of the same kind**:
+  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
 - Toolchain/dependency bumps: Kotlin 2.4.10, Gradle wrapper 9.7.1, AGP/KMP
   library plugin 9.3.1, Kotest 6.2.4, `com.gradleup.shadow` 9.6.1,
   `io.github.charlietap.chasm` 1.4.8, `org.eclipse.jgit` 7.7.1, and CI-only
