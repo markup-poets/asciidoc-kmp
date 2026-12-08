@@ -48,8 +48,15 @@ import org.markup.poet.asciidoc.asg.TableRow
  */
 class BlockTreeParser {
 
-    fun parseDocument(source: String): AsgDocument {
-        val reader = Reader(source)
+    fun parseDocument(source: String): AsgDocument = parseDocument(source, emptyList())
+
+    /**
+     * Parses preprocessed [source]. [lineLevelOffsets] has, for each line, the level offset its
+     * include directives asked for (`leveloffset=+1`); it is added to the level of a section
+     * title on that line. Lines beyond the list have no offset.
+     */
+    fun parseDocument(source: String, lineLevelOffsets: List<Int>): AsgDocument {
+        val reader = Reader(source, lineLevelOffsets)
         val headerRun = ParseRun(reader, AsgInlineParser())
         val parsedHeader = headerRun.parseHeader()
         val header = parsedHeader.header
@@ -84,7 +91,11 @@ class BlockTreeParser {
     // Infrastructure
     // -----------------------------------------------------------------------
 
-    private class Reader(source: String) {
+    private class Reader(source: String, private val lineLevelOffsets: List<Int> = emptyList()) {
+        /** The section level of a heading with [markers] `=` on the line at [lineIndex]. */
+        fun headingLevel(markers: Int, lineIndex: Int): Int =
+            (markers - 1 + (lineLevelOffsets.getOrNull(lineIndex) ?: 0)).coerceAtLeast(0)
+
         val lines: List<String> = source.replace("\r\n", "\n").split("\n")
         var index = 0
 
@@ -115,6 +126,10 @@ class BlockTreeParser {
         const val MAX_HEADING_MARKERS = 6
         // `:name: value`; `:name!:` and `:!name:` unset the attribute.
         val attributeEntryRegex = Regex("""^:(!?[A-Za-z0-9_][A-Za-z0-9_-]*!?):(?:[ \t]+(.*))?$""")
+        val manpageTitleRegex = Regex("""^(.+?) *\( *(.+?) *\)$""")
+        val manpageNameRegex = Regex("""^(.+?) +- +(.+)$""")
+        const val MANPAGE_FALLBACK_NAME = "command"
+        val escapableAttributeReferenceRegex = Regex("""\\?\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}""")
         val attributeReferenceRegex = Regex("""\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}""")
 
         /** `Name <address>`: the address at the end of an author. */
@@ -248,8 +263,13 @@ class BlockTreeParser {
             var firstHeaderLineIndex = -1
             var lastHeaderLineIndex = -1
 
-            fun resolve(text: String): String = attributeReferenceRegex.replace(text) { reference ->
-                attributes[reference.groupValues[1]] ?: reference.value
+            // A backslash in front keeps the reference as written, without the backslash.
+            fun resolve(text: String): String = escapableAttributeReferenceRegex.replace(text) { reference ->
+                if (reference.value.startsWith("\\")) {
+                    reference.value.drop(1)
+                } else {
+                    attributes[reference.groupValues[1]] ?: reference.value
+                }
             }
 
             fun tryAttributeEntry(): Boolean {
@@ -296,6 +316,7 @@ class BlockTreeParser {
                     // No header at all: comments above the body stay body content.
                     reader.index = startIndex
                 }
+                addManpageAttributes(attributes, title = null)
                 return ParsedHeader(null, attributes, unset)
             }
 
@@ -379,7 +400,52 @@ class BlockTreeParser {
                 ),
                 authors = authors,
             )
+            addManpageAttributes(attributes, titleText)
             return ParsedHeader(header, attributes, unset)
+        }
+
+        /**
+         * With `:doctype: manpage`, derives the attributes Asciidoctor derives: `mantitle` and
+         * `manvolnum` from a title `name(volume)`, and `manname`, `manpurpose` and `manname-title`
+         * from the first section when it directly follows the header and its first paragraph reads
+         * `name - purpose`. `manname` and `manpurpose` set in the header win. Without a usable name
+         * the fallback is `command`. With `:backend: manpage`, `docname` and `outfilesuffix` follow.
+         * The reader is at the first line after the header and is not moved.
+         */
+        private fun addManpageAttributes(attributes: MutableMap<String, String>, title: String?) {
+            if (attributes["doctype"] != "manpage") return
+            val manpageBackend = attributes["backend"] == "manpage"
+            if (title != null) {
+                val titleMatch = manpageTitleRegex.matchEntire(title)
+                attributes["mantitle"] = (titleMatch?.groupValues?.get(1) ?: attributes["docname"] ?: MANPAGE_FALLBACK_NAME).lowercase()
+                attributes["manvolnum"] = titleMatch?.groupValues?.get(2) ?: "1"
+            }
+            var nameFound = "manname" in attributes && "manpurpose" in attributes
+            if (nameFound) {
+                if ("manname-title" !in attributes) attributes["manname-title"] = "Name"
+            } else if (title != null) {
+                var ahead = 0
+                while (reader.peekAt(ahead)?.isBlank() == true) ahead++
+                val heading = reader.peekAt(ahead)?.let { sectionHeadingMatch(it) }?.takeIf { it.groupValues[1].length == 2 }
+                if (heading != null) {
+                    ahead++
+                    while (reader.peekAt(ahead)?.isBlank() == true) ahead++
+                    val paragraph = mutableListOf<String>()
+                    while (reader.peekAt(ahead)?.isNotBlank() == true) paragraph += reader.peekAt(ahead++)!!.trim()
+                    val name = manpageNameRegex.matchEntire(paragraph.joinToString(" "))
+                    if (name != null) {
+                        nameFound = true
+                        attributes["manname"] = name.groupValues[1].substringBefore(',').trim()
+                        attributes["manpurpose"] = name.groupValues[2]
+                        if ("manname-title" !in attributes) attributes["manname-title"] = heading.groupValues[2]
+                    }
+                }
+            }
+            if (!nameFound) attributes["manname"] = attributes["docname"] ?: MANPAGE_FALLBACK_NAME
+            if (manpageBackend) {
+                attributes["docname"] = attributes.getValue("manname")
+                attributes["manvolnum"]?.let { attributes["outfilesuffix"] = ".$it" }
+            }
         }
 
         /**
@@ -601,7 +667,7 @@ class BlockTreeParser {
 
                 val heading = sectionHeadingMatch(line)
                 if (heading != null) {
-                    val level = heading.groupValues[1].length - 1
+                    val level = reader.headingLevel(heading.groupValues[1].length, reader.index)
                     if (pending?.positional?.firstOrNull() == "discrete") {
                         blocks += parseDiscreteHeading(heading, pending)
                         pending = null
@@ -737,7 +803,7 @@ class BlockTreeParser {
             val markerLength = heading.groupValues[1].length
             return DiscreteHeading(
                 title = headingTitle(heading, lineIndex),
-                level = markerLength - 1,
+                level = reader.headingLevel(markerLength, lineIndex),
                 metadata = metadata,
                 location = lineLocation(lineIndex),
             )
@@ -750,7 +816,7 @@ class BlockTreeParser {
         ): SectionBlock {
             val headingLineIndex = reader.index
             reader.next()
-            val level = heading.groupValues[1].length - 1
+            val level = reader.headingLevel(heading.groupValues[1].length, headingLineIndex)
             val children = parseBlocks(stopHeadingLevel = level, closingDelimiter = null, stopAtEndif = stopAtEndif)
             val end = children.lastOrNull()?.location?.end
                 ?: Position(headingLineIndex + 1, reader.endCol(headingLineIndex))
@@ -792,6 +858,38 @@ class BlockTreeParser {
          * A Markdown-style fenced code block: three backticks, optionally followed by the
          * language, up to a line of three backticks. It is a source listing.
          */
+        /**
+         * The substitutions the `subs` attribute of a block asks for, or null when it has none or
+         * asks for what the block does anyway ([default]).
+         */
+        private fun blockSubs(metadata: BlockMetadata?, default: InlineSubstitutions): InlineSubstitutions? =
+            metadata?.named?.get("subs")?.let { InlineSubstitutions.of(it, default) }?.takeIf { it != default }
+
+        /**
+         * The content of a listing or literal block whose first line is at [firstLineIndex]: one
+         * text node as written, or what the `subs` attribute makes of it.
+         */
+        private fun verbatimInlines(contentLines: List<String>, firstLineIndex: Int, metadata: BlockMetadata?): List<Inline> {
+            if (contentLines.isEmpty()) return emptyList()
+            val subs = blockSubs(metadata, InlineSubstitutions.VERBATIM)
+            if (subs != null) {
+                return inlineParser.parse(
+                    contentLines.joinToString("\n"),
+                    SegmentMap.ofLines(contentLines, firstSourceLine = firstLineIndex + 1),
+                    subs,
+                )
+            }
+            return listOf(
+                InlineText(
+                    value = contentLines.joinToString("\n"),
+                    location = Location(
+                        Position(firstLineIndex + 1, 1),
+                        Position(firstLineIndex + contentLines.size, contentLines.last().length),
+                    ),
+                ),
+            )
+        }
+
         private fun tryParseFencedCode(metadata: BlockMetadata?): LeafBlock? {
             val fence = fencedCodeRegex.matchEntire(reader.peek()) ?: return null
             val openLineIndex = reader.index
@@ -817,15 +915,7 @@ class BlockTreeParser {
                 name = LeafBlockName.LISTING,
                 form = LeafBlockForm.DELIMITED,
                 delimiter = FENCE,
-                inlines = if (contentLines.isEmpty()) emptyList() else listOf(
-                    InlineText(
-                        value = contentLines.joinToString("\n"),
-                        location = Location(
-                            Position(openLineIndex + 2, 1),
-                            Position(openLineIndex + 1 + contentLines.size, contentLines.last().length),
-                        ),
-                    ),
-                ),
+                inlines = verbatimInlines(contentLines, openLineIndex + 1, fenceMetadata),
                 metadata = fenceMetadata,
                 location = Location(
                     Position(openLineIndex + 1, 1),
@@ -853,15 +943,7 @@ class BlockTreeParser {
                     contentLines.add(reader.next())
                 }
                 val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else reader.lines.size - 1
-                val inlines = if (contentLines.isEmpty()) emptyList() else listOf(
-                    InlineText(
-                        value = contentLines.joinToString("\n"),
-                        location = Location(
-                            Position(openLineIndex + 2, 1),
-                            Position(openLineIndex + 1 + contentLines.size, contentLines.last().length),
-                        ),
-                    ),
-                )
+                val inlines = verbatimInlines(contentLines, openLineIndex + 1, metadata)
                 return LeafBlock(
                     name = verbatim,
                     form = LeafBlockForm.DELIMITED,
@@ -1655,7 +1737,12 @@ class BlockTreeParser {
                     ),
                 )
             }
-            val inlines = inlineParser.parse(logical, segmentMapOf(lines))
+            val subs = blockSubs(metadata, InlineSubstitutions.NORMAL)
+            val inlines = if (subs == null) {
+                inlineParser.parse(logical, segmentMapOf(lines))
+            } else {
+                inlineParser.parse(logical, segmentMapOf(lines), subs)
+            }
             return LeafBlock(
                 name = if (style == "verse") LeafBlockName.VERSE else LeafBlockName.PARAGRAPH,
                 form = LeafBlockForm.PARAGRAPH,

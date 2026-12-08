@@ -75,6 +75,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   between, belongs to that item, and a description list after a list item
   belongs to that list item, as in Asciidoctor. A `+` line attaches a block
   to a description list item; `DListItem.blocks` is now filled.
+- **The `subs` block attribute.** `[subs=...]` on a paragraph, a listing or
+  literal block or a code fence selects the substitutions for its text: a
+  list of names replaces the default (`subs="attributes,quotes"`), `+name`
+  or `name+` adds one and `-name` removes one. Known names are `none`,
+  `normal`, `verbatim`, `specialchars`, `quotes`, `attributes`,
+  `replacements`, `macros` and their one-letter forms; `callouts` and
+  `post_replacements` are accepted without effect. A listing with
+  `subs="+quotes"` has span nodes in it; text without `specialchars` is a
+  `raw` node. The new `InlineSubstitutions` resolves a `subs` value. In the
+  `TCK` export profile `subs` is not repeated in `metadata.attributes`.
+- **Manpage attributes.** With `:doctype: manpage` the parser derives
+  `mantitle` and `manvolnum` from a title `name(volume)`, and `manname`,
+  `manpurpose` and `manname-title` from the first section when it directly
+  follows the header and starts with `name - purpose`, as Asciidoctor does.
+  `manname` and `manpurpose` set in the header win; without a name the
+  fallback is `command`. With `:backend: manpage`, `docname` and
+  `outfilesuffix` are set too.
+- **Block tests with preprocessor directives.** For a `block` request whose
+  input has `ifdef`, `ifndef`, `ifeval`, `endif` or `include` lines,
+  `tck-adapter` runs the preprocessor first, with the request's
+  `additionalFiles` as the files that can be included, and parses the
+  result. Locations are mapped back: the line number is the one in the file
+  the line comes from, and a position in an included file names it in
+  `file`. `BlockTreeParser.parseDocument(source, lineLevelOffsets)` takes
+  the level offset of each line (`leveloffset=+1` on an include) and adds it
+  to section titles. A document without directives is parsed as before.
 - **Markdown-style headings.** `# Title` to `###### Title` are headings like
   `= Title` to `====== Title`.
 
@@ -96,6 +122,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lines also when it starts on the term line, and a description list item
   ends the text of a list item and of a paragraph attached in a list.
   `DListBlock.marker` is the marker of its items, no longer always `::`.
+- **`\{name}` in an attribute entry value** is kept as the reference
+  `{name}`, without the backslash; it used to be resolved.
 - **Empty positional attribute slots are kept**: `[source,rust,,linenums]`
   has four positional attributes, the third empty. A discrete heading keeps
   `discrete` as its style.
@@ -109,12 +137,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 182 of them pass (125 with locations).
+  official-schema suite; 217 of them pass (136 with locations).
+- **The acdc runner sends included files to the adapter** as
+  `additionalFiles`. The acdc image now also exports the files that acdc's
+  fixtures include (`tests/include-files/`, not committed like the cases).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases
   that pass only with that rule are marked "text nodes joined" in the
-  results; there are 17. Neighbouring `raw` nodes are joined the same way.
+  results; there are 20. Neighbouring `raw` nodes are joined the same way.
 - **The acdc comparison ignores the `profile` key** with which acdc marks
   its extended format (`urn:acdc:asg:1`). Before, every case of that suite
   differed on that key alone; 10 of its 357 cases now pass.

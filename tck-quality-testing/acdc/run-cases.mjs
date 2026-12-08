@@ -121,10 +121,35 @@ function joinAdjacentText(value) {
   return value
 }
 
+// The files a case includes, as the `additionalFiles` of the request (the way the official
+// harness hands files to an adapter, which never sees the tests directory). They are read
+// from <tests>/include-files, a copy of the directory the case inputs come from, and found
+// by following the include directives, also inside included files.
+const includeFilesDir = ospath.join(testsDir, 'include-files')
+function additionalFilesFor(contents) {
+  const files = new Map()
+  const visit = (text, dir) => {
+    for (const [, target] of text.matchAll(/^include::([^\[\s]+)\[/gm)) {
+      const path = ospath.posix.normalize(ospath.posix.join(dir, target))
+      if (path.startsWith('..') || ospath.posix.isAbsolute(path) || files.has(path)) continue
+      const file = ospath.join(includeFilesDir, path)
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) continue
+      const included = fs.readFileSync(file, 'utf8')
+      files.set(path, included)
+      visit(included, ospath.posix.dirname(path))
+    }
+  }
+  visit(contents, '.')
+  return [...files].map(([path, fileContents]) => ({ path, contents: fileContents }))
+}
+
 const oneLine = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 200)
 
 async function runCase({ type, data }) {
-  const { code, stdout, stderr } = await callAdapter(createInput(type, data))
+  const input = createInput(type, data)
+  const additionalFiles = additionalFilesFor(data.input)
+  if (additionalFiles.length) input.additionalFiles = additionalFiles
+  const { code, stdout, stderr } = await callAdapter(input)
   if (code === 2) {
     const construct = /^tck-adapter unsupported: (.*)$/m.exec(stderr)?.[1] ?? 'unknown'
     return { status: 'unsupported', detail: construct }
