@@ -35,8 +35,7 @@ if [ ! -d "$TCK_DIR/harness/node_modules" ]; then
   (cd "$TCK_DIR/harness" && npm ci --no-audit --no-fund)
 fi
 
-echo "Building TCK adapter..." >&2
-(cd "$ROOT_DIR" && ./gradlew -q :tck-adapter:shadowJar)
+"$ROOT_DIR/scripts/build-tck-adapter.sh"
 
 echo "Running official AsciiDoc TCK (commit $(git -C "$TCK_DIR" rev-parse --short HEAD))..." >&2
 cd "$TCK_DIR"
