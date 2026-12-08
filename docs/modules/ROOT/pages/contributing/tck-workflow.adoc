@@ -37,6 +37,12 @@ produces confusing failures:
   the harness strips locations from the expected fixture before comparing.
   This is the escape hatch while position tracking is incomplete; toggle full
   location emission with `TCK_ADAPTER_LOCATIONS=true`.
+* *Generated section ids are left out.* The official section test expects no
+  `id` for `== Section Title`. The adapter therefore exports with the `TCK`
+  profile of `AsgDocumentJsonSerializer`: ids declared in the source are
+  written, generated ones only where a cross-reference points at them.
+  `TCK_ADAPTER_PROFILE=full` writes every generated id (`_section_title`, as
+  Asciidoctor generates them).
 * *Multi-line plain text is ONE text node* with `\n` characters in its
   `value` — not one node per line.
 * *Lists use `variant` + `marker`*; items are `listItem` nodes whose content

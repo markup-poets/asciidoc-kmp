@@ -116,7 +116,8 @@ class BlockTreeParser {
         // Groups: 1 indentation, 2 marker, 3 text. Indentation is allowed and has no meaning.
         val listItemRegex = Regex("""^(\s*)(\*+|\.+|-|\d+\.) (.+)$""")
         val dlistItemRegex = Regex("""^([^\s:].*?)(::)(?: (.+))?$""")
-        val blockAttributeRegex = Regex("""^\[([^\[\]]*)\]$""")
+        // `[attributes]`, or a block anchor `[[id]]` / `[[id,reference text]]`.
+        val blockAttributeRegex = Regex("""^\[(\[[^\[\],]+(?:,[^\[\]]*)?\]|[^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
         val thematicBreakRegex = Regex("""^'{3,}$""")
 
@@ -1500,6 +1501,16 @@ class BlockTreeParser {
          */
         private fun parseBlockAttributes(raw: String): BlockMetadata {
             if (raw.isBlank()) return BlockMetadata()
+            if (raw.startsWith("[")) {
+                // Block anchor: the inside of `[[id]]` or `[[id,reference text]]`.
+                val inner = raw.substring(1, raw.length - 1)
+                val id = inner.substringBefore(',').trim()
+                val reftext = inner.substringAfter(',', "").trim()
+                return BlockMetadata(
+                    id = id,
+                    named = if (reftext.isEmpty()) emptyMap() else mapOf("reftext" to reftext),
+                )
+            }
             val positional = mutableListOf<String>()
             val named = LinkedHashMap<String, String>()
             splitAttributeList(raw).forEach { part ->

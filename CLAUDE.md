@@ -49,7 +49,11 @@ The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/
 
 ### Third-party cases from acdc
 
-`./run-acdc-fixtures.sh` runs cases generated from acdc (github.com/nlopes/acdc, Norberto Lopes, MIT OR Apache-2.0) in a Docker image at the commit in `tck-quality-testing/acdc/acdc-pin.txt`. Never commit acdc code or fixtures; always name the origin where these cases or their results appear, and never present them as official TCK results. `tck-quality-testing/acdc/results.tsv` and `docs/modules/ROOT/partials/acdc-results.adoc` are generated and list every case, passing or not; when a change alters any result, regenerate both with `--update` in the same PR. The adapter exits with code 2 (`tck-adapter unsupported: <construct>`) for nodes the official ASG schema does not define.
+`./run-acdc-fixtures.sh` runs cases generated from acdc (github.com/nlopes/acdc, Norberto Lopes, MIT OR Apache-2.0) in a Docker image at the commit in `tck-quality-testing/acdc/acdc-pin.txt`. Never commit acdc code or fixtures; always name the origin where these cases or their results appear, and never present them as official TCK results. `tck-quality-testing/acdc/results.tsv` and `docs/modules/ROOT/partials/acdc-results.adoc` are generated and list every case, passing or not; when a change alters any result, regenerate both with `--update` in the same PR. The adapter exits with code 2 (`tck-adapter unsupported: <construct>`) for nodes the official ASG schema does not define. The official-schema cases are generated with acdc's own TCK adapter (`acdc tck`).
+
+### Export profiles
+
+Differences in what an export contains belong in `AsgDocumentJsonSerializer`'s `AsgExportProfile`, never in parser conditionals: the parser always builds the same tree. `TCK` (default, used by `tck-adapter`) leaves generated section ids out unless referenced; `FULL` writes them (`TCK_ADAPTER_PROFILE=full`).
 
 ## Architecture
 
