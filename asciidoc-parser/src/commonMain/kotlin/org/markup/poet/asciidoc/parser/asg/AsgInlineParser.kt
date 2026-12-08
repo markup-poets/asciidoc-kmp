@@ -2,6 +2,7 @@ package org.markup.poet.asciidoc.parser.asg
 
 import org.markup.poet.asciidoc.asg.Inline
 import org.markup.poet.asciidoc.asg.InlineMacro
+import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
@@ -89,6 +90,98 @@ class AsgInlineParser(
 
     fun parse(text: String, map: SegmentMap): List<Inline> = parseRange(text, 0, text.length, map)
 
+    /**
+     * The substitutions a `pass:` macro asks for (`pass:q,a[...]`). Set while its content
+     * is parsed; `null` in normal text, where every substitution applies.
+     */
+    private class PassSubs(
+        val specialChars: Boolean,
+        val quotes: Boolean,
+        val attributes: Boolean,
+        val replacements: Boolean,
+        val macros: Boolean,
+    )
+
+    private var passSubs: PassSubs? = null
+
+    /** A passthrough in the source: where it ends, where its content is, and what becomes of the content. */
+    private class Passthrough(
+        val end: Int,
+        val contentStart: Int,
+        val contentEnd: Int,
+        /** `true`: the content reaches the output as it is (`+++`, `pass:[]`). `false`: literal text (`+`, `++`). */
+        val raw: Boolean,
+        /** Substitution names of a `pass:` macro, `null` for the plus forms. */
+        val subs: String? = null,
+    )
+
+    /**
+     * The passthrough that starts at [index], or null: `+++raw+++`, `++literal++`,
+     * `+literal+` (constrained, at word boundaries) or `pass:subs[content]`.
+     */
+    private fun passthroughAt(text: String, index: Int, to: Int): Passthrough? {
+        if (text[index] == '+') {
+            if (text.startsWith("+++", index)) {
+                val close = text.indexOf("+++", index + 3)
+                if (close > index + 3 && close + 3 <= to) return Passthrough(close + 3, index + 3, close, raw = true)
+                return null
+            }
+            if (text.startsWith("++", index)) {
+                val close = text.indexOf("++", index + 2)
+                if (close > index + 2 && close + 2 <= to) return Passthrough(close + 2, index + 2, close, raw = false)
+                return null
+            }
+            // Constrained: not after a word character, content starts and ends without a space.
+            if (index > 0 && (text[index - 1].isWordChar() || text[index - 1] == '+')) return null
+            val contentStart = index + 1
+            if (contentStart >= to || text[contentStart].isWhitespace() || text[contentStart] == '+') return null
+            var j = contentStart + 1
+            while (j < to) {
+                if (text[j] == '+' && !text[j - 1].isWhitespace() && (j + 1 >= to || !text[j + 1].isWordChar())) {
+                    return Passthrough(j + 1, contentStart, j, raw = false)
+                }
+                j++
+            }
+            return null
+        }
+        if (!text.startsWith("pass:", index)) return null
+        if (index > 0 && text[index - 1].isWordChar()) return null
+        var j = index + 5
+        while (j < to && (text[j].isLetter() || text[j] == ',')) j++
+        if (j >= to || text[j] != '[') return null
+        val subs = text.substring(index + 5, j)
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        return Passthrough(close + 1, j + 1, close, raw = true, subs = subs)
+    }
+
+    /** The nodes for a `pass:` macro or `+++` passthrough found at [start]. */
+    private fun passthroughInlines(text: String, start: Int, pass: Passthrough, map: SegmentMap): List<Inline> {
+        val content = text.substring(pass.contentStart, pass.contentEnd).replace("\\]", "]")
+        if (content.isEmpty()) return emptyList()
+        val location = Location(map.position(start), map.position(pass.end - 1))
+        val names = pass.subs.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        if (names.isEmpty()) return listOf(InlineRaw(InlineRaw.PASSTHROUGH, content, location))
+        val normal = "n" in names || "normal" in names
+        val subs = PassSubs(
+            specialChars = normal || names.any { it == "c" || it == "specialchars" || it == "v" || it == "verbatim" },
+            quotes = normal || names.any { it == "q" || it == "quotes" },
+            attributes = normal || names.any { it == "a" || it == "attributes" },
+            replacements = normal || names.any { it == "r" || it == "replacements" },
+            macros = normal || names.any { it == "m" || it == "macros" },
+        )
+        // Parsed in place so that locations stay right; an escaped `]` shifts what follows it by one column.
+        val source = text.substring(0, pass.contentStart) + content
+        val outer = passSubs
+        passSubs = subs
+        try {
+            return parseRange(source, pass.contentStart, source.length, map)
+        } finally {
+            passSubs = outer
+        }
+    }
+
     private fun parseRange(
         text: String,
         from: Int,
@@ -101,12 +194,20 @@ class AsgInlineParser(
         var plainStart = -1
         var i = from
 
+        val subs = passSubs
+        val quotes = subs == null || subs.quotes
+        val macros = subs == null || subs.macros
+        val replacements = subs == null || subs.replacements
+
         fun flushPlain() {
             if (plain.isNotEmpty()) {
-                inlines += InlineText(
-                    value = plain.toString(),
-                    location = Location(map.position(plainStart), map.position(i - 1)),
-                )
+                val location = Location(map.position(plainStart), map.position(i - 1))
+                // Passthrough content is raw unless its special characters are to be escaped.
+                inlines += if (subs != null && !subs.specialChars) {
+                    InlineRaw(InlineRaw.PASSTHROUGH, plain.toString(), location)
+                } else {
+                    InlineText(value = plain.toString(), location = location)
+                }
                 plain.clear()
                 plainStart = -1
             }
@@ -120,7 +221,39 @@ class AsgInlineParser(
 
         while (i < to) {
             val c = text[i]
-            if (c == '\\' && i + 1 < to &&
+            if (subs == null && (c == '+' || c == 'p')) {
+                val pass = passthroughAt(text, i, to)
+                if (pass != null) {
+                    if (pass.raw) {
+                        flushPlain()
+                        inlines += passthroughInlines(text, i, pass, map)
+                    } else {
+                        // Literal text: no markup, no replacements.
+                        if (plain.isEmpty()) plainStart = i
+                        plain.append(text, pass.contentStart, pass.contentEnd)
+                    }
+                    i = pass.end
+                    continue
+                }
+            }
+            if (subs == null && c == '\\' && i + 1 < to && (text[i + 1] == '+' || text[i + 1] == 'p') &&
+                passthroughAt(text, i + 1, to) != null
+            ) {
+                // An escaped passthrough: the marks stay as text, what is between them is parsed as usual.
+                if (plain.isEmpty()) plainStart = i
+                var end = i + 1
+                if (text[end] == '+') {
+                    while (end < to && text[end] == '+') end++
+                } else {
+                    end += 5
+                }
+                plain.append(text, i + 1, end)
+                i = end
+                continue
+            }
+            if (!quotes) {
+                // No span markup here; fall through to the other substitutions.
+            } else if (c == '\\' && i + 1 < to &&
                 (spanDelimiters.containsKey(text[i + 1]) || subSupDelimiters.containsKey(text[i + 1]) || text[i + 1] == '{')
             ) {
                 if (plain.isEmpty()) plainStart = i
@@ -128,7 +261,7 @@ class AsgInlineParser(
                 i += 2
                 continue
             }
-            if (c == '\\' && i + 1 < to) {
+            if (replacements && c == '\\' && i + 1 < to) {
                 // A backslash keeps a typographic replacement from happening.
                 val escaped = replacementAt(text, i + 1, to)
                 if (escaped != null) {
@@ -139,7 +272,7 @@ class AsgInlineParser(
                 }
             }
             val variant = spanDelimiters[c]
-            if (variant != null) {
+            if (quotes && variant != null) {
                 val span = tryParseSpan(text, i, to, c, variant, map, inCode)
                 if (span != null) {
                     consume(span)
@@ -147,21 +280,21 @@ class AsgInlineParser(
                 }
             }
             val subSupVariant = subSupDelimiters[c]
-            if (subSupVariant != null && !inCode) {
+            if (quotes && subSupVariant != null && !inCode) {
                 val span = tryParseSubSup(text, i, to, c, subSupVariant, map)
                 if (span != null) {
                     consume(span)
                     continue
                 }
             }
-            if (c == '<' && !inCode) {
+            if (macros && c == '<' && !inCode) {
                 val xref = tryParseXref(text, i, to, map)
                 if (xref != null) {
                     consume(xref)
                     continue
                 }
             }
-            if (c == '{') {
+            if (c == '{' && (subs == null || subs.attributes)) {
                 val reference = tryParseAttributeReference(text, i, to, map)
                 if (reference != null) {
                     flushPlain()
@@ -170,7 +303,7 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c.isLetter() && (i == from || !text[i - 1].isLetterOrDigit())) {
+            if (macros && c.isLetter() && (i == from || !text[i - 1].isLetterOrDigit())) {
                 val autolink = tryParseAutolink(text, i, to, map, inCode)
                 if (autolink != null) {
                     consume(autolink)
@@ -187,7 +320,7 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c == '-' && text.startsWith("--", i)) {
+            if (replacements && c == '-' && text.startsWith("--", i)) {
                 val before = if (i > from) text[i - 1] else null
                 val after = if (i + 2 < to) text[i + 2] else null
                 if ((before == null || before == ' ' || before == '\n') && (after == null || after == ' ' || after == '\n')) {
@@ -206,13 +339,13 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
+            if (replacements && c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
                 if (plain.isEmpty()) plainStart = i
                 plain.append('\u2019')
                 i++
                 continue
             }
-            val replacement = replacementAt(text, i, to)
+            val replacement = if (replacements) replacementAt(text, i, to) else null
             if (replacement != null && replacement.symbol != null) {
                 if (plain.isEmpty()) plainStart = i
                 plain.append(replacement.symbol)
@@ -549,6 +682,11 @@ class AsgInlineParser(
         val contentStart = start + 2
         var j = contentStart
         while (j + 1 < to) {
+            val pass = skipPassthrough(text, j, to)
+            if (pass != null) {
+                j = pass
+                continue
+            }
             if (text[j] == delimiter && text[j + 1] == delimiter) {
                 if (j == contentStart) return null // empty span
                 val span = InlineSpan(
@@ -593,6 +731,14 @@ class AsgInlineParser(
         return span to (j + 1)
     }
 
+    /** End of the passthrough starting at [index], so that marks inside it close no span. */
+    private fun skipPassthrough(text: String, index: Int, to: Int): Int? {
+        if (passSubs != null) return null
+        val c = text[index]
+        if (c != '+' && c != 'p') return null
+        return passthroughAt(text, index, to)?.end
+    }
+
     private fun tryConstrained(
         text: String,
         start: Int,
@@ -612,6 +758,11 @@ class AsgInlineParser(
 
         var j = contentStart
         while (j < to) {
+            val pass = if (j > contentStart) skipPassthrough(text, j, to) else null
+            if (pass != null) {
+                j = pass
+                continue
+            }
             if (text[j] == delimiter && j + 1 < to && text[j + 1] == delimiter) {
                 // An unconstrained span inside (`*very **s**trong*`) is matched first; its marks close nothing here.
                 val close = text.indexOf("$delimiter$delimiter", j + 3)

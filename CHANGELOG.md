@@ -35,6 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that check the preprocessor output directly. The adapter answers them with
   the new preprocessor, reads `options.attributes` from the request, and
   accepts the announced `additionalFiles` key for includes.
+- **Inline passthroughs.** `pass:[...]` and `+++...+++` become a raw node
+  whose content reaches the output unchanged (`InlineRaw` with the new format
+  `InlineRaw.PASSTHROUGH`; `raw` in the ASG JSON, which the serializer now
+  writes and the deserializer reads). `++...++` and `+...+` become literal
+  text: no markup, no replacements, special characters escaped on output.
+  `pass:q[...]`, `pass:c,a[...]` and so on apply the named substitutions to
+  the content. Marks inside a passthrough close no span (`*a +*+ b*`), and a
+  backslash in front keeps the marks as text. This changes how existing
+  documents read: text such as `C++ and C++` is now a passthrough, as in
+  Asciidoctor. `pass:[...]` used to be a generic inline macro node; the HTML
+  and terminal renderers now write its content.
 - **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
   sets its id; it used to be read as paragraph text.
 
@@ -59,12 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Third-party acdc cases are generated with acdc's own TCK adapter**
   (`acdc tck`) instead of its regular ASG export, so the expected output has
   the shape the official TCK compares. 302 instead of 255 cases are in the
-  official-schema suite; 121 of them pass (88 with locations).
+  official-schema suite; 141 of them pass (104 with locations).
 - **The acdc comparison joins neighbouring text nodes** on both sides, because
   the ASG schema does not define how running text is cut into nodes (acdc
   exports `don`, `’`, `t` as three nodes, this implementation one). Cases
   that pass only with that rule are marked "text nodes joined" in the
-  results; there are 8.
+  results; there are 15. Neighbouring `raw` nodes are joined the same way.
+- **The acdc comparison ignores the `profile` key** with which acdc marks
+  its extended format (`urn:acdc:asg:1`). Before, every case of that suite
+  differed on that key alone; 10 of its 357 cases now pass.
 
 ## [0.1.5] - 2026-12-08
 

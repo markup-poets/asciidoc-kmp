@@ -391,7 +391,13 @@ class AsgDocumentJsonSerializer(
                 "macros must be expanded by an extension before serializing",
         )
         // Processing-phase extension nodes are not part of the official schema.
-        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> throw UnsupportedAsgNodeException(
+        is InlineRaw -> buildJsonObject {
+            put("name", "raw")
+            put("type", "string")
+            put("value", inline.content)
+            addLocation(inline.location)
+        }
+        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote -> throw UnsupportedAsgNodeException(
             construct = inline::class.simpleName ?: "inline",
             message = "${inline::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing before serializing",

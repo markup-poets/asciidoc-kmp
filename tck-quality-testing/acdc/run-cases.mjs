@@ -8,7 +8,8 @@
 // per-case record, the distinction between three kinds of "not passing" (below), and
 // one comparison rule of its own: neighbouring text nodes are joined on both sides
 // before comparing (see joinAdjacentText). A case that passes only with that rule
-// is recorded as passing with the detail "text nodes joined".
+// is recorded as passing with the detail "text nodes joined". The `profile` key that
+// marks acdc's extended format is not compared.
 //
 //   differ       the adapter answered, the ASG is not the expected one
 //   unsupported  the adapter refused: the document uses a construct the official ASG
@@ -103,8 +104,9 @@ function joinAdjacentText(value) {
     const joined = []
     for (const item of value.map(joinAdjacentText)) {
       const previous = joined.at(-1)
-      const isText = (node) => node && typeof node === 'object' && node.name === 'text' && node.type === 'string'
-      if (isText(item) && isText(previous)) {
+      // `raw` nodes (passthrough content) are joined the same way, with each other only.
+      const isText = (node) => node && typeof node === 'object' && (node.name === 'text' || node.name === 'raw') && node.type === 'string'
+      if (isText(item) && isText(previous) && item.name === previous.name) {
         previous.value += item.value
         if (previous.location && item.location) previous.location = [previous.location[0], item.location[1]]
       } else {
@@ -143,6 +145,8 @@ async function runCase({ type, data }) {
   } else {
     expected = populateASGDefaults(structuredClone('location' in actual ? data.expected : data.expectedWithoutLocations))
     actual = populateASGDefaults(actual)
+    // `profile` only names acdc's extended format ("urn:acdc:asg:1"); it says nothing about the document.
+    if (!('profile' in actual)) delete expected.profile
   }
   const difference = firstDifference(joinAdjacentText(actual), joinAdjacentText(expected))
   if (difference) return { status: 'differ', detail: `first difference at ${difference}` }
