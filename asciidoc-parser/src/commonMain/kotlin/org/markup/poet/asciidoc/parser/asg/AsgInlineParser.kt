@@ -311,6 +311,22 @@ class AsgInlineParser(
                     continue
                 }
             }
+            if (macros && c == '\\' && !inCode && i + 1 < to) {
+                // An escaped cross-reference or macro stays as written, without the backslash.
+                val escapedEnd = when {
+                    text[i + 1] == '<' -> tryParseXref(text, i + 1, to, map)?.second
+                    text[i + 1].isLetter() && (i == from || !text[i - 1].isLetterOrDigit()) &&
+                        !text.startsWith("link:", i + 1) && tryParseAutolink(text, i + 1, to, map, inCode) == null ->
+                        (tryParseXrefMacro(text, i + 1, to, map, inCode) ?: tryParseInlineMacro(text, i + 1, to, map))?.second
+                    else -> null
+                }
+                if (escapedEnd != null) {
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append(text, i + 1, escapedEnd)
+                    i = escapedEnd
+                    continue
+                }
+            }
             if (macros && c == '<' && !inCode) {
                 val xref = tryParseXref(text, i, to, map)
                 if (xref != null) {
@@ -336,6 +352,11 @@ class AsgInlineParser(
                 val link = tryParseLinkMacro(text, i, to, map, inCode)
                 if (link != null) {
                     consume(link)
+                    continue
+                }
+                val xrefMacro = if (!inCode) tryParseXrefMacro(text, i, to, map, inCode) else null
+                if (xrefMacro != null) {
+                    consume(xrefMacro)
                     continue
                 }
                 val macro = if (!inCode) tryParseInlineMacro(text, i, to, map) else null
@@ -569,6 +590,36 @@ class AsgInlineParser(
             variant = RefVariant.LINK,
             target = target,
             inlines = inlines,
+            location = Location(map.position(start), map.position(close)),
+        )
+        return ref to (close + 1)
+    }
+
+    /**
+     * The `xref:` macro is a built-in like `link:`: `xref:target[text]` produces
+     * the same [InlineRef] as the `<<target,text>>` shorthand. The target may be
+     * an id, or a path with an optional `#fragment`; empty brackets leave the
+     * text to whoever resolves the reference.
+     */
+    private fun tryParseXrefMacro(
+        text: String,
+        start: Int,
+        to: Int,
+        map: SegmentMap,
+        inCode: Boolean,
+    ): Pair<Inline, Int>? {
+        if (!text.startsWith("xref:", start)) return null
+        val targetStart = start + "xref:".length
+        var j = targetStart
+        while (j < to && text[j] != '[' && text[j] != ' ' && text[j] != '\n' && text[j] != ']') j++
+        if (j >= to || text[j] != '[' || j == targetStart) return null
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        val ref = InlineRef(
+            variant = RefVariant.XREF,
+            target = text.substring(targetStart, j),
+            inlines = if (close == j + 1) emptyList() else parseRange(text, j + 1, close, map, inCode),
             location = Location(map.position(start), map.position(close)),
         )
         return ref to (close + 1)

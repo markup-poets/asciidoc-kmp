@@ -22,7 +22,7 @@ acdc-asg-v1/block-attribute-substitutions	differ	differ	first difference at bloc
 acdc-asg-v1/block-metadata-eof-contexts	unsupported	unsupported	TableBlock
 acdc-asg-v1/block-metadata-eof-events	differ	differ	first difference at blocks[1].assignment
 acdc-asg-v1/block-metadata-eof-events-newline	differ	differ	first difference at blocks[1].assignment
-acdc-asg-v1/block-metadata-gaps-boundaries	differ	differ	first difference at blocks[0].blocks[1].id
+acdc-asg-v1/block-metadata-gaps-boundaries	differ	differ	first difference at blocks[0].blocks[1].id_location
 acdc-asg-v1/block-monotonic-coverage	unsupported	unsupported	TableBlock
 acdc-asg-v1/button-inline	unsupported	unsupported	inline macro btn
 acdc-asg-v1/callout-escaped	differ	differ	first difference at blocks[0].caption
@@ -71,16 +71,16 @@ acdc-asg-v1/compatibility-indented-contexts	unsupported	unsupported	inline macro
 acdc-asg-v1/compatibility-indented-styles	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-index-catalog-contexts	unsupported	unsupported	inline macro indexterm2
 acdc-asg-v1/compatibility-index-catalog-typography	unsupported	unsupported	inline macro indexterm2
-acdc-asg-v1/compatibility-inline-attribute-contexts	unsupported	unsupported	inline macro xref
+acdc-asg-v1/compatibility-inline-attribute-contexts	unsupported	unsupported	TableBlock
 acdc-asg-v1/compatibility-inline-attribute-effects	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-inline-attribute-order	differ	differ	first difference at attributes.space
 acdc-asg-v1/compatibility-inline-boundaries	differ	differ	first difference at blocks[1].inlines[1].inlines[0].name
 acdc-asg-v1/compatibility-inline-boundary-contexts	unsupported	unsupported	TableBlock
-acdc-asg-v1/compatibility-inline-escapes	unsupported	unsupported	inline macro kbd
+acdc-asg-v1/compatibility-inline-escapes	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-intrinsic-references	unsupported	unsupported	inline macro image
 acdc-asg-v1/compatibility-legacy-contexts	unsupported	unsupported	inline macro kbd
-acdc-asg-v1/compatibility-legacy-controls	unsupported	unsupported	inline macro xref
-acdc-asg-v1/compatibility-link-content	unsupported	unsupported	inline macro xref
+acdc-asg-v1/compatibility-legacy-controls	unsupported	unsupported	inline macro btn
+acdc-asg-v1/compatibility-link-content	unsupported	unsupported	inline macro image
 acdc-asg-v1/compatibility-link-contexts	unsupported	unsupported	TableBlock
 acdc-asg-v1/compatibility-list-contexts	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-list-principal	differ	differ	first difference at blocks[2].inlines[0].value
@@ -124,7 +124,7 @@ acdc-asg-v1/constrained-monospace-boundaries	differ	differ	first difference at b
 acdc-asg-v1/constrained-opening-boundaries	differ	differ	first difference at blocks[0].id
 acdc-asg-v1/constrained-quote-whitespace	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/content-attribute-preservation	unsupported	unsupported	inline macro footnote
-acdc-asg-v1/cross-reference-quoted-label-locations	unsupported	unsupported	inline macro xref
+acdc-asg-v1/cross-reference-quoted-label-locations	differ	differ	first difference at blocks[0].inlines[1].inlines[0].value
 acdc-asg-v1/curved-apostrophe-inline	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-asg-v1/curved-quotation-inline	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-asg-v1/curved-quotes	differ	differ	first difference at blocks[0].blocks[1].inlines[0].form
@@ -146,8 +146,8 @@ acdc-asg-v1/document-attribute-media-insertion	unsupported	unsupported	inline ma
 acdc-asg-v1/document-attributes-consumers	unsupported	unsupported	TableBlock
 acdc-asg-v1/document-attributes-nested	unsupported	unsupported	TableBlock
 acdc-asg-v1/document-attributes-values	differ	differ	first difference at attributes.max-include-depth
-acdc-asg-v1/document-reftext-context	unsupported	unsupported	inline macro xref
-acdc-asg-v1/document-reftext-precedence	unsupported	unsupported	inline macro xref
+acdc-asg-v1/document-reftext-context	differ	differ	first difference at attributes
+acdc-asg-v1/document-reftext-precedence	differ	differ	first difference at attributes
 acdc-asg-v1/document-title-anchor-reference	differ	differ	first difference at attributes
 acdc-asg-v1/document-title-with-inline-subtitle	differ	differ	first difference at header.subtitle
 acdc-asg-v1/document-with-admonition	differ	differ	first difference at blocks[0].form
@@ -206,8 +206,8 @@ acdc-asg-v1/index-term-parentheses	differ	differ	first difference at blocks[0].i
 acdc-asg-v1/index-term-relationships	unsupported	unsupported	inline macro indexterm2
 acdc-asg-v1/index-terms	unsupported	unsupported	inline macro indexterm2
 acdc-asg-v1/inline-anchor-location	differ	differ	first difference at blocks[0].blocks[0].inlines[0].value
-acdc-asg-v1/inline-attribute-passthroughs	unsupported	unsupported	inline macro xref
-acdc-asg-v1/inline-heavy	unsupported	unsupported	inline macro xref
+acdc-asg-v1/inline-attribute-passthroughs	unsupported	unsupported	inline macro image
+acdc-asg-v1/inline-heavy	unsupported	unsupported	inline macro indexterm
 acdc-asg-v1/inline-hyperlink-contexts	unsupported	unsupported	TableBlock
 acdc-asg-v1/inline-icon	unsupported	unsupported	inline macro icon
 acdc-asg-v1/inline-icon-metadata	unsupported	unsupported	inline macro icon
@@ -222,7 +222,7 @@ acdc-asg-v1/inline-passthrough-after-equals	unsupported	unsupported	inline macro
 acdc-asg-v1/inline-passthrough-metadata	unsupported	unsupported	TableBlock
 acdc-asg-v1/inline-span-id-locations	unsupported	unsupported	TableBlock
 acdc-asg-v1/inline-unicode-attributes	differ	differ	first difference at blocks[0].id
-acdc-asg-v1/inline-whitespace	unsupported	unsupported	inline macro xref
+acdc-asg-v1/inline-whitespace	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/keyboard-comma-only	unsupported	unsupported	inline macro kbd
 acdc-asg-v1/keyboard-inline	unsupported	unsupported	inline macro kbd
 acdc-asg-v1/keyboard-plus	unsupported	unsupported	inline macro kbd
@@ -301,12 +301,12 @@ acdc-asg-v1/subs-post-replacements-explicit	differ	differ	first difference at bl
 acdc-asg-v1/subs-quotes-explicit	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-asg-v1/subs-split-typography	unsupported	unsupported	inline macro prefix-indexterm2
 acdc-asg-v1/subs-split-typography-contexts	unsupported	unsupported	inline macro indexterm2
-acdc-asg-v1/subs-verbatim-links	unsupported	unsupported	inline macro xref
+acdc-asg-v1/subs-verbatim-links	differ	differ	first difference at blocks[0].caption
 acdc-asg-v1/subs-verbatim-precedence	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/subs-verbatim-quote-styles	differ	differ	first difference at blocks[0].id
 acdc-asg-v1/subs-verse-inline-content	unsupported	unsupported	inline macro footnote
-acdc-asg-v1/subs-xref-nested-footnotes	unsupported	unsupported	inline macro xref
-acdc-asg-v1/subs-xref-nested-footnotes-highlighting	unsupported	unsupported	inline macro xref
+acdc-asg-v1/subs-xref-nested-footnotes	differ	differ	first difference at blocks[0].blocks[0].caption
+acdc-asg-v1/subs-xref-nested-footnotes-highlighting	differ	differ	first difference at blocks[0].blocks[0].caption
 acdc-asg-v1/subscript-in-passthrough	pass	pass	
 acdc-asg-v1/subscript-inline	pass	pass	
 acdc-asg-v1/superscript-in-passthrough	pass	pass	text nodes joined
@@ -361,7 +361,7 @@ acdc-asg-v1/video-target-preservation	differ	differ	first difference at blocks[0
 acdc-upstream-asg/admonition-block	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/all-formatting-in-passthrough-constrained	pass	pass	
 acdc-upstream-asg/all-formatting-in-passthrough-unconstrained	pass	pass	
-acdc-upstream-asg/anchor-provenance	differ	differ	first difference at blocks[2].id
+acdc-upstream-asg/anchor-provenance	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/anchor-with-spaces	differ	differ	first difference at blocks[1].metadata.attributes.style
 acdc-upstream-asg/asg-core-content	differ	differ	first difference at blocks[0].blocks[0].metadata.attributes.title
 acdc-upstream-asg/author-from-attribute	pass	pass	
@@ -376,7 +376,7 @@ acdc-upstream-asg/block-metadata-eof-only-attributes	pass	pass
 acdc-upstream-asg/block-metadata-eof-only-title	pass	pass	
 acdc-upstream-asg/block-metadata-eof-shorthand	pass	differ	with locations: first difference at location[1].col
 acdc-upstream-asg/block-metadata-eof-title	pass	differ	with locations: first difference at location[1].col
-acdc-upstream-asg/block-metadata-gaps-sections	differ	differ	first difference at blocks[1].id
+acdc-upstream-asg/block-metadata-gaps-sections	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/body-only-output	pass	pass	
 acdc-upstream-asg/book-parts	pass	pass	
 acdc-upstream-asg/boolean-attribute-expansion	pass	pass	
@@ -418,10 +418,10 @@ acdc-upstream-asg/constrained-passthrough-plus-invalid	pass	pass
 acdc-upstream-asg/constrained-passthrough-plus-valid	pass	differ	text nodes joined; with locations: first difference at blocks[1].inlines[0].location[1].col
 acdc-upstream-asg/cross-reference-basic	pass	pass	
 acdc-upstream-asg/cross-reference-custom-text	pass	pass	
-acdc-upstream-asg/cross-reference-simple	unsupported	unsupported	inline macro xref
-acdc-upstream-asg/cross-reference-xref-macro	unsupported	unsupported	inline macro xref
-acdc-upstream-asg/cross-reference-xref-macro-path-fragment	unsupported	unsupported	inline macro xref
-acdc-upstream-asg/cross-reference-xref-macro-with-fragment	unsupported	unsupported	inline macro xref
+acdc-upstream-asg/cross-reference-simple	pass	pass	
+acdc-upstream-asg/cross-reference-xref-macro	pass	pass	
+acdc-upstream-asg/cross-reference-xref-macro-path-fragment	pass	pass	
+acdc-upstream-asg/cross-reference-xref-macro-with-fragment	pass	pass	
 acdc-upstream-asg/delimited-block	pass	pass	text nodes joined
 acdc-upstream-asg/delimited-block-with-header	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/delimited-block-with-identical-inner-delimited-symbol	pass	differ	with locations: first difference at blocks[0].inlines[0].location[1].col
@@ -471,18 +471,18 @@ acdc-upstream-asg/document-with-two-video-ids	differ	differ	first difference at 
 acdc-upstream-asg/dots-in-link-text	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/empty	pass	pass	
 acdc-upstream-asg/escaped-character-replacements	pass	pass	text nodes joined
-acdc-upstream-asg/escaped-cross-reference	differ	differ	first difference at blocks[0].inlines[0].value
+acdc-upstream-asg/escaped-cross-reference	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-endif-directive	differ	differ	first difference at blocks[0].metadata.attributes.language
 acdc-upstream-asg/escaped-formatting-constrained	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-formatting-unconstrained	differ	differ	first difference at blocks[0].inlines[0].value
-acdc-upstream-asg/escaped-macros	unsupported	unsupported	inline macro xref
+acdc-upstream-asg/escaped-macros	pass	pass	text nodes joined
 acdc-upstream-asg/hard-wrap-attribute-values	pass	pass	
 acdc-upstream-asg/hardbreaks-verbatim-contexts	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/header-attribute-references	pass	pass	
-acdc-upstream-asg/header-boundary-anchor-blank	differ	differ	first difference at blocks[0].id
+acdc-upstream-asg/header-boundary-anchor-blank	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/header-boundary-atomic-comment	pass	pass	
 acdc-upstream-asg/header-boundary-attribute-before-title	pass	pass	
-acdc-upstream-asg/header-boundary-attribute-list-blank	differ	differ	first difference at blocks[0].id
+acdc-upstream-asg/header-boundary-attribute-list-blank	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/header-boundary-attribute-list-block-title	differ	differ	first difference at blocks[0].title[0].value
 acdc-upstream-asg/header-boundary-block-title-above-title	differ	differ	first difference at blocks[0].title[0].value
 acdc-upstream-asg/header-boundary-book-part	pass	pass	
@@ -548,8 +548,8 @@ acdc-upstream-asg/monospace-with-nested-formatting	pass	pass
 acdc-upstream-asg/monospace-with-quotes-inside	pass	pass	
 acdc-upstream-asg/multiline-description	pass	pass	
 acdc-upstream-asg/multiple-contiguous-and-nested-sections-with-multiple-paragraphs	pass	pass	
-acdc-upstream-asg/natural-title-cross-references	differ	differ	first difference at blocks[0].inlines[1].target
-acdc-upstream-asg/natural-title-cross-references-with-passthrough	differ	differ	first difference at blocks[0].inlines[1].target
+acdc-upstream-asg/natural-title-cross-references	pass	differ	with locations: first difference at blocks[6].metadata.location[1].col
+acdc-upstream-asg/natural-title-cross-references-with-passthrough	differ	differ	first difference at blocks[0].inlines[5].target
 acdc-upstream-asg/nested-description-lists	pass	pass	
 acdc-upstream-asg/nested-list-with-parent-continuation	differ	differ	first difference at blocks[1].blocks[1].items[0].blocks[0].items[2].blocks[0].inlines[0].value
 acdc-upstream-asg/nested-ordered-in-unordered	pass	differ	with locations: first difference at blocks[0].items[0].blocks[0].items[1].location[0].col
@@ -659,4 +659,4 @@ acdc-upstream-asg/video-dimensions	differ	differ	first difference at blocks[0].m
 acdc-upstream-asg/with-setext-block-metadata-gaps	differ	differ	first difference at blocks[1].inlines[0].value
 acdc-upstream-asg/with-setext-description-list-vs-section	differ	differ	first difference at blocks[3].inlines[0].value
 acdc-upstream-asg/xref-include-target	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
-acdc-upstream-asg/xref-partial-sources	unsupported	unsupported	inline macro xref
+acdc-upstream-asg/xref-partial-sources	pass	differ	with locations: first difference at blocks[3].metadata.location[1].col

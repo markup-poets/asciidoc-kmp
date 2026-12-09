@@ -536,13 +536,16 @@ class BlockTreeParser {
          * (left unconsumed for the caller). With [stopAtEndif] an `endif::[]`
          * line also ends the run (left for the enclosing conditional).
          */
+        /** Metadata lines read by a section's run that belong to the heading which ended that run. */
+        private var carriedMetadata: BlockMetadata? = null
+
         fun parseBlocks(stopHeadingLevel: Int?, closingDelimiter: String?, stopAtEndif: Boolean = false): List<Block> {
             val blocks = mutableListOf<Block>()
             var pending: BlockMetadata? = null
             while (!reader.eof) {
                 val line = reader.peek()
                 if (line.isBlank()) {
-                    pending = null // metadata only attaches to an adjacent block
+                    // Blank lines do not detach pending metadata: it attaches to the next block.
                     reader.next()
                     continue
                 }
@@ -673,9 +676,14 @@ class BlockTreeParser {
                         pending = null
                         continue
                     }
-                    if (stopHeadingLevel != null && level <= stopHeadingLevel) return blocks
+                    if (stopHeadingLevel != null && level <= stopHeadingLevel) {
+                        // The heading belongs to an enclosing run; so does the metadata above it.
+                        carriedMetadata = pending
+                        return blocks
+                    }
                     blocks += parseSection(heading, pending, stopAtEndif)
-                    pending = null
+                    pending = carriedMetadata
+                    carriedMetadata = null
                     continue
                 }
 
@@ -1878,6 +1886,8 @@ class BlockTreeParser {
                 flush()
                 if (style.isNotEmpty() || positional.isNotEmpty()) positional.add(0, style.toString())
             }
+            // `[id=name]` is the long form of `[#name]`.
+            named.remove("id")?.takeIf { it.isNotEmpty() }?.let { if (id == null) id = it }
             return BlockMetadata(
                 positional = positional,
                 named = named,

@@ -88,4 +88,26 @@ class AsgExportProfileTest {
         val decoded = AsgDocumentJsonDeserializer().deserializeDocument(json)
         assertEquals(json, serializer.serializeDocument(decoded))
     }
+
+    private fun targets(source: String, profile: AsgExportProfile): List<String> =
+        blocks(source, profile).first()["inlines"]!!.jsonArray.map { it.jsonObject }
+            .filter { it["name"]?.jsonPrimitive?.content == "ref" }
+            .map { it["target"]!!.jsonPrimitive.content }
+
+    @Test
+    fun referenceBySectionTitlePointsAtTheSectionId() {
+        val source = "<<Second Part>>, <<Named>>, <<named-id>>, <<Missing One>>\n\n== Second Part\n\n[#named-id]\n== Named"
+        for (profile in AsgExportProfile.entries) {
+            assertEquals(listOf("_second_part", "named-id", "named-id", "Missing One"), targets(source, profile))
+        }
+        val (_, second, named) = blocks(source, AsgExportProfile.TCK)
+        assertEquals("_second_part", second.id())
+        assertEquals("named-id", named.id())
+    }
+
+    @Test
+    fun anIdWinsOverATitleWithTheSameText() {
+        val source = "<<intro>>\n\n== intro\n\n[#intro]\n== Other"
+        assertEquals(listOf("intro"), targets(source, AsgExportProfile.FULL))
+    }
 }
