@@ -357,7 +357,7 @@ acdc-asg-v1/ui-content-attributes	unsupported	unsupported	inline macro btn
 acdc-asg-v1/url-macro	differ	differ	first difference at blocks[1].inlines[1].inlines[0].value
 acdc-asg-v1/verbatim-whitespace	differ	differ	first difference at blocks[0].blocks[0].caption
 acdc-asg-v1/verse-with-attribution	differ	differ	first difference at blocks[0].attribution
-acdc-asg-v1/video-target-preservation	differ	differ	first difference at blocks[1].metadata.attributes.poster
+acdc-asg-v1/video-target-preservation	differ	differ	first difference at blocks[3].assignment
 acdc-upstream-asg/admonition-block	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/all-formatting-in-passthrough-constrained	pass	pass	
 acdc-upstream-asg/all-formatting-in-passthrough-unconstrained	pass	pass	
@@ -465,9 +465,9 @@ acdc-upstream-asg/document-header-nonstandard-author	pass	pass
 acdc-upstream-asg/document-title-with-attributes	pass	pass	
 acdc-upstream-asg/document-title-with-bold	pass	pass	
 acdc-upstream-asg/document-title-with-inline-markup	pass	pass	
-acdc-upstream-asg/document-with-page-breaks	differ	differ	first difference at blocks[2].name
+acdc-upstream-asg/document-with-page-breaks	pass	pass	
 acdc-upstream-asg/document-with-toc-block	pass	differ	with locations: first difference at blocks[0].location[1].col
-acdc-upstream-asg/document-with-two-video-ids	differ	differ	first difference at blocks[0].metadata.attributes.poster
+acdc-upstream-asg/document-with-two-video-ids	pass	pass	
 acdc-upstream-asg/dots-in-link-text	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/empty	pass	pass	
 acdc-upstream-asg/escaped-character-replacements	pass	pass	text nodes joined
@@ -562,8 +562,8 @@ acdc-upstream-asg/ordered-list-numbered-siblings	pass	pass
 acdc-upstream-asg/ordered-list-with-checkmarks	pass	pass	
 acdc-upstream-asg/ordered-list-with-explicit-continuation	pass	differ	with locations: first difference at blocks[0].items[0].blocks[0].metadata.location[1].col
 acdc-upstream-asg/ordinary-description-attachment-modes	differ	differ	first difference at blocks[0].items[0].blocks[0].items[0].blocks[0].inlines[0].value
-acdc-upstream-asg/page-break-eof	differ	differ	first difference at blocks[3].name
-acdc-upstream-asg/page-break-with-attributes	differ	differ	first difference at blocks[1].metadata
+acdc-upstream-asg/page-break-eof	differ	differ	first difference at blocks[6].metadata
+acdc-upstream-asg/page-break-with-attributes	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/paragraph-followed-by-listing-block	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/paragraph-roles	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/paragraph-with-literal-attribute	differ	differ	first difference at blocks[0].metadata
@@ -636,7 +636,7 @@ acdc-upstream-asg/subs-url-opening-boundaries	unsupported	unsupported	inline mac
 acdc-upstream-asg/subs-verbatim-quotes-order	differ	differ	first difference at blocks[1].blocks[0].inlines[4].value
 acdc-upstream-asg/test-noblanks	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/test-sep	pass	pass	
-acdc-upstream-asg/thematic-break-with-title	differ	differ	first difference at blocks[0].title
+acdc-upstream-asg/thematic-break-with-title	differ	differ	first difference at blocks[0].metadata
 acdc-upstream-asg/titled-list-with-nested	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/toc-empty-brackets	pass	differ	with locations: first difference at blocks[0].location[1].col
 acdc-upstream-asg/toc-with-attribute-substitution	pass	differ	with locations: first difference at blocks[0].location[1].col
@@ -654,7 +654,7 @@ acdc-upstream-asg/url-macro-url-display-text	differ	differ	first difference at b
 acdc-upstream-asg/utf8-box-drawing	pass	pass	text nodes joined
 acdc-upstream-asg/utf8-cjk-text	pass	pass	
 acdc-upstream-asg/utf8-multibyte-emoji	pass	differ	with locations: first difference at blocks[0].blocks[0].inlines[0].location[1].col
-acdc-upstream-asg/video-comprehensive	differ	differ	first difference at blocks[9].blocks[0].metadata.attributes.poster
+acdc-upstream-asg/video-comprehensive	pass	differ	with locations: first difference at blocks[6].blocks[0].metadata.location[1].col
 acdc-upstream-asg/video-dimensions	differ	differ	first difference at blocks[0].metadata.attributes.$1
 acdc-upstream-asg/with-setext-block-metadata-gaps	pass	pass	
 acdc-upstream-asg/with-setext-description-list-vs-section	pass	pass	

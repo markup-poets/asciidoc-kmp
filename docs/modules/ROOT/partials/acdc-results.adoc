@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|243
-|146
-|57
+|247
+|148
+|53
 |2
 |0
 
@@ -602,9 +602,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`document-with-page-breaks`
-|differ
-|differ
-|first difference at blocks[2].name
+|pass
+|pass
+|
 
 |`document-with-toc-block`
 |pass
@@ -612,9 +612,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].location[1].col
 
 |`document-with-two-video-ids`
-|differ
-|differ
-|first difference at blocks[0].metadata.attributes.poster
+|pass
+|pass
+|
 
 |`dots-in-link-text`
 |differ
@@ -1089,12 +1089,12 @@ Unsupported, by the first construct the adapter refused:
 |`page-break-eof`
 |differ
 |differ
-|first difference at blocks[3].name
+|first difference at blocks[6].metadata
 
 |`page-break-with-attributes`
+|pass
 |differ
-|differ
-|first difference at blocks[1].metadata
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`paragraph-followed-by-listing-block`
 |pass
@@ -1459,7 +1459,7 @@ Unsupported, by the first construct the adapter refused:
 |`thematic-break-with-title`
 |differ
 |differ
-|first difference at blocks[0].title
+|first difference at blocks[0].metadata
 
 |`titled-list-with-nested`
 |pass
@@ -1547,9 +1547,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].blocks[0].inlines[0].location[1].col
 
 |`video-comprehensive`
+|pass
 |differ
-|differ
-|first difference at blocks[9].blocks[0].metadata.attributes.poster
+|with locations: first difference at blocks[6].blocks[0].metadata.location[1].col
 
 |`video-dimensions`
 |differ
@@ -3390,7 +3390,7 @@ Unsupported, by the first construct the adapter refused:
 |`video-target-preservation`
 |differ
 |differ
-|first difference at blocks[1].metadata.attributes.poster
+|first difference at blocks[3].assignment
 
 |===
 ====

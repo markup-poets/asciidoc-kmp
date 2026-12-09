@@ -106,6 +106,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaks.** `BreakBlock` has `metadata`: attribute, anchor and title lines
+  above a thematic or page break are kept and exported. The Markdown forms
+  `---`, `- - -`, `***`, `* * *`, `___` and `_ _ _` are thematic breaks, and a
+  line of more than three `<` is a page break, as in Asciidoctor. `- - -` was
+  a list item before.
+- **Video macro attributes in the ASG export.** The positional attributes of
+  `video::` are written as `poster`, `width` and `height`
+  (`video::id[youtube]` has `poster: youtube`, not `style`). The parsed tree
+  is unchanged.
 - **`toc` attribute split as in Asciidoctor.** A position named in `:toc:` is
   moved out of it: `:toc: macro` gives `toc` empty, `toc-placement: macro`
   and `toc-position: content`; `preamble` likewise; `left` and `right` give
