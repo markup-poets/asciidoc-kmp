@@ -202,6 +202,7 @@ enum class BreakVariant(val asgName: String) {
 data class BreakBlock(
     val variant: BreakVariant,
     override val location: Location? = null,
+    val metadata: BlockMetadata? = null,
 ) : Block
 
 enum class BlockMacroName(val asgName: String) {

@@ -15,6 +15,7 @@ import org.markup.poet.asciidoc.asg.AsgDocument
 import org.markup.poet.asciidoc.asg.BibliographyEntryBlock
 import org.markup.poet.asciidoc.asg.Block
 import org.markup.poet.asciidoc.asg.BlockMacro
+import org.markup.poet.asciidoc.asg.BlockMacroName
 import org.markup.poet.asciidoc.asg.BlockMetadata
 import org.markup.poet.asciidoc.asg.BreakBlock
 import org.markup.poet.asciidoc.asg.CommentBlock
@@ -311,14 +312,15 @@ class AsgDocumentJsonSerializer(
             put("name", "break")
             put("type", "block")
             put("variant", block.variant.asgName)
-            addLocation(block.location)
+            addMetadata(block.metadata)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is BlockMacro -> buildJsonObject {
             put("name", block.name.asgName)
             put("type", "block")
             put("form", "macro")
             block.target?.let { put("target", it) }
-            addMetadata(block.metadata)
+            addMetadata(if (block.name == BlockMacroName.VIDEO) videoMetadata(block.metadata) else block.metadata)
             addLocation(withMetadataLines(block.location, block.metadata))
         }
         is DiscreteHeading -> buildJsonObject {
@@ -411,6 +413,20 @@ class AsgDocumentJsonSerializer(
             }
             addLocation(metadata.location)
         })
+    }
+
+    /**
+     * The positional attributes of a video macro are its poster, width and height:
+     * `video::id[youtube,640,480]`. The poster takes the place of the style; width and
+     * height are also named, unless the macro names them itself.
+     */
+    private fun videoMetadata(metadata: BlockMetadata?): BlockMetadata? {
+        val positional = metadata?.positional?.takeIf { it.isNotEmpty() } ?: return metadata
+        val named = LinkedHashMap<String, String>()
+        positional[0].takeIf { it.isNotEmpty() }?.let { named["poster"] = it }
+        positional.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { named["width"] = it }
+        positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["height"] = it }
+        return metadata.copy(positional = listOf("") + positional.drop(1), named = named + metadata.named)
     }
 
     /** A block starts at the first of its metadata lines (title, attribute and anchor lines). */

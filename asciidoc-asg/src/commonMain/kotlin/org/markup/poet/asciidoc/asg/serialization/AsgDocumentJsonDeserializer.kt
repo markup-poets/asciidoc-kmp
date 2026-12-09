@@ -167,6 +167,7 @@ class AsgDocumentJsonDeserializer {
                 variant = breakVariants[obj.string("variant")]
                     ?: throw IllegalArgumentException("Unknown break variant '${obj.string("variant")}'"),
                 location = locationOf(obj),
+                metadata = metadataFromJson(obj),
             )
             else -> throw IllegalArgumentException("Unknown ASG block name '$name'")
         }

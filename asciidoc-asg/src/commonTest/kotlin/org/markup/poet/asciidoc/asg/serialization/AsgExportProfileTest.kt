@@ -110,4 +110,28 @@ class AsgExportProfileTest {
         val source = "<<intro>>\n\n== intro\n\n[#intro]\n== Other"
         assertEquals(listOf("intro"), targets(source, AsgExportProfile.FULL))
     }
+
+    @Test
+    fun videoPositionalAttributesArePosterWidthAndHeight() {
+        fun attributes(source: String) =
+            blocks(source, AsgExportProfile.TCK).single()["metadata"]!!.jsonObject["attributes"]!!.jsonObject
+                .mapValues { it.value.jsonPrimitive.content }
+        assertEquals(mapOf("poster" to "youtube"), attributes("video::abc[youtube]"))
+        assertEquals(
+            mapOf("$1" to "300", "$2" to "400", "poster" to "Alt", "width" to "300", "height" to "400"),
+            attributes("video::a.mp4[Alt,300,400]"),
+        )
+        assertEquals(
+            mapOf("$1" to "300", "poster" to "Alt", "width" to "500"),
+            attributes("video::a.mp4[Alt,300,width=500]"),
+        )
+        assertEquals(mapOf("style" to "x"), attributes("audio::a.mp3[x]"))
+    }
+
+    @Test
+    fun breakIsExportedWithItsMetadata() {
+        val block = blocks("[#last.print]\n<<<", AsgExportProfile.TCK).single()
+        assertEquals("last", block.id())
+        assertEquals("print", block["metadata"]!!.jsonObject["roles"]!!.jsonArray.single().jsonPrimitive.content)
+    }
 }

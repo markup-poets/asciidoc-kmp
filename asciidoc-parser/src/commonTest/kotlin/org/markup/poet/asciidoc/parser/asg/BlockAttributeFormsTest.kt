@@ -1,6 +1,8 @@
 package org.markup.poet.asciidoc.parser.asg
 
 import org.markup.poet.asciidoc.asg.BlockMacro
+import org.markup.poet.asciidoc.asg.BreakBlock
+import org.markup.poet.asciidoc.asg.BreakVariant
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.plainText
@@ -82,5 +84,28 @@ class BlockAttributeFormsTest {
     fun listingWithOneEmptyLineHasNoText() {
         assertTrue(leaf("----\n\n----").inlines.isEmpty())
         assertEquals("\n", assertIs<InlineText>(leaf("----\n\n\n----").inlines.single()).value)
+    }
+
+    @Test
+    fun markdownThematicBreaksAndLongPageBreaks() {
+        val source = "---\n\n- - -\n\n***\n\n* * *\n\n___\n\n''''\n\n<<<\n\n<<<<"
+        val breaks = parser.parseDocument(source).blocks.map { assertIs<BreakBlock>(it).variant }
+        assertEquals(List(6) { BreakVariant.THEMATIC } + List(2) { BreakVariant.PAGE }, breaks)
+    }
+
+    @Test
+    fun listItemsAndTextAreNotBreaks() {
+        val blocks = parser.parseDocument("- - - text\n\n-- -\n\n<<< after").blocks
+        assertTrue(blocks.none { it is BreakBlock })
+    }
+
+    @Test
+    fun breakKeepsItsAttributeLines() {
+        val block = assertIs<BreakBlock>(parser.parseDocument(".Last page\n[#last.print,page-layout=landscape]\n<<<").blocks.single())
+        assertEquals("last", block.metadata?.id)
+        assertEquals(listOf("print"), block.metadata?.roles)
+        assertEquals(mapOf("page-layout" to "landscape"), block.metadata?.named)
+        assertEquals("Last page", plainText(block.metadata!!.title!!))
+        assertNull(assertIs<BreakBlock>(parser.parseDocument("'''").blocks.single()).metadata)
     }
 }

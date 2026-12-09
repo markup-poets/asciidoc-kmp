@@ -141,12 +141,13 @@ class BlockTreeParser {
         // `[attributes]`, or a block anchor `[[id]]` / `[[id,reference text]]`.
         val blockAttributeRegex = Regex("""^\[(\[[^\[\],]+(?:,[^\[\]]*)?\]|[^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
-        val thematicBreakRegex = Regex("""^'{3,}$""")
+        // `'''` (three or more), or the Markdown forms `---`, `- - -`, `***`, `* * *`, `___`, `_ _ _`.
+        val thematicBreakRegex = Regex("""^(?:'{3,}| {0,3}([-*_])( *)\1\2\1)$""")
+        val pageBreakRegex = Regex("""^<{3,}$""")
 
         // A comment block is delimited by lines of four or more slashes.
         val commentDelimiterRegex = Regex("""^/{4,}$""")
         val blockMacroRegex = Regex("""^([a-z][a-z0-9_-]*)::([^\[\s]*)\[([^\]]*)\]$""")
-        const val PAGE_BREAK = "<<<"
 
         // Processing directives (block level). These share the block-macro shape
         // (`name::target[attrs]`) and must be recognized before the generic
@@ -621,12 +622,13 @@ class BlockTreeParser {
                     continue
                 }
 
-                if (thematicBreakRegex.matches(line) || line == PAGE_BREAK) {
+                if (thematicBreakRegex.matches(line) || pageBreakRegex.matches(line)) {
                     val lineIndex = reader.index
                     reader.next()
                     blocks += BreakBlock(
-                        variant = if (line == PAGE_BREAK) BreakVariant.PAGE else BreakVariant.THEMATIC,
+                        variant = if (line.startsWith("<")) BreakVariant.PAGE else BreakVariant.THEMATIC,
                         location = lineLocation(lineIndex),
+                        metadata = pending,
                     )
                     pending = null
                     continue
@@ -780,7 +782,7 @@ class BlockTreeParser {
 
         private fun isStructuralLine(line: String): Boolean =
             isDelimiterLine(line) || sectionHeadingMatch(line) != null || listItemRegex.matches(line) ||
-                thematicBreakRegex.matches(line) || line == PAGE_BREAK ||
+                thematicBreakRegex.matches(line) || pageBreakRegex.matches(line) ||
                 isDirectiveLine(line) || calloutItemRegex.matches(line) ||
                 tableDelimiterRegex.matches(line) || commentDelimiterRegex.matches(line)
 
