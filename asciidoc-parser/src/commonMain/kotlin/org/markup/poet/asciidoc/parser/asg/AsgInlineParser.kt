@@ -481,9 +481,18 @@ class AsgInlineParser(
         if (close < 0 || close >= to) return null
         val name = text.substring(start + 1, close)
         if (!attributeNameRegex.matches(name)) return null
-        val value = attributes[name] ?: return null
-        if (value.isEmpty()) return emptyList<Inline>() to (close + 1) // set, without a value
         val location = Location(map.position(start), map.position(close))
+        val value = attributes[name] ?: run {
+            // Not set in the document: one of the attributes every document has.
+            val builtIn = builtInAttributes[name] ?: return null
+            val nodes = when {
+                builtIn.isEmpty() -> emptyList()
+                name in rawBuiltInAttributes -> listOf(InlineRaw(InlineRaw.PASSTHROUGH, builtIn, location))
+                else -> listOf(InlineText(value = builtIn, location = location))
+            }
+            return nodes to (close + 1)
+        }
+        if (value.isEmpty()) return emptyList<Inline>() to (close + 1) // set, without a value
         val plain = listOf(InlineText(value = value, location = location))
         if (value.none { it in valueMarkupChars }) return plain to (close + 1)
 
@@ -496,6 +505,26 @@ class AsgInlineParser(
         val nodes = if (parsed.size == 1 && parsed[0] is InlineText) plain else parsed.map { relocate(it, location) }
         return nodes to (close + 1)
     }
+
+    /**
+     * The attributes Asciidoctor defines for every document: characters that are hard to
+     * write because they are markup, and `authorcount`, which is 0 without an author line.
+     * A document attribute of the same name wins.
+     */
+    private val builtInAttributes = mapOf(
+        "empty" to "", "blank" to "", "sp" to " ", "nbsp" to "\u00A0", "zwsp" to "\u200B", "wj" to "\u2060",
+        "apos" to "'", "quot" to "\"", "lsquo" to "\u2018", "rsquo" to "\u2019", "ldquo" to "\u201C", "rdquo" to "\u201D",
+        "deg" to "\u00B0", "brvbar" to "\u00A6", "amp" to "&", "lt" to "<", "gt" to ">",
+        "plus" to "+", "pp" to "++", "cpp" to "C++", "cxx" to "C++", "vbar" to "|", "startsb" to "[", "endsb" to "]",
+        "caret" to "^", "asterisk" to "*", "tilde" to "~", "backslash" to "\\", "backtick" to "`",
+        "two-colons" to "::", "two-semicolons" to ";;", "authorcount" to "0",
+    )
+
+    /** Built-in attributes whose value is markup characters: they reach the output as written. */
+    private val rawBuiltInAttributes = setOf(
+        "sp", "plus", "pp", "cpp", "cxx", "vbar", "startsb", "endsb", "caret", "asterisk", "tilde", "backslash", "backtick",
+        "two-colons", "two-semicolons",
+    )
 
     /** Characters that can start inline markup in an attribute value. */
     private val valueMarkupChars = setOf('*', '_', '`', '#', '~', '^', '<', ':', '{', '\\')

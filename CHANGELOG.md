@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Built-in attributes.** `{empty}`, `{blank}`, `{sp}`, `{nbsp}`, `{zwsp}`,
+  `{wj}`, `{apos}`, `{quot}`, the curly quotes, `{deg}`, `{brvbar}`, `{amp}`,
+  `{lt}`, `{gt}`, `{plus}`, `{pp}`, `{cpp}`, `{vbar}`, `{startsb}`,
+  `{endsb}`, `{caret}`, `{asterisk}`, `{tilde}`, `{backslash}`,
+  `{backtick}`, `{two-colons}` and `{two-semicolons}` are replaced without
+  being defined, as in Asciidoctor. Markup characters come out as written
+  and are not parsed as markup. `{authorcount}` is `0` in a document without
+  an author line. A document attribute of the same name wins.
 - **Export profiles for the ASG JSON.** `AsgDocumentJsonSerializer` takes an
   `AsgExportProfile`. `FULL` writes an `id` for every section and discrete
   heading, generated the way Asciidoctor does (`== Section 1` gets
@@ -106,6 +114,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Description-list terms without a description** share the description of
+  the next term: `One::` followed by `Two:: text` is one item with two terms,
+  as in Asciidoctor. Before, `One` was an item of its own.
 - **Breaks.** `BreakBlock` has `metadata`: attribute, anchor and title lines
   above a thematic or page break are kept and exported. The Markdown forms
   `---`, `- - -`, `***`, `* * *`, `___` and `_ _ _` are thematic breaks, and a

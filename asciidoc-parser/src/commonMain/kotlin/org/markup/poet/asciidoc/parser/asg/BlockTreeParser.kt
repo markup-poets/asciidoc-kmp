@@ -1705,12 +1705,15 @@ class BlockTreeParser {
                     inlineParser.parse(principalLines.joinToString("\n") { it.text }, segmentMapOf(principalLines))
                 }
                 val lastLineIndex = principalLines.lastOrNull()?.lineIndex ?: termLineIndex
+                // A term without a description shares the description of the term after it.
+                val shared = items.lastOrNull()?.takeIf { it.principal.isEmpty() && it.blocks.isEmpty() }
+                if (shared != null) items.removeAt(items.size - 1)
                 items += DListItem(
                     marker = itemMarker,
-                    terms = listOf(term),
+                    terms = (shared?.terms ?: emptyList()) + listOf(term),
                     principal = principal,
                     location = Location(
-                        Position(termLineIndex + 1, termStart + 1),
+                        shared?.location?.start ?: Position(termLineIndex + 1, termStart + 1),
                         Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                     ),
                 )

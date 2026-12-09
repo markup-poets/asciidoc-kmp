@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|247
-|148
-|53
+|250
+|150
+|50
 |2
 |0
 
@@ -189,12 +189,12 @@ Unsupported, by the first construct the adapter refused:
 |`character-replacement-attributes`
 |differ
 |differ
-|first difference at blocks[0].inlines[0].value
+|first difference at blocks[15].inlines[0].value
 
 |`character-replacement-empty`
 |differ
 |differ
-|first difference at blocks[0].items[0].principal[0]
+|first difference at blocks[0].items[0].principal
 
 |`comment-block-style`
 |differ
@@ -447,9 +447,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`description-list-empty-description`
-|differ
-|differ
-|first difference at blocks[0].items[0].principal
+|pass
+|pass
+|
 
 |`description-list-explicit-continuation`
 |pass
@@ -787,9 +787,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[1].blocks[0].inlines[0].value
 
 |`header-metadata-no-author`
-|differ
-|differ
-|first difference at blocks[1].blocks[0].inlines[0].value
+|pass
+|pass
+|
 
 |`header-partial-attribute-refs`
 |pass
@@ -887,9 +887,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[1].items[0].blocks[0].inlines[0].value
 
 |`list-dangling-continuation`
+|pass
 |differ
-|differ
-|first difference at blocks[0].items[1].principal[0]
+|with locations: first difference at blocks[0].items[1].location[1].line
 
 |`list-followed-by-paragraph`
 |pass
@@ -1339,7 +1339,7 @@ Unsupported, by the first construct the adapter refused:
 |`subs-inline-whitespace`
 |differ
 |differ
-|first difference at blocks[1].blocks[0].inlines[1].inlines[0].value
+|first difference at blocks[1].blocks[2].inlines[0].value
 
 |`subs-link-label-brackets`
 |differ
