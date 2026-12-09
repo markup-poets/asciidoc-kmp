@@ -62,7 +62,7 @@ class SegmentMap(
  * undefined references stay literal text.
  */
 class AsgInlineParser(
-    private val attributes: Map<String, String> = emptyMap(),
+    internal val attributes: Map<String, String> = emptyMap(),
 ) {
 
     private val spanDelimiters = mapOf(

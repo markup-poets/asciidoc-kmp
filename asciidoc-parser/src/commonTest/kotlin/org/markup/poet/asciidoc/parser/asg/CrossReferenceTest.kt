@@ -78,9 +78,9 @@ class CrossReferenceTest {
 
     @Test
     fun idAttributeIsNotKeptAsNamedAttribute() {
-        val block = assertIs<LeafBlock>(parser.parseDocument("[id=p1,role=lead]\nText").blocks.single())
+        val block = assertIs<LeafBlock>(parser.parseDocument("[id=p1,cols=2]\nText").blocks.single())
         assertEquals("p1", block.metadata?.id)
-        assertEquals(mapOf("role" to "lead"), block.metadata?.named)
+        assertEquals(mapOf("cols" to "2"), block.metadata?.named)
     }
 
     @Test
