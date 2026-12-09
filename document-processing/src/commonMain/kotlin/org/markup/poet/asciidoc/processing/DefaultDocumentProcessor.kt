@@ -319,7 +319,10 @@ class DefaultDocumentProcessor(
         // OR the document itself carries a `:toc:` attribute (asciidoctor
         // semantics); the attribute value picks the placement, the `toclevels`
         // attribute overrides the configured depth.
-        val tocAttribute = currentDoc.attributes["toc"]?.trim()?.lowercase()
+        // The parser moves a position named in `toc` to `toc-placement`; a document built by hand may still carry it in `toc`.
+        val tocAttribute = currentDoc.attributes["toc"]?.let { toc ->
+            currentDoc.attributes["toc-placement"]?.takeIf { it.isNotEmpty() && it != "auto" } ?: toc
+        }?.trim()?.lowercase()
         if ((config.enableTocGeneration || tocAttribute != null) && !shouldHalt) {
             try {
                 val tocDepth = currentDoc.attributes["toclevels"]?.trim()?.toIntOrNull()

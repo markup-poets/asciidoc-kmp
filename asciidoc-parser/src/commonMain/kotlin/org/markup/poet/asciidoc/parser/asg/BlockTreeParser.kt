@@ -316,6 +316,7 @@ class BlockTreeParser {
                     // No header at all: comments above the body stay body content.
                     reader.index = startIndex
                 }
+                addTocAttributes(attributes)
                 addManpageAttributes(attributes, title = null)
                 return ParsedHeader(null, attributes, unset)
             }
@@ -400,8 +401,37 @@ class BlockTreeParser {
                 ),
                 authors = authors,
             )
+            addTocAttributes(attributes)
             addManpageAttributes(attributes, titleText)
             return ParsedHeader(header, attributes, unset)
+        }
+
+        /**
+         * Splits a `toc` value that names a position, as Asciidoctor does: `toc` itself becomes
+         * empty, `toc-placement` says whether the table of contents is placed automatically or at
+         * the preamble or the `toc::[]` macro, and `toc-position` says where. `:toc:` without a
+         * value and no `toc-position` is left alone.
+         */
+        private fun addTocAttributes(attributes: MutableMap<String, String>) {
+            val toc = attributes["toc"] ?: return
+            val placement = attributes["toc-placement"]?.takeIf { it.isNotEmpty() && it != "auto" }
+            val position = (placement ?: attributes["toc-position"]?.takeIf { it.isNotEmpty() } ?: toc).ifEmpty { return }
+            attributes["toc"] = ""
+            attributes["toc-placement"] = "auto"
+            when (position) {
+                "left", "<", "&lt;" -> attributes["toc-position"] = "left"
+                "right", ">", "&gt;" -> attributes["toc-position"] = "right"
+                "top", "^" -> attributes["toc-position"] = "top"
+                "bottom", "v" -> attributes["toc-position"] = "bottom"
+                "preamble", "macro" -> {
+                    attributes["toc-position"] = "content"
+                    attributes["toc-placement"] = position
+                }
+                else -> attributes.remove("toc-position")
+            }
+            if (attributes["toc-position"] == "left" || attributes["toc-position"] == "right") {
+                if ("toc-class" !in attributes) attributes["toc-class"] = "toc2"
+            }
         }
 
         /**
@@ -573,7 +603,8 @@ class BlockTreeParser {
                 if (blockAttribute != null) {
                     pending = mergeMetadata(
                         pending,
-                        parseBlockAttributes(blockAttribute.groupValues[1]).copy(location = lineLocation(reader.index)),
+                        withNamedTitle(parseBlockAttributes(blockAttribute.groupValues[1]), line, reader.index)
+                            .copy(location = lineLocation(reader.index)),
                     )
                     reader.next()
                     continue
@@ -647,7 +678,12 @@ class BlockTreeParser {
                     val lineIndex = reader.index
                     reader.next()
                     val target = blockMacro.groupValues[2].ifEmpty { null }
-                    val macroMetadata = mergeMetadata(pending, parseBlockAttributes(blockMacro.groupValues[3]))
+                    // Empty brackets and nothing above the macro: no metadata at all.
+                    val macroMetadata = if (pending == null && blockMacro.groupValues[3].isBlank()) {
+                        null
+                    } else {
+                        mergeMetadata(pending, parseBlockAttributes(blockMacro.groupValues[3]))
+                    }
                     val builtIn = blockMacroNames[macroName]
                     blocks += if (builtIn != null) {
                         BlockMacro(
@@ -878,7 +914,8 @@ class BlockTreeParser {
          * text node as written, or what the `subs` attribute makes of it.
          */
         private fun verbatimInlines(contentLines: List<String>, firstLineIndex: Int, metadata: BlockMetadata?): List<Inline> {
-            if (contentLines.isEmpty()) return emptyList()
+            // No text at all (no lines, or one empty line): no text node.
+            if (contentLines.all { it.isEmpty() } && contentLines.size <= 1) return emptyList()
             val subs = blockSubs(metadata, InlineSubstitutions.VERBATIM)
             if (subs != null) {
                 return inlineParser.parse(
@@ -950,7 +987,11 @@ class BlockTreeParser {
                     }
                     contentLines.add(reader.next())
                 }
-                val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else reader.lines.size - 1
+                if (closeLineIndex < 0) {
+                    // Unterminated: the block runs to the end of the input, less the blank lines there.
+                    while (contentLines.isNotEmpty() && contentLines.last().isBlank()) contentLines.removeAt(contentLines.size - 1)
+                }
+                val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else openLineIndex + contentLines.size
                 val inlines = verbatimInlines(contentLines, openLineIndex + 1, metadata)
                 return LeafBlock(
                     name = verbatim,
@@ -1825,6 +1866,22 @@ class BlockTreeParser {
          * attributes, plus the `style#id.role%option` shorthand in the first
          * positional slot.
          */
+        /** `[title="Text"]` is the long form of a `.Text` line: the value becomes the block title. */
+        private fun withNamedTitle(metadata: BlockMetadata, line: String, lineIndex: Int): BlockMetadata {
+            val text = metadata.named["title"]?.takeIf { it.isNotEmpty() } ?: return metadata
+            val column = line.indexOf(text).takeIf { it >= 0 } ?: 0
+            val title = inlineParser.parse(text, SegmentMap.ofLines(listOf(text), firstSourceLine = lineIndex + 1, startCol = column + 1))
+            return metadata.copy(named = metadata.named - "title", title = title)
+        }
+
+        /** [value] with every `{name}` of a defined document attribute replaced by its value. */
+        private fun withAttributeValues(value: String): String {
+            if ('{' !in value) return value
+            return escapableAttributeReferenceRegex.replace(value) { reference ->
+                if (reference.value.startsWith("\\")) reference.value else inlineParser.attributes[reference.groupValues[1]] ?: reference.value
+            }
+        }
+
         private fun parseBlockAttributes(raw: String): BlockMetadata {
             if (raw.isBlank()) return BlockMetadata()
             if (raw.startsWith("[")) {
@@ -1848,9 +1905,9 @@ class BlockTreeParser {
                 }
                 val eq = trimmed.indexOf('=')
                 if (eq > 0) {
-                    named[trimmed.substring(0, eq).trim()] = trimmed.substring(eq + 1).trim().removeSurrounding("\"")
+                    named[trimmed.substring(0, eq).trim()] = withAttributeValues(trimmed.substring(eq + 1).trim().removeSurrounding("\""))
                 } else {
-                    positional += trimmed.removeSurrounding("\"")
+                    positional += withAttributeValues(trimmed.removeSurrounding("\""))
                 }
             }
 
@@ -1885,6 +1942,11 @@ class BlockTreeParser {
                 }
                 flush()
                 if (style.isNotEmpty() || positional.isNotEmpty()) positional.add(0, style.toString())
+            }
+            // `role` and `options` (or `opts`) are the long forms of `.role` and `%option`.
+            named.remove("role")?.split(' ', '\t')?.filter { it.isNotEmpty() }?.forEach { if (it !in roles) roles += it }
+            (listOfNotNull(named.remove("options"), named.remove("opts"))).forEach { list ->
+                list.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { if (it !in options) options += it }
             }
             // `[id=name]` is the long form of `[#name]`.
             named.remove("id")?.takeIf { it.isNotEmpty() }?.let { if (id == null) id = it }

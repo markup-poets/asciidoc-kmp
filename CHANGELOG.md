@@ -106,6 +106,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`toc` attribute split as in Asciidoctor.** A position named in `:toc:` is
+  moved out of it: `:toc: macro` gives `toc` empty, `toc-placement: macro`
+  and `toc-position: content`; `preamble` likewise; `left` and `right` give
+  `toc-placement: auto`, `toc-position` and `toc-class: toc2`. `:toc:`
+  without a value is unchanged. `document-processing` and the HTML renderer
+  read the new attributes; code that compared `toc` with `macro` or
+  `preamble` must read `toc-placement`.
+- **Long forms in block attribute lines.** `role=` adds to the roles,
+  `options=` and `opts=` add to the options, and `title=` sets the block
+  title; none of them stays in the named attributes. `{name}` in a block
+  attribute value is replaced when the document attribute is defined.
+- **Block macros with empty brackets** and no attribute lines above them have
+  no metadata (before: an empty one).
+- **Verbatim blocks.** A listing or literal block without a closing delimiter
+  ends at the last line with text, not at the blank lines before the end of
+  the input. A block whose only content is one empty line has no text node.
 - **`xref:` macro is a cross-reference node.** `xref:target[text]` now parses
   to the same `InlineRef` (variant `xref`) as `<<target,text>>`, with the text
   parsed as inline content, instead of a generic `InlineMacro`. The HTML and
