@@ -237,7 +237,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **ASG export of a section with a block title above its heading.** The
   section was exported with the block title in place of its own title.
-
 - **Tests no longer move the official TCK checkout off the pinned commit.**
   `OfficialTckTest` in `tck-quality-testing` pulled the checkout to upstream
   `main` on every `./gradlew jvmTest`, so a later local `./run-official-tck.sh`
