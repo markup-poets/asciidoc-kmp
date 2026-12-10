@@ -395,6 +395,8 @@ class AsgDocumentJsonSerializer(
             metadata.positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["linenums"] = it }
         }
         named.putAll(metadata.named - "reftext")
+        // The `linenums` option of a source block is also its `linenums` attribute.
+        if (style == "source" && "linenums" in metadata.options && "linenums" !in named) named["linenums"] = ""
         // `subs` has done its work in the parser; the TCK shape does not repeat it.
         if (profile == AsgExportProfile.TCK) named.remove("subs")
         put("metadata", buildJsonObject {

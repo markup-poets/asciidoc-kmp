@@ -362,7 +362,7 @@ acdc-upstream-asg/admonition-block	pass	differ	with locations: first difference 
 acdc-upstream-asg/all-formatting-in-passthrough-constrained	pass	pass	
 acdc-upstream-asg/all-formatting-in-passthrough-unconstrained	pass	pass	
 acdc-upstream-asg/anchor-provenance	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
-acdc-upstream-asg/anchor-with-spaces	differ	differ	first difference at blocks[1].metadata.attributes.style
+acdc-upstream-asg/anchor-with-spaces	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/asg-core-content	differ	differ	first difference at blocks[0].blocks[0].reftext[0].form
 acdc-upstream-asg/author-from-attribute	pass	pass	
 acdc-upstream-asg/basic-header	pass	pass	
@@ -384,7 +384,7 @@ acdc-upstream-asg/boolean-attributes	pass	pass
 acdc-upstream-asg/callout-list-not-after-verbatim	pass	pass	
 acdc-upstream-asg/character-replacement-attributes	differ	differ	first difference at blocks[15].inlines[0].value
 acdc-upstream-asg/character-replacement-empty	differ	differ	first difference at blocks[0].items[0].principal
-acdc-upstream-asg/comment-block-style	differ	differ	first difference at blocks[0].inlines
+acdc-upstream-asg/comment-block-style	pass	pass	
 acdc-upstream-asg/compatibility-comment-unterminated	pass	differ	with locations: first difference at location[1].col
 acdc-upstream-asg/compatibility-diagnostic-contexts	differ	differ	first difference at blocks[1].inlines[0].value
 acdc-upstream-asg/compatibility-discrete-headings	differ	differ	first difference at blocks[1].name
@@ -472,7 +472,7 @@ acdc-upstream-asg/dots-in-link-text	differ	differ	first difference at blocks[0].
 acdc-upstream-asg/empty	pass	pass	
 acdc-upstream-asg/escaped-character-replacements	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-cross-reference	pass	pass	text nodes joined
-acdc-upstream-asg/escaped-endif-directive	differ	differ	first difference at blocks[0].metadata.attributes.language
+acdc-upstream-asg/escaped-endif-directive	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/escaped-formatting-constrained	pass	pass	text nodes joined
 acdc-upstream-asg/escaped-formatting-unconstrained	differ	differ	first difference at blocks[0].inlines[0].value
 acdc-upstream-asg/escaped-macros	pass	pass	text nodes joined
@@ -533,8 +533,8 @@ acdc-upstream-asg/literal-block-with-comments	pass	differ	with locations: first 
 acdc-upstream-asg/literal-header-controls	pass	pass	
 acdc-upstream-asg/literal-manpage-attributes	pass	pass	
 acdc-upstream-asg/literal-paragraph-leading-spaces	differ	differ	first difference at blocks[0].metadata
-acdc-upstream-asg/literal-without-source-attribute	differ	differ	first difference at blocks[0].metadata.attributes.language
-acdc-upstream-asg/mailto-query-compat	differ	differ	first difference at blocks[0].inlines[0].inlines
+acdc-upstream-asg/literal-without-source-attribute	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
+acdc-upstream-asg/mailto-query-compat	pass	differ	with locations: first difference at blocks[1].inlines[0].inlines[0].location
 acdc-upstream-asg/manpage-name-displaced	pass	pass	
 acdc-upstream-asg/manpage-name-explicit-attributes	pass	pass	
 acdc-upstream-asg/manpage-name-invalid-front-matter	pass	pass	
@@ -595,7 +595,7 @@ acdc-upstream-asg/section-with-invalid-subsection	pass	pass
 acdc-upstream-asg/section-with-multiple-paragraphs	pass	pass	
 acdc-upstream-asg/section-with-valid-subsection-interleaved	pass	pass	
 acdc-upstream-asg/simple-attribute-substitution	pass	pass	
-acdc-upstream-asg/source-attribute-lines	differ	differ	first difference at blocks[0].metadata.attributes.$1
+acdc-upstream-asg/source-attribute-lines	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/source-block-with-attribute-in-title	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/source-block-with-comments	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/source-block-with-delimiter-in-content	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
@@ -650,12 +650,12 @@ acdc-upstream-asg/unordered-list	pass	pass
 acdc-upstream-asg/unordered-list-continuation-comment-midchain	pass	pass	
 acdc-upstream-asg/unordered-list-with-explicit-continuation	pass	differ	with locations: first difference at blocks[0].items[0].blocks[0].metadata.location[1].col
 acdc-upstream-asg/url-macro-inline	pass	pass	
-acdc-upstream-asg/url-macro-url-display-text	differ	differ	first difference at blocks[0].inlines[0].inlines[0].name
+acdc-upstream-asg/url-macro-url-display-text	pass	pass	
 acdc-upstream-asg/utf8-box-drawing	pass	pass	text nodes joined
 acdc-upstream-asg/utf8-cjk-text	pass	pass	
 acdc-upstream-asg/utf8-multibyte-emoji	pass	differ	with locations: first difference at blocks[0].blocks[0].inlines[0].location[1].col
 acdc-upstream-asg/video-comprehensive	pass	differ	with locations: first difference at blocks[6].blocks[0].metadata.location[1].col
-acdc-upstream-asg/video-dimensions	differ	differ	first difference at blocks[0].metadata.attributes.$1
+acdc-upstream-asg/video-dimensions	differ	differ	first difference at blocks[7].metadata.attributes.height
 acdc-upstream-asg/with-setext-block-metadata-gaps	pass	pass	
 acdc-upstream-asg/with-setext-description-list-vs-section	pass	pass	
 acdc-upstream-asg/xref-include-target	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
