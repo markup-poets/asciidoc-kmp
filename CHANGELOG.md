@@ -192,6 +192,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its extended format (`urn:acdc:asg:1`). Before, every case of that suite
   differed on that key alone; 10 of its 357 cases now pass.
 
+### Fixed
+
+- **Tests no longer move the official TCK checkout off the pinned commit.**
+  `OfficialTckTest` in `tck-quality-testing` pulled the checkout to upstream
+  `main` on every `./gradlew jvmTest`, so a later local `./run-official-tck.sh`
+  ran against a newer TCK than the one in `tck-pin.txt`. An existing checkout
+  is now used as it is; `sync.autoSync` in `tck-config.json` turns pulling
+  back on.
+
 ## [0.1.5] - 2026-12-08
 
 Version 0.1.4 was tagged but never published: Maven Central rejected the
