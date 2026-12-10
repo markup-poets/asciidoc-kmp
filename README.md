@@ -237,8 +237,8 @@ There is no official report format yet either. The results below follow what the
 
 Current TCK results, kept honest in CI on every pull request:
 
-- **TCK version tested**: `0.1.0-38-g3445dfc` (commit `3445dfcac28f34535064b37dded4c211ef40b020`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
-- **Passing**: 49 of 49 published tests (block, inline and preprocessor), via the official Node.js harness with source locations compared
+- **TCK version tested**: `0.1.0-42-g641f7cc` (commit `641f7ccd755c62553eff9f9e28d507cb9a297628`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
+- **Passing**: 48 of 48 published tests (block, inline and preprocessor), via the official Node.js harness with source locations compared
 - **Failing**: 0
 - **Skipped or unsupported tests**: none
 - **Intentionally unsupported features**: none within the scope of the tested TCK; see the [TCK status page](https://markup-poets.github.io/asciidoc-kmp/asciidoc-kmp/reference/tck-and-syntax-coverage.html) for the adapter limitation on constructs the ASG schema does not cover yet

@@ -106,6 +106,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Official TCK pin moved to `641f7ccd`** (`0.1.0-42-g641f7cc`): 48 tests.
+  Upstream removed one strong span test and changed how the harness treats
+  ASG defaults and unspecified document attributes. 48 of 48 pass, with
+  source locations compared.
 - **Breaks.** `BreakBlock` has `metadata`: attribute, anchor and title lines
   above a thematic or page break are kept and exported. The Markdown forms
   `---`, `- - -`, `***`, `* * *`, `___` and `_ _ _` are thematic breaks, and a
