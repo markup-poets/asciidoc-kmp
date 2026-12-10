@@ -74,4 +74,20 @@ class ParserFormsRenderingTest {
         val html = render("A{sp}B {lt}b{gt} {amp} {asterisk}x{asterisk} {startsb}y{endsb}")
         assertTrue("A B &lt;b&gt; &amp; *x* [y]" in html, html)
     }
+
+    @Test
+    fun `source block with linenums is marked`() {
+        for (attributes in listOf("[source,ruby,linenums]", "[source%linenums,ruby]", "[source,ruby,linenums=true]")) {
+            val html = render("$attributes\n----\nputs 1\n----")
+            assertTrue(Regex("<pre class=\"[^\"]*\\blinenums\\b").containsMatchIn(html), "$attributes: $html")
+        }
+        val started = render("[source,ruby,linenums,start=10]\n----\nputs 1\n----")
+        assertTrue("data-start=\"10\"" in started, started)
+    }
+
+    @Test
+    fun `source block without linenums is not marked`() {
+        val html = render("[source,ruby]\n----\nputs 1\n----\n\n[listing,x,linenums]\n----\nputs 1\n----")
+        assertFalse("linenums" in html, html)
+    }
 }

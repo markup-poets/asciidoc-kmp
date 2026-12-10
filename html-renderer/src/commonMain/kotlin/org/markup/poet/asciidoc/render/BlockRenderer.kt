@@ -261,7 +261,10 @@ class DefaultBlockRenderer(
      * Renders a verbatim block (listing/literal/stem) as a `<pre><code>` structure.
      *
      * The language for `[source,lang]` blocks becomes a `language-{lang}` class
-     * for compatibility with syntax highlighting libraries. Content is rendered
+     * for compatibility with syntax highlighting libraries. A source block with
+     * `linenums` gets the class `linenums` on its `<pre>`, and `data-start` when
+     * the `start` attribute is a number; numbering the lines is left to the
+     * stylesheet or a highlighter. Content is rendered
      * through the inline renderer so text is escaped and callout markers keep
      * their styling.
      */
@@ -274,8 +277,15 @@ class DefaultBlockRenderer(
         val languageClass = language?.let { "language-$it" } ?: ""
         val preClasses = withRoles(context.theme.codeBlockClasses(), block.metadata)
 
-        val preAttrs = mutableMapOf("class" to preClasses)
+        // `[source,lang,linenums]`, `[source%linenums,lang]` or `linenums` as a named attribute.
+        val lineNumbers = style == "source" && block.metadata?.let {
+            it.positional.getOrNull(2) == "linenums" || "linenums" in it.options || "linenums" in it.named
+        } == true
+        val preAttrs = mutableMapOf("class" to if (lineNumbers) "$preClasses linenums".trim() else preClasses)
         block.metadata?.id?.let { preAttrs["id"] = it }
+        if (lineNumbers) {
+            block.metadata?.named?.get("start")?.toIntOrNull()?.let { preAttrs["data-start"] = it.toString() }
+        }
 
         val content = renderInlineContent(block.inlines, context)
         val title = renderBlockTitle(block.metadata, context)

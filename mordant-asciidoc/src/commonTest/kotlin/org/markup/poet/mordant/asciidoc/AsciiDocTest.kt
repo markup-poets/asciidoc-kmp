@@ -113,6 +113,24 @@ ${linkText("target")} ${linkText("Text")} ${linkText("Macro")}
 """
     )
 
+    @[Test JsName("xref_without_text_shows_the_section_title")]
+    fun `xref without text shows the section title`() = doTest(
+        """
+See <<_setup>> and <<install>> and <<missing>>.
+
+== Setup
+
+[#install]
+=== Install *it*
+""", """
+See Setup and Install it and missing.
+
+─────────────── Setup ────────────────
+
+              Install it              ░
+""", width = 38, theme = Theme.Plain
+    )
+
     @[Test JsName("inline_macros")]
     fun `inline macros`() = doTest(
         """
