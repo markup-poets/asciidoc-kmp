@@ -235,6 +235,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **HTML: a cross-reference without text shows the title of its target.**
+  `xref:install[]` and `<<install>>` showed the id `install`; they now show
+  the title of the section with that id, as Asciidoctor does. An id no
+  heading has is still shown as it is.
+- **HTML: a cross-reference to another document links to its page.**
+  `xref:other.adoc#part[Other]` was rendered as `href="#other.adoc#part"`;
+  it is now `href="other.html#part"`.
+- **HTML: id and roles of a break.** `[#cut.fancy]` above `'''` or `<<<` is
+  written to the `<hr>` or the page-break `<div>`.
 - **ASG export of a section with a block title above its heading.** The
   section was exported with the block title in place of its own title.
 - **Tests no longer move the official TCK checkout off the pinned commit.**

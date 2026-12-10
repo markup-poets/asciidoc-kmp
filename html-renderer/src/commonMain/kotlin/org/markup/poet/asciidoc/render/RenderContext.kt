@@ -126,6 +126,9 @@ class RenderContext(
     fun resolveXrefTarget(target: String): String =
         if (target in xrefIndex.knownIds) target else xrefIndex.titleToId[target] ?: target
 
+    /** The title of the heading with the id [id], or null when no heading has it. */
+    fun xrefTitle(id: String): String? = xrefIndex.idToTitle[id]
+
     /**
      * Registers a heading for table of contents generation and validates hierarchy.
      *

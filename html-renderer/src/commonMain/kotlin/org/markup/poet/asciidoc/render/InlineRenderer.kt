@@ -120,10 +120,20 @@ class DefaultInlineRenderer(
                 // resolve to the id that heading actually renders with (see buildXrefIndex).
                 // An explicit-id target (<<some-id>>) is already a real id and passes through
                 // unchanged; a target matching neither stays as-is, same as before this existed.
-                val resolvedId = context.resolveXrefTarget(ref.target)
+                // A target naming another document (`other.adoc#part`) links to that page, not
+                // to an anchor in this one.
+                val path = ref.target.substringBefore('#')
+                if (path.endsWith(".adoc")) {
+                    val fragment = ref.target.substringAfter('#', "")
+                    val href = path.removeSuffix(".adoc") + ".html" + if (fragment.isEmpty()) "" else "#$fragment"
+                    val text = if (ref.inlines.isEmpty()) builder.escape(ref.target) else renderNested(ref.inlines, context)
+                    return "<a href=\"${builder.escapeAttribute(sanitizeUrl(href))}\">$text</a>"
+                }
+                val resolvedId = context.resolveXrefTarget(ref.target.removePrefix("#"))
                 val escapedId = builder.escapeAttribute(resolvedId)
+                // Without text of its own the reference shows the title of the heading it points at.
                 val text = if (ref.inlines.isEmpty()) {
-                    builder.escape(ref.target)
+                    builder.escape(context.xrefTitle(resolvedId) ?: ref.target)
                 } else {
                     renderNested(ref.inlines, context)
                 }

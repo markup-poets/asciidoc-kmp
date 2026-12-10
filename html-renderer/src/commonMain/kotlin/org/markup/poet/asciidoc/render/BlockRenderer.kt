@@ -660,9 +660,15 @@ class DefaultBlockRenderer(
     // Breaks, block macros, bibliography
     // -----------------------------------------------------------------------
 
-    private fun renderBreak(block: BreakBlock): String = when (block.variant) {
-        BreakVariant.THEMATIC -> "<hr/>"
-        BreakVariant.PAGE -> "<div style=\"page-break-after: always;\"></div>"
+    /** A break with the id and the roles of its attribute lines, when it has any. */
+    private fun renderBreak(block: BreakBlock): String {
+        val id = block.metadata?.id?.let { " id=\"${builder.escapeAttribute(it)}\"" }.orEmpty()
+        val roles = block.metadata?.roles.orEmpty()
+        val classes = if (roles.isEmpty()) "" else " class=\"${builder.escapeAttribute(roles.joinToString(" "))}\""
+        return when (block.variant) {
+            BreakVariant.THEMATIC -> "<hr$id$classes/>"
+            BreakVariant.PAGE -> "<div$id$classes style=\"page-break-after: always;\"></div>"
+        }
     }
 
     private fun renderBlockMacro(block: BlockMacro, context: RenderContext): String {
