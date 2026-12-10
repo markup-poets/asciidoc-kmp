@@ -1780,7 +1780,7 @@ class BlockTreeParser {
          */
         private fun interruptsParagraph(line: String, inList: Boolean): Boolean =
             if (inList) {
-                isStructuralLine(line) || isDListItemLine(line)
+                line == LIST_CONTINUATION || isStructuralLine(line) || isDListItemLine(line)
             } else {
                 isDelimiterLine(line) || tableDelimiterRegex.matches(line) || fencedCodeRegex.matches(line) ||
                     commentDelimiterRegex.matches(line) || isDirectiveLine(line)

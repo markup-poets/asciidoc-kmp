@@ -398,7 +398,8 @@ class Preprocessor(
     private companion object {
         val conditionalRegex = Regex("""^(\\)?(ifdef|ifndef|ifeval|endif)::(\S*?(?:([,+])\S*?)?)\[(.+)?\]$""")
         val includeRegex = Regex("""^(\\)?include::([^\s\[](?:[^\[]*[^\s\[])?)\[(.+)?\]$""")
-        val evalRegex = Regex("""^(.+?) *([=!><]=|[><]) *(.+)$""")
+        // A quoted left operand is taken whole, so an operator inside the quotes is text.
+        val evalRegex = Regex("""^("[^"]*"|'[^']*'|.+?) *([=!><]=|[><]) *(.+)$""")
         val attributeReferenceRegex = Regex("""\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}""")
         val attributeEntryRegex = Regex("""^:(!?[A-Za-z0-9_][A-Za-z0-9_-]*!?):(?:[ \t]+(.*))?$""")
         val verbatimDelimiterRegex = Regex("""^(-{4,}|\.{4,}|\+{4,}|/{4,})$""")

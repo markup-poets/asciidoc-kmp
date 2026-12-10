@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|260
-|152
-|40
+|263
+|154
+|37
 |2
 |0
 
@@ -812,9 +812,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`ifeval-quoted-operators`
-|differ
-|differ
-|first difference at blocks[1].blocks[2].inlines[0].value
+|pass
+|pass
+|
 
 |`inline-raw-text-location`
 |pass
@@ -882,9 +882,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].items[3].location[1].col
 
 |`list-continuation-list-boundaries`
-|differ
-|differ
-|first difference at blocks[1].items[0].blocks[0].inlines[0].value
+|pass
+|pass
+|
 
 |`list-dangling-continuation`
 |pass
@@ -1034,7 +1034,7 @@ Unsupported, by the first construct the adapter refused:
 |`nested-list-with-parent-continuation`
 |differ
 |differ
-|first difference at blocks[1].blocks[1].items[0].blocks[0].items[2].blocks[0].inlines[0].value
+|first difference at blocks[1].blocks[1].items[0].principal[0].value
 
 |`nested-ordered-in-unordered`
 |pass
@@ -1122,9 +1122,9 @@ Unsupported, by the first construct the adapter refused:
 |text nodes joined
 
 |`passthrough-block-with-comments`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`passthrough-boundary-conditions`
 |pass
@@ -2265,7 +2265,7 @@ Unsupported, by the first construct the adapter refused:
 |`description-list-continuations`
 |differ
 |differ
-|first difference at blocks[0].items[0].blocks[0].inlines[0].value
+|first difference at blocks[0].items[0].blocks[1].blocks
 
 |`description-list-followed-by-table-with-attributes`
 |unsupported

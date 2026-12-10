@@ -154,4 +154,16 @@ class ListNestingTest {
     fun hashWithoutASpaceIsText() {
         assertIs<LeafBlock>(blocks("#hashtag text").single())
     }
+
+    @Test
+    fun attachedParagraphEndsAtTheNextContinuationLine() {
+        val document = BlockTreeParser().parseDocument("* Item\n+\nAttached paragraph.\n+\n. Five\n. Six\n* Sibling")
+        val list = kotlin.test.assertIs<org.markup.poet.asciidoc.asg.ListBlock>(document.blocks.single())
+        kotlin.test.assertEquals(2, list.items.size)
+        val attached = list.items[0].blocks
+        kotlin.test.assertEquals(2, attached.size)
+        val paragraph = kotlin.test.assertIs<org.markup.poet.asciidoc.asg.LeafBlock>(attached[0])
+        kotlin.test.assertEquals("Attached paragraph.", org.markup.poet.asciidoc.asg.plainText(paragraph.inlines))
+        kotlin.test.assertEquals(2, kotlin.test.assertIs<org.markup.poet.asciidoc.asg.ListBlock>(attached[1]).items.size)
+    }
 }

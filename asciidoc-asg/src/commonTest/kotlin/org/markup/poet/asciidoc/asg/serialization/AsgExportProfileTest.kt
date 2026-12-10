@@ -154,4 +154,14 @@ class AsgExportProfileTest {
         val section = blocks(".Block title\n== Section\n\ntext", AsgExportProfile.TCK).single()
         assertEquals("Section", section["title"]!!.jsonArray.single().jsonObject["value"]!!.jsonPrimitive.content)
     }
+
+    @Test
+    fun passthroughBlockContentIsExportedAsRaw() {
+        val block = blocks("++++\n<b>x</b>\n// kept\n++++", AsgExportProfile.TCK).single()
+        val inline = block["inlines"]!!.jsonArray.single().jsonObject
+        assertEquals("raw", inline["name"]!!.jsonPrimitive.content)
+        assertEquals("<b>x</b>\n// kept", inline["value"]!!.jsonPrimitive.content)
+        val listing = blocks("----\nx\n----", AsgExportProfile.TCK).single()
+        assertEquals("text", listing["inlines"]!!.jsonArray.single().jsonObject["name"]!!.jsonPrimitive.content)
+    }
 }
