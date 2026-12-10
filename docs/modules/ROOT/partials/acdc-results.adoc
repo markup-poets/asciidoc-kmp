@@ -29,7 +29,7 @@
 |Official ASG schema
 |302
 |263
-|154
+|162
 |37
 |2
 |0
@@ -108,8 +108,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`block-metadata-eof-anchor`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`block-metadata-eof-attributes`
 |pass
@@ -118,8 +118,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`block-metadata-eof-combined`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`block-metadata-eof-include`
 |differ
@@ -148,13 +148,13 @@ Unsupported, by the first construct the adapter refused:
 
 |`block-metadata-eof-shorthand`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`block-metadata-eof-title`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`block-metadata-gaps-sections`
 |pass
@@ -203,8 +203,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`compatibility-comment-unterminated`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`compatibility-diagnostic-contexts`
 |differ
@@ -723,8 +723,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`header-boundary-leading-comments`
 |pass
-|differ
-|with locations: first difference at location[0].line
+|pass
+|
 
 |`header-boundary-manpage`
 |pass
@@ -733,8 +733,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`header-boundary-setext-title`
 |pass
-|differ
-|with locations: first difference at blocks[1].location[1].col
+|pass
+|
 
 |`header-boundary-title-many-blanks`
 |pass
@@ -748,8 +748,8 @@ Unsupported, by the first construct the adapter refused:
 
 |`header-boundary-unterminated-comment`
 |pass
-|differ
-|with locations: first difference at location[1].col
+|pass
+|
 
 |`header-boundary-untitled-comment`
 |pass

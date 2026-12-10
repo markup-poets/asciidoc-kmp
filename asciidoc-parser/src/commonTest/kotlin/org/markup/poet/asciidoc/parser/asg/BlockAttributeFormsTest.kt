@@ -137,4 +137,27 @@ class BlockAttributeFormsTest {
         assertIs<org.markup.poet.asciidoc.asg.DiscreteHeading>(blocks[1])
         assertIs<org.markup.poet.asciidoc.asg.SectionBlock>(blocks[2])
     }
+
+    @Test
+    fun documentRunsFromItsFirstToItsLastLineWithText() {
+        val trailingAnchor = parser.parseDocument("= T\n\nBefore.\n\n[[unused-anchor]]").location!!
+        assertEquals(1, trailingAnchor.start.line)
+        assertEquals(5, trailingAnchor.end.line)
+        assertEquals(17, trailingAnchor.end.col)
+        val leadingComment = parser.parseDocument("\n// before\n\n= Title\n\nPara\n\n").location!!
+        assertEquals(2, leadingComment.start.line)
+        assertEquals(6, leadingComment.end.line)
+        assertEquals(4, leadingComment.end.col)
+        assertNull(parser.parseDocument("\n\n").location)
+    }
+
+    @Test
+    fun unterminatedBlockEndsAtTheLastLineWithText() {
+        val example = parser.parseDocument("====\nBody text.\n\n").blocks.single().location!!
+        assertEquals(2, example.end.line)
+        assertEquals(10, example.end.col)
+        val listing = parser.parseDocument("----\ncode\n").blocks.single().location!!
+        assertEquals(2, listing.end.line)
+        assertEquals(4, listing.end.col)
+    }
 }
