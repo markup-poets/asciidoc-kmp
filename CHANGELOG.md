@@ -129,6 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ASG export of a passthrough block.** The content of a `++++` block is
+  exported as a `raw` node, not as `text`.
 - **Several attribute lines above one block** are merged slot by slot:
   `[source,rust]` followed by `[source,options=linenums]` keeps `rust`.
   Before, the positional attributes of the last line replaced all earlier ones.
@@ -235,6 +237,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Paragraph attached to a list item, followed by another `+` line.** The
+  `+` line became the last line of the paragraph, and the block after it was
+  not attached. The paragraph now ends at the `+`.
+- **`ifeval` with an operator inside a quoted operand.**
+  `ifeval::["a < b" != "a > b"]` was split at the first `<`. A quoted left
+  operand is now taken whole.
 - **HTML: a cross-reference without text shows the title of its target.**
   `xref:install[]` and `<<install>>` showed the id `install`; they now show
   the title of the section with that id, as Asciidoctor does. An id no

@@ -82,6 +82,17 @@ class PreprocessorTest {
     }
 
     @Test
+    fun operatorInsideAQuotedIfevalOperandIsText() {
+        fun kept(expression: String) = run("ifeval::[$expression]\nx\nendif::[]").lines.isNotEmpty()
+        assertTrue(kept("\"a == b != c <= d\" == 'a == b != c <= d'"))
+        assertTrue(kept("\"a < b\" != \"a > b\""))
+        assertTrue(kept("'a < b' < 'b < a'"))
+        assertTrue(kept("\"same < value\"=='same < value'"))
+        assertTrue(!kept("\"a < b\" == 'a > b'"))
+        assertTrue(kept("2 < 10"))
+    }
+
+    @Test
     fun malformedIfevalIsReportedAndLeavesTheRegionOut() {
         val result = run("before\nifeval::[nonsense]\nx\nendif::[]\nafter")
         assertEquals(listOf(1 to "before", 5 to "after"), result.numbered())

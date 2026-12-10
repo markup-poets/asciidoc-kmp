@@ -257,7 +257,17 @@ class AsgDocumentJsonSerializer(
                 put("form", block.form.asgName)
             }
             block.delimiter?.let { put("delimiter", it) }
-            putJsonArray("inlines") { block.inlines.forEach { add(inlineToJson(it)) } }
+            putJsonArray("inlines") {
+                block.inlines.forEach { inline ->
+                    // The content of a passthrough block is raw, not text.
+                    val exported = if (block.name == LeafBlockName.PASS && inline is InlineText) {
+                        InlineRaw(InlineRaw.PASSTHROUGH, inline.value, inline.location)
+                    } else {
+                        inline
+                    }
+                    add(inlineToJson(exported))
+                }
+            }
             addMetadata(block.metadata)
             addLocation(withMetadataLines(block.location, block.metadata))
         }
