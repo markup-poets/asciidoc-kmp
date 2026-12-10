@@ -190,39 +190,7 @@ class Preprocessor(
         }
 
         /** The value of an `ifeval` expression, or `null` if it is malformed. */
-        private fun evaluate(expression: String): Boolean? {
-            val match = evalRegex.matchEntire(expression.trim()) ?: return null
-            val left = operand(match.groupValues[1])
-            val operator = match.groupValues[2]
-            val right = operand(match.groupValues[3])
-            if (operator == "==") return left == right
-            if (operator == "!=") return left != right
-            val order = when {
-                left is String && right is String -> left.compareTo(right)
-                left is Number && right is Number -> left.toDouble().compareTo(right.toDouble())
-                else -> return false // values that cannot be ordered: the region is left out
-            }
-            return when (operator) {
-                "<" -> order < 0
-                ">" -> order > 0
-                "<=" -> order <= 0
-                else -> order >= 0
-            }
-        }
-
-        private fun operand(raw: String): Any? {
-            val quoted = raw.length >= 2 &&
-                ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith('\'') && raw.endsWith('\'')))
-            val value = substitute(if (quoted) raw.substring(1, raw.length - 1) else raw, dropMissing = true)
-            return when {
-                quoted -> value
-                value.isEmpty() -> null
-                value == "true" -> true
-                value == "false" -> false
-                '.' in value -> value.toDoubleOrNull() ?: value
-                else -> value.toLongOrNull()?.toDouble() ?: value
-            }
-        }
+        private fun evaluate(expression: String): Boolean? = IfevalExpression.evaluate(expression) { attributes[it] }
 
         // --- attributes ---
 
@@ -398,8 +366,6 @@ class Preprocessor(
     private companion object {
         val conditionalRegex = Regex("""^(\\)?(ifdef|ifndef|ifeval|endif)::(\S*?(?:([,+])\S*?)?)\[(.+)?\]$""")
         val includeRegex = Regex("""^(\\)?include::([^\s\[](?:[^\[]*[^\s\[])?)\[(.+)?\]$""")
-        // A quoted left operand is taken whole, so an operator inside the quotes is text.
-        val evalRegex = Regex("""^("[^"]*"|'[^']*'|.+?) *([=!><]=|[><]) *(.+)$""")
         val attributeReferenceRegex = Regex("""\{([A-Za-z0-9_][A-Za-z0-9_-]*)\}""")
         val attributeEntryRegex = Regex("""^:(!?[A-Za-z0-9_][A-Za-z0-9_-]*!?):(?:[ \t]+(.*))?$""")
         val verbatimDelimiterRegex = Regex("""^(-{4,}|\.{4,}|\+{4,}|/{4,})$""")
