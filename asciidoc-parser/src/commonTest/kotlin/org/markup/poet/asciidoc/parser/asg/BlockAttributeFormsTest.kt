@@ -108,4 +108,33 @@ class BlockAttributeFormsTest {
         assertEquals("Last page", plainText(block.metadata!!.title!!))
         assertNull(assertIs<BreakBlock>(parser.parseDocument("'''").blocks.single()).metadata)
     }
+
+    @Test
+    fun singleQuotesAroundAValueAreNotPartOfIt() {
+        val metadata = leaf("[title='A _title_',reftext='Ref',cols='1,2']\nText").metadata!!
+        assertEquals("A title", plainText(metadata.title!!))
+        assertEquals("Ref", metadata.named["reftext"])
+        assertEquals("'1", metadata.named["cols"]) // a comma ends the value: only "..." keeps one
+    }
+
+    @Test
+    fun apostropheInAValueStays() {
+        assertEquals(listOf("quote", "O'Brien"), leaf("[quote,O'Brien]\nText").metadata?.positional)
+    }
+
+    @Test
+    fun namedStyleIsTheFirstSlot() {
+        assertEquals(listOf("normal"), leaf("[style=normal]\nText").metadata?.positional)
+        assertEquals(listOf("normal", "x"), leaf("[discrete,x,style=normal]\nText").metadata?.positional)
+        assertEquals(listOf("normal"), leaf("[discrete]\n[style=normal]\nText").metadata?.positional)
+        assertEquals(listOf("discrete"), leaf("[style=normal]\n[discrete]\nText").metadata?.positional)
+    }
+
+    @Test
+    fun floatIsADiscreteHeading() {
+        val blocks = parser.parseDocument("[float]\n== One\n\n[style=discrete]\n== Two\n\n[discrete]\n[style=normal]\n== Three").blocks
+        assertIs<org.markup.poet.asciidoc.asg.DiscreteHeading>(blocks[0])
+        assertIs<org.markup.poet.asciidoc.asg.DiscreteHeading>(blocks[1])
+        assertIs<org.markup.poet.asciidoc.asg.SectionBlock>(blocks[2])
+    }
 }

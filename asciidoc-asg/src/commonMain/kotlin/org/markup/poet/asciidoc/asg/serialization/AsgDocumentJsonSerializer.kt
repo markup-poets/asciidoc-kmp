@@ -285,7 +285,8 @@ class AsgDocumentJsonSerializer(
             val id = headingId(block.metadata, block.title)
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
-            addMetadata(block.metadata, id)
+            // A block title above a section heading is not the title of the section.
+            addMetadata(block.metadata?.copy(title = null), id)
             if (block.blocks.withoutComments().isNotEmpty()) {
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`float` heading style** is the older name of `discrete`: `[float]` above
+  a heading makes it a discrete heading.
+- **`style=` attribute.** `[style=normal]` names the block style like the
+  first positional attribute does; in the same list it wins over that one.
+- **Single-quoted attribute values.** `[title='A _title_']` has the value
+  without the quotes. Before, the quotes were part of the value.
+
 - **Source blocks named by their language.** `[,ruby]` above a `----` block
   makes it a source block with that language, as `[source,ruby]` does.
 - **`comment` style.** `[comment]` above an open block or a paragraph makes
@@ -228,6 +235,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **ASG export of a section with a block title above its heading.** The
+  section was exported with the block title in place of its own title.
 - **Tests no longer move the official TCK checkout off the pinned commit.**
   `OfficialTckTest` in `tck-quality-testing` pulled the checkout to upstream
   `main` on every `./gradlew jvmTest`, so a later local `./run-official-tck.sh`

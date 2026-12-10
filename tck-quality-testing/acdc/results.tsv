@@ -387,14 +387,14 @@ acdc-upstream-asg/character-replacement-empty	differ	differ	first difference at 
 acdc-upstream-asg/comment-block-style	pass	pass	
 acdc-upstream-asg/compatibility-comment-unterminated	pass	differ	with locations: first difference at location[1].col
 acdc-upstream-asg/compatibility-diagnostic-contexts	differ	differ	first difference at blocks[1].inlines[0].value
-acdc-upstream-asg/compatibility-discrete-headings	differ	differ	first difference at blocks[1].name
+acdc-upstream-asg/compatibility-discrete-headings	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/compatibility-setext-boundaries	pass	pass	
 acdc-upstream-asg/compatibility-setext-contexts	pass	pass	
 acdc-upstream-asg/compatibility-setext-headings	pass	differ	with locations: first difference at blocks[1].blocks[0].metadata.location[1].col
 acdc-upstream-asg/compatibility-shared-delimiters	differ	differ	first difference at blocks[0].blocks
 acdc-upstream-asg/compatibility-standalone-inline-recovery	differ	differ	first difference at blocks[0].inlines[0].value
-acdc-upstream-asg/compatibility-style-aliases	differ	differ	first difference at blocks[0].name
-acdc-upstream-asg/compatibility-title-expansions	differ	differ	first difference at blocks[0].title[0].form
+acdc-upstream-asg/compatibility-style-aliases	differ	differ	first difference at blocks[3].form
+acdc-upstream-asg/compatibility-title-expansions	differ	differ	first difference at blocks[1].title[0].name
 acdc-upstream-asg/compatibility-title-presence	unsupported	unsupported	inline macro footnote
 acdc-upstream-asg/compatibility-typography-dash-order	differ	differ	first difference at blocks[1].inlines[0].value
 acdc-upstream-asg/compatibility-typography-verbatim	differ	differ	first difference at blocks[3].inlines[0].value
@@ -483,8 +483,8 @@ acdc-upstream-asg/header-boundary-anchor-blank	pass	differ	with locations: first
 acdc-upstream-asg/header-boundary-atomic-comment	pass	pass	
 acdc-upstream-asg/header-boundary-attribute-before-title	pass	pass	
 acdc-upstream-asg/header-boundary-attribute-list-blank	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
-acdc-upstream-asg/header-boundary-attribute-list-block-title	differ	differ	first difference at blocks[0].title[0].value
-acdc-upstream-asg/header-boundary-block-title-above-title	differ	differ	first difference at blocks[0].title[0].value
+acdc-upstream-asg/header-boundary-attribute-list-block-title	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
+acdc-upstream-asg/header-boundary-block-title-above-title	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/header-boundary-book-part	pass	pass	
 acdc-upstream-asg/header-boundary-continuation	pass	pass	
 acdc-upstream-asg/header-boundary-include-before-title	pass	pass	
