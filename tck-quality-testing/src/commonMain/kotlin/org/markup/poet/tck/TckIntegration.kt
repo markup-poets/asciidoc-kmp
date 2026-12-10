@@ -87,7 +87,7 @@ object TckIntegration {
      * 
      * This will:
      * - Clone the repository if it doesn't exist
-     * - Pull latest changes if it exists
+     * - Use an existing checkout as it is; pull the latest changes only with `sync.autoSync`
      * - Validate repository structure
      * - Update version tracking
      * - Store sync metadata
@@ -230,7 +230,8 @@ object TckIntegration {
             repositoryUrl = config.sync.repositoryUrl,
             localPath = config.sync.localPath,
             gitOperations = gitOps,
-            validator = syncValidator
+            validator = syncValidator,
+            pullExisting = config.sync.autoSync,
         )
         
         // Create version tracking
