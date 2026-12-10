@@ -237,6 +237,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **HTML command line tool: conditionals and includes.** The tool left out
+  everything between `ifdef`, `ifndef` or `ifeval` and `endif`, whatever the
+  condition, and every `include`. It now runs the preprocessor before
+  parsing: conditions are evaluated with the attributes of the document, and
+  included files are read from the directory of the input file and below
+  it. A missing file is reported as a warning. `DefaultAsciidocParser` has a
+  second `parse` that takes the level offsets of preprocessed lines.
 - **Location of the document.** It starts at the first line with text and
   ends at the last one. Before, it started at line 1 and ended with the last
   block, so leading blank lines were included and a trailing comment,
