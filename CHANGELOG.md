@@ -129,6 +129,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Stricter official TCK gate.** `./run-official-tck.sh` (and with it the
+  `official-tck` CI job) now fails unless every case of the pinned TCK ran
+  and passed, the checkout is at the pinned commit, and the TCK commit and
+  numbers in `docs/antora.yml` are the same as the result. Before, only the
+  exit code of the harness counted.
 - **ASG export of a passthrough block.** The content of a `++++` block is
   exported as a `raw` node, not as `text`.
 - **Several attribute lines above one block** are merged slot by slot:

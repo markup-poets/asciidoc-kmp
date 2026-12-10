@@ -46,6 +46,7 @@ The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/
 - multi-line plain text is ONE text node with `\n` in its value
 - lists use `variant` + `marker`, items are `listItem` nodes with `principal`
 - fixture key order varies — compare structurally, never string-compare
+- `./run-official-tck.sh` is a strict gate: all cases of the pinned TCK must run and pass, and `tck-commit`/`tck-total`/`tck-passing`/`tck-failing`/`tck-skipped` in `docs/antora.yml` must state the same values — update them in the same PR as a pin change
 
 ### Third-party cases from acdc
 
