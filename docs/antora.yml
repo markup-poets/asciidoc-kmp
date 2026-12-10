@@ -11,13 +11,13 @@ asciidoc:
     # TCK status — the ONLY place these numbers live; pages reference the attributes
     # tck-commit must equal tck-quality-testing/official-tck/tck-pin.txt;
     # tck-version is `git describe --tags` of that commit in the TCK repository
-    tck-commit: '3445dfcac28f34535064b37dded4c211ef40b020'
-    tck-commit-short: '3445dfca'
-    tck-version: '0.1.0-38-g3445dfc'
-    tck-passing: '49'
+    tck-commit: '641f7ccd755c62553eff9f9e28d507cb9a297628'
+    tck-commit-short: '641f7ccd'
+    tck-version: '0.1.0-42-g641f7cc'
+    tck-passing: '48'
     tck-failing: '0'
     tck-skipped: '0'
-    tck-total: '49'
+    tck-total: '48'
     java-min: '11'
     android-min-api: '24'
     node-min: '20'
