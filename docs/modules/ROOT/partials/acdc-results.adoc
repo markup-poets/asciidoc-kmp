@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|257
+|260
 |152
-|43
+|40
 |2
 |0
 
@@ -212,9 +212,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[1].inlines[0].value
 
 |`compatibility-discrete-headings`
+|pass
 |differ
-|differ
-|first difference at blocks[1].name
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`compatibility-setext-boundaries`
 |pass
@@ -244,12 +244,12 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-style-aliases`
 |differ
 |differ
-|first difference at blocks[0].name
+|first difference at blocks[3].form
 
 |`compatibility-title-expansions`
 |differ
 |differ
-|first difference at blocks[0].title[0].form
+|first difference at blocks[1].title[0].name
 
 |`compatibility-title-presence`
 |unsupported
@@ -692,14 +692,14 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-boundary-attribute-list-block-title`
+|pass
 |differ
-|differ
-|first difference at blocks[0].title[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-boundary-block-title-above-title`
+|pass
 |differ
-|differ
-|first difference at blocks[0].title[0].value
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`header-boundary-book-part`
 |pass

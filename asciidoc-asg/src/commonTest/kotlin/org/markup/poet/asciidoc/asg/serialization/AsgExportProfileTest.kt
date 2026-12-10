@@ -148,4 +148,10 @@ class AsgExportProfileTest {
         assertEquals("", metadata["attributes"]!!.jsonObject["linenums"]!!.jsonPrimitive.content)
         assertEquals("linenums", metadata["options"]!!.jsonArray.single().jsonPrimitive.content)
     }
+
+    @Test
+    fun blockTitleAboveASectionHeadingIsNotTheSectionTitle() {
+        val section = blocks(".Block title\n== Section\n\ntext", AsgExportProfile.TCK).single()
+        assertEquals("Section", section["title"]!!.jsonArray.single().jsonObject["value"]!!.jsonPrimitive.content)
+    }
 }

@@ -141,6 +141,8 @@ class BlockTreeParser {
         // `[attributes]`, or a block anchor `[[id]]` / `[[id,reference text]]`.
         /** A block id as `[[id]]` accepts it: a letter, `_` or `:` first, then word characters, `:`, `.` or `-`. */
         val blockIdRegex = Regex("""^[\p{L}_:][\p{L}\p{N}_:.\-]*$""")
+        /** `float` is the older name of the `discrete` heading style. */
+        val discreteStyles = setOf("discrete", "float")
         val blockAttributeRegex = Regex("""^\[(\[[^\[\],]+(?:,[^\[\]]*)?\]|[^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
         // `'''` (three or more), or the Markdown forms `---`, `- - -`, `***`, `* * *`, `___`, `_ _ _`.
@@ -711,8 +713,8 @@ class BlockTreeParser {
                 val heading = sectionHeadingMatch(line)
                 if (heading != null) {
                     val level = reader.headingLevel(heading.groupValues[1].length, reader.index)
-                    if (pending?.positional?.firstOrNull() == "discrete") {
-                        blocks += parseDiscreteHeading(heading, pending)
+                    if (pending?.positional?.firstOrNull() in discreteStyles) {
+                        blocks += parseDiscreteHeading(heading, pending!!)
                         pending = null
                         continue
                     }
@@ -1927,6 +1929,10 @@ class BlockTreeParser {
             }
         }
 
+        /** An attribute value without the `"` or `'` pair around it. */
+        private fun unquoted(value: String): String =
+            if (value.length >= 2 && value.first() == '\'' && value.last() == '\'') value.substring(1, value.length - 1) else value.removeSurrounding("\"")
+
         private fun parseBlockAttributes(raw: String): BlockMetadata {
             if (raw.isBlank()) return BlockMetadata()
             if (raw.startsWith("[")) {
@@ -1952,9 +1958,9 @@ class BlockTreeParser {
                 }
                 val eq = trimmed.indexOf('=')
                 if (eq > 0) {
-                    named[trimmed.substring(0, eq).trim()] = withAttributeValues(trimmed.substring(eq + 1).trim().removeSurrounding("\""))
+                    named[trimmed.substring(0, eq).trim()] = withAttributeValues(unquoted(trimmed.substring(eq + 1).trim()))
                 } else {
-                    positional += withAttributeValues(trimmed.removeSurrounding("\""))
+                    positional += withAttributeValues(unquoted(trimmed))
                 }
             }
 
@@ -1996,6 +2002,8 @@ class BlockTreeParser {
             (listOfNotNull(named.remove("options"), named.remove("opts"))).forEach { list ->
                 list.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { if (it !in options) options += it }
             }
+            // `style=name` names the first slot; it wins over a style in the same list.
+            named.remove("style")?.takeIf { it.isNotEmpty() }?.let { if (positional.isEmpty()) positional += it else positional[0] = it }
             // `[id=name]` is the long form of `[#name]`.
             named.remove("id")?.takeIf { it.isNotEmpty() }?.let { if (id == null) id = it }
             return BlockMetadata(
