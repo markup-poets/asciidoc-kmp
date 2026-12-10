@@ -237,6 +237,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`ifeval` in `document-processing`.** `DefaultConditionalProcessor`
+  accepted only `{attr} op "value"` and compared the name of the attribute,
+  not its value. It now evaluates the full syntax with the values, through
+  the new `IfevalExpression`, which the preprocessor uses too.
+  `ConditionalConfig` has `attributeValues` for that.
+- **Conditionals in `DefaultDocumentProcessor` ignored the attributes of the
+  document.** Only `ProcessingConfig.attributeDefaults` counted, so
+  `ifdef::cloud[]` was false in a document that sets `:cloud:`. The
+  attributes of the document now count and win over the defaults.
 - **HTML command line tool: conditionals and includes.** The tool left out
   everything between `ifdef`, `ifndef` or `ifeval` and `endif`, whatever the
   condition, and every `include`. It now runs the preprocessor before

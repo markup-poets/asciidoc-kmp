@@ -1,5 +1,6 @@
 package org.markup.poet.asciidoc.processing
 
+import org.markup.poet.asciidoc.preprocessor.IfevalExpression
 import org.markup.poet.asciidoc.asg.AsgDocument
 import org.markup.poet.asciidoc.asg.Block
 import org.markup.poet.asciidoc.asg.ConditionalBlock
@@ -150,7 +151,7 @@ class DefaultConditionalProcessor : ConditionalProcessor {
         if (trimmed.contains(',')) {
             val attributes = trimmed.split(',').map { it.trim() }
             return attributes.any { attr ->
-                val isDefined = config.definedAttributes.contains(attr)
+                val isDefined = config.isDefined(attr)
                 if (checkDefined) isDefined else !isDefined
             }
         }
@@ -159,13 +160,13 @@ class DefaultConditionalProcessor : ConditionalProcessor {
         if (trimmed.contains('+')) {
             val attributes = trimmed.split('+').map { it.trim() }
             return attributes.all { attr ->
-                val isDefined = config.definedAttributes.contains(attr)
+                val isDefined = config.isDefined(attr)
                 if (checkDefined) isDefined else !isDefined
             }
         }
 
         // Single attribute
-        val isDefined = config.definedAttributes.contains(trimmed)
+        val isDefined = config.isDefined(trimmed)
         return if (checkDefined) isDefined else !isDefined
     }
 
@@ -179,13 +180,11 @@ class DefaultConditionalProcessor : ConditionalProcessor {
         location: Location?,
         errors: MutableList<ProcessingError>
     ): Boolean {
-        val trimmed = condition.trim()
-
-        // Parse the expression: "{attr}" operator "value"
-        val expressionPattern = Regex("""^\s*\{([^}]+)\}\s*(==|!=|<=|>=|<|>)\s*"([^"]*)"\s*$""")
-        val match = expressionPattern.matchEntire(trimmed)
-
-        if (match == null) {
+        val lowerCaseValues = config.attributeValues.mapKeys { it.key.lowercase() }
+        val result = IfevalExpression.evaluate(condition) { name ->
+            lowerCaseValues[name] ?: if (config.definedAttributes.any { it.lowercase() == name }) "" else null
+        }
+        if (result == null) {
             errors.add(
                 ProcessingError(
                     message = "Invalid ifeval expression: $condition",
@@ -196,33 +195,6 @@ class DefaultConditionalProcessor : ConditionalProcessor {
             )
             return false
         }
-
-        val attributeName = match.groupValues[1]
-        val operator = match.groupValues[2]
-        val compareValue = match.groupValues[3]
-
-        // Get the attribute value (empty string if not defined)
-        val attributeValue = if (config.definedAttributes.contains(attributeName)) {
-            attributeName // For simplicity, we use the attribute name as its value
-        } else {
-            ""
-        }
-
-        return evaluateComparison(attributeValue, operator, compareValue)
-    }
-
-    /**
-     * Evaluate a comparison expression.
-     */
-    private fun evaluateComparison(left: String, operator: String, right: String): Boolean {
-        return when (operator) {
-            "==" -> left == right
-            "!=" -> left != right
-            "<" -> left < right
-            ">" -> left > right
-            "<=" -> left <= right
-            ">=" -> left >= right
-            else -> false
-        }
+        return result
     }
 }

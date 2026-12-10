@@ -181,7 +181,9 @@ class DefaultDocumentProcessor(
         if (config.enableConditionalProcessing && !shouldHalt) {
             try {
                 val conditionalConfig = ConditionalConfig(
-                    definedAttributes = config.attributeDefaults.keys,
+                    // The attributes of the document count, and win over the defaults.
+                    definedAttributes = config.attributeDefaults.keys + currentDoc.attributes.keys,
+                    attributeValues = config.attributeDefaults + currentDoc.attributes,
                     allowNestedConditionals = true,
                     maxNestingDepth = 10
                 )

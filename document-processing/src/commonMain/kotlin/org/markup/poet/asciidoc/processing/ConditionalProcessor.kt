@@ -28,6 +28,13 @@ data class ConditionalConfig(
     val definedAttributes: Set<String>,
 
     /**
+     * The values of attributes, by name, for `ifeval`. An attribute with a value here is
+     * defined, whether [definedAttributes] names it or not; one named only there has an
+     * empty value.
+     */
+    val attributeValues: Map<String, String> = emptyMap(),
+
+    /**
      * Whether to allow nested conditional directives.
      */
     val allowNestedConditionals: Boolean = true,
@@ -36,7 +43,10 @@ data class ConditionalConfig(
      * Maximum nesting depth for conditional directives.
      */
     val maxNestingDepth: Int = 10
-)
+) {
+    /** True if [name] is defined, by [definedAttributes] or by a value in [attributeValues]. */
+    fun isDefined(name: String): Boolean = name in definedAttributes || name in attributeValues
+}
 
 /**
  * Result of conditional content processing.
