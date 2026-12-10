@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Source blocks named by their language.** `[,ruby]` above a `----` block
+  makes it a source block with that language, as `[source,ruby]` does.
+- **`comment` style.** `[comment]` above an open block or a paragraph makes
+  the content a comment: it is kept as a `CommentBlock` and not parsed.
+- **`mailto:` macro.** `mailto:address[text,subject,body]` is a link to
+  `mailto:address`; subject and body become the query of the target. Without
+  text the address is the text.
+
 - **Built-in attributes.** `{empty}`, `{blank}`, `{sp}`, `{nbsp}`, `{zwsp}`,
   `{wj}`, `{apos}`, `{quot}`, the curly quotes, `{deg}`, `{brvbar}`, `{amp}`,
   `{lt}`, `{gt}`, `{plus}`, `{pp}`, `{cpp}`, `{vbar}`, `{startsb}`,
@@ -113,6 +121,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `= Title` to `====== Title`.
 
 ### Changed
+
+- **Several attribute lines above one block** are merged slot by slot:
+  `[source,rust]` followed by `[source,options=linenums]` keeps `rust`.
+  Before, the positional attributes of the last line replaced all earlier ones.
+- **Ids with a space are no ids.** `[[my id]]` and `[#my id]` are attribute
+  lines whose text is the style, as in Asciidoctor. Before, the text became
+  the id.
+- **Link text holds no link of its own.** In `https://a.example[https://a.example]`
+  the text is plain text. Before, it was a second link inside the first.
+- **`linenums` option of a source block** is also exported as the `linenums`
+  attribute.
 
 - **Description-list terms without a description** share the description of
   the next term: `One::` followed by `Two:: text` is one item with two terms,

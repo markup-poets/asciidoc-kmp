@@ -134,4 +134,18 @@ class AsgExportProfileTest {
         assertEquals("last", block.id())
         assertEquals("print", block["metadata"]!!.jsonObject["roles"]!!.jsonArray.single().jsonPrimitive.content)
     }
+
+    @Test
+    fun sourceBlockNamedByLanguageExportsStyleAndLanguage() {
+        val attributes = blocks("[,ruby]\n----\nputs 1\n----", AsgExportProfile.TCK).single()["metadata"]!!.jsonObject["attributes"]!!.jsonObject
+        assertEquals("source", attributes["style"]!!.jsonPrimitive.content)
+        assertEquals("ruby", attributes["language"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun linenumsOptionOfASourceBlockIsAlsoAnAttribute() {
+        val metadata = blocks("[source,rust,options=linenums]\n----\nx\n----", AsgExportProfile.TCK).single()["metadata"]!!.jsonObject
+        assertEquals("", metadata["attributes"]!!.jsonObject["linenums"]!!.jsonPrimitive.content)
+        assertEquals("linenums", metadata["options"]!!.jsonArray.single().jsonPrimitive.content)
+    }
 }

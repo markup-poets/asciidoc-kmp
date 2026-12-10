@@ -88,6 +88,9 @@ class AsgInlineParser(
 
     private val attributeNameRegex = Regex("""^[A-Za-z0-9_][A-Za-z0-9_-]*$""")
 
+    /** Above zero while the text of a link is parsed. */
+    private var linkTextDepth = 0
+
     fun parse(text: String, map: SegmentMap): List<Inline> = parseRange(text, 0, text.length, map)
 
     /**
@@ -344,12 +347,13 @@ class AsgInlineParser(
                 }
             }
             if (macros && c.isLetter() && (i == from || !text[i - 1].isLetterOrDigit())) {
-                val autolink = tryParseAutolink(text, i, to, map, inCode)
+                // The text of a link holds no link of its own.
+                val autolink = if (linkTextDepth == 0) tryParseAutolink(text, i, to, map, inCode) else null
                 if (autolink != null) {
                     consume(autolink)
                     continue
                 }
-                val link = tryParseLinkMacro(text, i, to, map, inCode)
+                val link = if (linkTextDepth == 0) tryParseLinkMacro(text, i, to, map, inCode) ?: tryParseMailtoMacro(text, i, to, map, inCode) else null
                 if (link != null) {
                     consume(link)
                     continue
@@ -566,7 +570,7 @@ class AsgInlineParser(
                 val labelInlines = if (label.isEmpty()) {
                     listOf(InlineText(url, Location(map.position(start), map.position(end - 1))))
                 } else {
-                    parseRange(text, end + 1, close, map, inCode)
+                    parseLinkText(text, end + 1, close, map, inCode)
                 }
                 val ref = InlineRef(
                     variant = RefVariant.LINK,
@@ -613,7 +617,7 @@ class AsgInlineParser(
         val inlines = if (close == j + 1) {
             listOf(InlineText(target, Location(map.position(targetStart), map.position(j - 1))))
         } else {
-            parseRange(text, j + 1, close, map, inCode)
+            parseLinkText(text, j + 1, close, map, inCode)
         }
         val ref = InlineRef(
             variant = RefVariant.LINK,
@@ -622,6 +626,71 @@ class AsgInlineParser(
             location = Location(map.position(start), map.position(close)),
         )
         return ref to (close + 1)
+    }
+
+    /** Parses the text of a link; URLs and link macros in it stay text. */
+    private fun parseLinkText(text: String, from: Int, to: Int, map: SegmentMap, inCode: Boolean): List<Inline> {
+        linkTextDepth++
+        try {
+            return parseRange(text, from, to, map, inCode)
+        } finally {
+            linkTextDepth--
+        }
+    }
+
+    /**
+     * The `mailto:` macro: `mailto:address[text,subject,body]` is a link to
+     * `mailto:address`, with subject and body as the query of the target.
+     * Without text the address is the text.
+     */
+    private fun tryParseMailtoMacro(
+        text: String,
+        start: Int,
+        to: Int,
+        map: SegmentMap,
+        inCode: Boolean,
+    ): Pair<Inline, Int>? {
+        if (!text.startsWith("mailto:", start)) return null
+        val addressStart = start + "mailto:".length
+        var j = addressStart
+        while (j < to && text[j] != '[' && text[j] != ' ' && text[j] != '\n' && text[j] != ']') j++
+        if (j >= to || text[j] != '[' || j == addressStart) return null
+        val address = text.substring(addressStart, j)
+        if ('@' !in address) return null
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        // The first comma ends the text; subject and body follow it.
+        val firstComma = text.indexOf(',', j + 1).takeIf { it in (j + 1) until close } ?: close
+        val rest = if (firstComma < close) text.substring(firstComma + 1, close).split(',', limit = 2) else emptyList()
+        val query = listOfNotNull(
+            rest.getOrNull(0)?.trim()?.takeIf { it.isNotEmpty() }?.let { "subject=" + encodeQueryValue(it) },
+            rest.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { "body=" + encodeQueryValue(it) },
+        )
+        val inlines = if (text.substring(j + 1, firstComma).isBlank()) {
+            listOf(InlineText(address, Location(map.position(addressStart), map.position(j - 1))))
+        } else {
+            parseLinkText(text, j + 1, firstComma, map, inCode)
+        }
+        val ref = InlineRef(
+            variant = RefVariant.LINK,
+            target = "mailto:" + address + if (query.isEmpty()) "" else "?" + query.joinToString("&"),
+            inlines = inlines,
+            location = Location(map.position(start), map.position(close)),
+        )
+        return ref to (close + 1)
+    }
+
+    /** Percent-encodes what may not stand in a URL query value as it is. */
+    private fun encodeQueryValue(value: String): String = buildString {
+        value.encodeToByteArray().forEach { byte ->
+            val c = byte.toInt().toChar()
+            if (byte >= 0 && (c.isLetterOrDigit() || c in "-._~")) {
+                append(c)
+            } else {
+                append('%').append((byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0'))
+            }
+        }
     }
 
     /**

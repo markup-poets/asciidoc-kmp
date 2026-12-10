@@ -139,6 +139,8 @@ class BlockTreeParser {
         val listItemRegex = Regex("""^(\s*)(\*+|\.+|-|\d+\.) (.+)$""")
         val dlistItemRegex = Regex("""^[ \t]*([^\s:].*?)(:{2,4}|;;)(?:[ \t]+(.+))?$""")
         // `[attributes]`, or a block anchor `[[id]]` / `[[id,reference text]]`.
+        /** A block id as `[[id]]` accepts it: a letter, `_` or `:` first, then word characters, `:`, `.` or `-`. */
+        val blockIdRegex = Regex("""^[\p{L}_:][\p{L}\p{N}_:.\-]*$""")
         val blockAttributeRegex = Regex("""^\[(\[[^\[\],]+(?:,[^\[\]]*)?\]|[^\[\]]*)\]$""")
         val blockTitleRegex = Regex("""^\.([^\s.].*)$""")
         // `'''` (three or more), or the Markdown forms `---`, `- - -`, `***`, `* * *`, `___`, `_ _ _`.
@@ -738,6 +740,13 @@ class BlockTreeParser {
                     continue
                 }
 
+                // `[comment]` on an open block or a paragraph: the content is a comment.
+                if (pending?.positional?.firstOrNull() == "comment" && (line == "--" || !isDelimiterLine(line))) {
+                    blocks += parseStyledComment(pending.location?.start?.line ?: (reader.index + 1))
+                    pending = null
+                    continue
+                }
+
                 val delimited = tryParseDelimitedBlock(pending, stopAtEndif)
                 if (delimited != null) {
                     pending = null
@@ -836,6 +845,26 @@ class BlockTreeParser {
                     Position(startLineIndex + 1, 1),
                     Position(lastLineIndex + 1, reader.endCol(lastLineIndex)),
                 ),
+            )
+        }
+
+        /**
+         * The block under a `[comment]` line: an open block up to its closing `--`, or
+         * the lines of a paragraph. The content is kept verbatim and never parsed.
+         */
+        private fun parseStyledComment(firstLine: Int): CommentBlock {
+            val lines = mutableListOf<String>()
+            if (reader.peek() == "--") {
+                reader.next()
+                while (!reader.eof && reader.peek() != "--") lines += reader.next()
+                if (!reader.eof) reader.next() // closing delimiter
+            } else {
+                while (!reader.eof && reader.peek().isNotBlank()) lines += reader.next()
+            }
+            val lastLineIndex = reader.index - 1
+            return CommentBlock(
+                text = lines.joinToString("\n"),
+                location = Location(Position(firstLine, 1), Position(lastLineIndex + 1, reader.endCol(lastLineIndex))),
             )
         }
 
@@ -994,13 +1023,21 @@ class BlockTreeParser {
                     while (contentLines.isNotEmpty() && contentLines.last().isBlank()) contentLines.removeAt(contentLines.size - 1)
                 }
                 val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else openLineIndex + contentLines.size
-                val inlines = verbatimInlines(contentLines, openLineIndex + 1, metadata)
+                // `[,ruby]` on a listing block: a language without a style makes it a source block.
+                val impliesSource = verbatim == LeafBlockName.LISTING && metadata != null &&
+                    metadata.positional.firstOrNull() == "" && !metadata.positional.getOrNull(1).isNullOrEmpty()
+                val blockMetadata = if (impliesSource) {
+                    metadata!!.copy(positional = listOf("source") + metadata.positional.drop(1))
+                } else {
+                    metadata
+                }
+                val inlines = verbatimInlines(contentLines, openLineIndex + 1, blockMetadata)
                 return LeafBlock(
                     name = verbatim,
                     form = LeafBlockForm.DELIMITED,
                     delimiter = line,
                     inlines = inlines,
-                    metadata = metadata,
+                    metadata = blockMetadata,
                     location = Location(
                         Position(openLineIndex + 1, 1),
                         Position(endLineIndex + 1, reader.endCol(endLineIndex)),
@@ -1830,7 +1867,10 @@ class BlockTreeParser {
         private fun mergeMetadata(base: BlockMetadata?, addition: BlockMetadata): BlockMetadata {
             if (base == null) return addition
             return BlockMetadata(
-                positional = if (addition.positional.isNotEmpty()) addition.positional else base.positional,
+                // A later attribute line sets the slots it fills; the others keep their value.
+                positional = List(maxOf(base.positional.size, addition.positional.size)) { slot ->
+                    addition.positional.getOrNull(slot)?.takeIf { it.isNotEmpty() } ?: base.positional.getOrElse(slot) { "" }
+                },
                 named = base.named + addition.named,
                 id = addition.id ?: base.id,
                 roles = base.roles + addition.roles,
@@ -1893,6 +1933,8 @@ class BlockTreeParser {
                 // Block anchor: the inside of `[[id]]` or `[[id,reference text]]`.
                 val inner = raw.substring(1, raw.length - 1)
                 val id = inner.substringBefore(',').trim()
+                // Not a valid id (it has a space, say): the line is an attribute list with this text as its style.
+                if (!blockIdRegex.matches(id)) return BlockMetadata(positional = listOf(raw))
                 val reftext = inner.substringAfter(',', "").trim()
                 return BlockMetadata(
                     id = id,
@@ -1921,7 +1963,8 @@ class BlockTreeParser {
             var id: String? = null
             val roles = mutableListOf<String>()
             val options = mutableListOf<String>()
-            if (positional.isNotEmpty() && positional[0].any { it == '#' || it == '.' || it == '%' }) {
+            // The shorthand is not read from a first slot with a space in it: that text is the style.
+            if (positional.isNotEmpty() && ' ' !in positional[0] && positional[0].any { it == '#' || it == '.' || it == '%' }) {
                 val shorthand = positional.removeAt(0)
                 val style = StringBuilder()
                 val current = StringBuilder()

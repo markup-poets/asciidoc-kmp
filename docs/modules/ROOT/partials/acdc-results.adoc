@@ -28,9 +28,9 @@
 
 |Official ASG schema
 |302
-|250
-|150
-|50
+|257
+|152
+|43
 |2
 |0
 
@@ -87,9 +87,9 @@ Unsupported, by the first construct the adapter refused:
 |with locations: first difference at blocks[0].metadata.location[1].col
 
 |`anchor-with-spaces`
+|pass
 |differ
-|differ
-|first difference at blocks[1].metadata.attributes.style
+|with locations: first difference at blocks[1].metadata.location[1].col
 
 |`asg-core-content`
 |differ
@@ -197,9 +197,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].items[0].principal
 
 |`comment-block-style`
-|differ
-|differ
-|first difference at blocks[0].inlines
+|pass
+|pass
+|
 
 |`compatibility-comment-unterminated`
 |pass
@@ -637,9 +637,9 @@ Unsupported, by the first construct the adapter refused:
 |text nodes joined
 
 |`escaped-endif-directive`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.language
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`escaped-formatting-constrained`
 |pass
@@ -942,14 +942,14 @@ Unsupported, by the first construct the adapter refused:
 |first difference at blocks[0].metadata
 
 |`literal-without-source-attribute`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.language
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`mailto-query-compat`
+|pass
 |differ
-|differ
-|first difference at blocks[0].inlines[0].inlines
+|with locations: first difference at blocks[1].inlines[0].inlines[0].location
 
 |`manpage-name-displaced`
 |pass
@@ -1252,9 +1252,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`source-attribute-lines`
+|pass
 |differ
-|differ
-|first difference at blocks[0].metadata.attributes.$1
+|with locations: first difference at blocks[0].metadata.location[1].col
 
 |`source-block-with-attribute-in-title`
 |pass
@@ -1527,9 +1527,9 @@ Unsupported, by the first construct the adapter refused:
 |
 
 |`url-macro-url-display-text`
-|differ
-|differ
-|first difference at blocks[0].inlines[0].inlines[0].name
+|pass
+|pass
+|
 
 |`utf8-box-drawing`
 |pass
@@ -1554,7 +1554,7 @@ Unsupported, by the first construct the adapter refused:
 |`video-dimensions`
 |differ
 |differ
-|first difference at blocks[0].metadata.attributes.$1
+|first difference at blocks[7].metadata.attributes.height
 
 |`with-setext-block-metadata-gaps`
 |pass

@@ -81,8 +81,8 @@ class BlockStyleTest {
     @Test
     fun emptyPositionalSlotsKeepTheirPlace() {
         assertEquals(listOf("source", "rust", "", "linenums"), leaf("[source,rust,,linenums]\n----\nx\n----").metadata?.positional)
-        assertEquals(listOf("", "rust"), leaf("[,rust]\n----\nx\n----").metadata?.positional)
-        assertEquals(listOf("", "rust"), leaf("[#id,rust]\n----\nx\n----").metadata?.positional)
+        assertEquals(listOf("", "rust"), leaf("[,rust]\n....\nx\n....").metadata?.positional)
+        assertEquals(listOf("", "rust"), leaf("[#id,rust]\n....\nx\n....").metadata?.positional)
         assertEquals(listOf("source"), leaf("[source,,]\n----\nx\n----").metadata?.positional)
     }
 
