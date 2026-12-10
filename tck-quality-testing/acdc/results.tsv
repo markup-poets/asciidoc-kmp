@@ -366,16 +366,16 @@ acdc-upstream-asg/anchor-with-spaces	pass	differ	with locations: first differenc
 acdc-upstream-asg/asg-core-content	differ	differ	first difference at blocks[0].blocks[0].reftext[0].form
 acdc-upstream-asg/author-from-attribute	pass	pass	
 acdc-upstream-asg/basic-header	pass	pass	
-acdc-upstream-asg/block-metadata-eof-anchor	pass	differ	with locations: first difference at location[1].col
+acdc-upstream-asg/block-metadata-eof-anchor	pass	pass	
 acdc-upstream-asg/block-metadata-eof-attributes	pass	differ	with locations: first difference at location[1].col
-acdc-upstream-asg/block-metadata-eof-combined	pass	differ	with locations: first difference at location[1].col
+acdc-upstream-asg/block-metadata-eof-combined	pass	pass	
 acdc-upstream-asg/block-metadata-eof-include	differ	differ	first difference at blocks[0]
 acdc-upstream-asg/block-metadata-eof-include-next	differ	differ	first difference at blocks[0].delimiter
 acdc-upstream-asg/block-metadata-eof-only-anchor	pass	pass	
 acdc-upstream-asg/block-metadata-eof-only-attributes	pass	pass	
 acdc-upstream-asg/block-metadata-eof-only-title	pass	pass	
-acdc-upstream-asg/block-metadata-eof-shorthand	pass	differ	with locations: first difference at location[1].col
-acdc-upstream-asg/block-metadata-eof-title	pass	differ	with locations: first difference at location[1].col
+acdc-upstream-asg/block-metadata-eof-shorthand	pass	pass	
+acdc-upstream-asg/block-metadata-eof-title	pass	pass	
 acdc-upstream-asg/block-metadata-gaps-sections	pass	differ	with locations: first difference at blocks[1].metadata.location[1].col
 acdc-upstream-asg/body-only-output	pass	pass	
 acdc-upstream-asg/book-parts	pass	pass	
@@ -385,7 +385,7 @@ acdc-upstream-asg/callout-list-not-after-verbatim	pass	pass
 acdc-upstream-asg/character-replacement-attributes	differ	differ	first difference at blocks[15].inlines[0].value
 acdc-upstream-asg/character-replacement-empty	differ	differ	first difference at blocks[0].items[0].principal
 acdc-upstream-asg/comment-block-style	pass	pass	
-acdc-upstream-asg/compatibility-comment-unterminated	pass	differ	with locations: first difference at location[1].col
+acdc-upstream-asg/compatibility-comment-unterminated	pass	pass	
 acdc-upstream-asg/compatibility-diagnostic-contexts	differ	differ	first difference at blocks[1].inlines[0].value
 acdc-upstream-asg/compatibility-discrete-headings	pass	differ	with locations: first difference at blocks[0].metadata.location[1].col
 acdc-upstream-asg/compatibility-setext-boundaries	pass	pass	
@@ -489,12 +489,12 @@ acdc-upstream-asg/header-boundary-book-part	pass	pass
 acdc-upstream-asg/header-boundary-continuation	pass	pass	
 acdc-upstream-asg/header-boundary-include-before-title	pass	pass	
 acdc-upstream-asg/header-boundary-invalid-attribute	pass	pass	
-acdc-upstream-asg/header-boundary-leading-comments	pass	differ	with locations: first difference at location[0].line
+acdc-upstream-asg/header-boundary-leading-comments	pass	pass	
 acdc-upstream-asg/header-boundary-manpage	pass	pass	text nodes joined
-acdc-upstream-asg/header-boundary-setext-title	pass	differ	with locations: first difference at blocks[1].location[1].col
+acdc-upstream-asg/header-boundary-setext-title	pass	pass	
 acdc-upstream-asg/header-boundary-title-many-blanks	pass	pass	
 acdc-upstream-asg/header-boundary-triple-slash	pass	pass	
-acdc-upstream-asg/header-boundary-unterminated-comment	pass	differ	with locations: first difference at location[1].col
+acdc-upstream-asg/header-boundary-unterminated-comment	pass	pass	
 acdc-upstream-asg/header-boundary-untitled-comment	pass	pass	
 acdc-upstream-asg/header-boundary-untitled-conditional	pass	pass	
 acdc-upstream-asg/header-boundary-untitled-paragraph	pass	pass	

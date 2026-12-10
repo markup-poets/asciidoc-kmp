@@ -63,12 +63,16 @@ class BlockTreeParser {
         val attributes = parsedHeader.attributes
         val run = ParseRun(reader, AsgInlineParser(attributes))
         val blocks = run.parseBlocks(stopHeadingLevel = null, closingDelimiter = null)
-        val end = blocks.lastOrNull()?.location?.end ?: header?.location?.end
+        // The document runs from its first to its last line with text, whatever those lines are:
+        // a comment or an attribute line without a block counts too.
+        val hasContent = blocks.isNotEmpty() || header != null
+        val first = reader.lines.indexOfFirst { it.isNotBlank() }.coerceAtLeast(0)
+        val last = reader.lastContentLineIndex
         return AsgDocument(
             attributes = attributes,
             header = header,
             blocks = blocks,
-            location = end?.let { Location(Position(1, 1), it) },
+            location = if (hasContent) Location(Position(first + 1, 1), Position(last + 1, reader.endCol(last))) else null,
             unsetAttributes = parsedHeader.unsetAttributes,
         )
     }
@@ -97,6 +101,9 @@ class BlockTreeParser {
             (markers - 1 + (lineLevelOffsets.getOrNull(lineIndex) ?: 0)).coerceAtLeast(0)
 
         val lines: List<String> = source.replace("\r\n", "\n").split("\n")
+
+        /** The index of the last line that is not blank; 0 when there is none. */
+        val lastContentLineIndex: Int = lines.indexOfLast { it.isNotBlank() }.coerceAtLeast(0)
         var index = 0
 
         val eof: Boolean get() = index >= lines.size
@@ -982,7 +989,7 @@ class BlockTreeParser {
                 }
                 contentLines.add(reader.next())
             }
-            val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else reader.lines.size - 1
+            val endLineIndex = if (closeLineIndex >= 0) closeLineIndex else reader.lastContentLineIndex
             val language = fence.groupValues[1]
             val fenceMetadata = if (language.isEmpty()) {
                 metadata
@@ -1051,7 +1058,7 @@ class BlockTreeParser {
             if (style == "verse" && line[0] == '_') {
                 // `[verse]` on a quote block: the lines are kept as they are, inline markup applies.
                 val segments = mutableListOf<SourceSegment>()
-                var closeLineIndex = reader.lines.size - 1
+                var closeLineIndex = reader.lastContentLineIndex
                 while (!reader.eof) {
                     if (reader.peek() == line) {
                         closeLineIndex = reader.index
@@ -1073,7 +1080,7 @@ class BlockTreeParser {
                 )
             }
             val children = parseBlocks(stopHeadingLevel = null, closingDelimiter = line, stopAtEndif = stopAtEndif)
-            var closeLineIndex = reader.lines.size - 1
+            var closeLineIndex = reader.lastContentLineIndex
             if (!reader.eof && reader.peek() == line) {
                 closeLineIndex = reader.index
                 reader.next()
@@ -1121,7 +1128,7 @@ class BlockTreeParser {
             val openLineIndex = reader.index
             val delimiter = reader.next()
             val contentLines = mutableListOf<Pair<Int, String>>() // 0-based line index to text
-            var closeLineIndex = reader.lines.size - 1
+            var closeLineIndex = reader.lastContentLineIndex
             while (!reader.eof) {
                 if (reader.peek() == delimiter) {
                     closeLineIndex = reader.index
@@ -1374,7 +1381,7 @@ class BlockTreeParser {
                 closingDelimiter = closingDelimiter,
                 stopAtEndif = true,
             )
-            var endLineIndex = reader.lines.size - 1 // unclosed region: rest of input is the body
+            var endLineIndex = reader.lastContentLineIndex // unclosed region: rest of input is the body
             if (!reader.eof) {
                 if (endifRegex.matchEntire(reader.peek()) != null) {
                     endLineIndex = reader.index

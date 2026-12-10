@@ -237,6 +237,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Location of the document.** It starts at the first line with text and
+  ends at the last one. Before, it started at line 1 and ended with the last
+  block, so leading blank lines were included and a trailing comment,
+  attribute line or anchor line was not.
+- **Location of a block without its closing delimiter.** The block ends at
+  the last line with text. Before, input ending in a line break gave an end
+  column of 0 on the empty last line.
 - **Paragraph attached to a list item, followed by another `+` line.** The
   `+` line became the last line of the paragraph, and the block after it was
   not attached. The paragraph now ends at the `+`.
