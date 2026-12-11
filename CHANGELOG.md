@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Graphviz export: table footer and custom block macros.** The footer row
+  of a table was missing from the graph; it is exported now, and the table
+  label says whether it has a header and a footer. A cell that spans columns
+  or rows shows its span. A custom block macro shows its name and target; it
+  used to be labelled `Node: CustomBlockMacro`.
+
 ### Added
 
 - **Timing comparison script.** `./scripts/compare-timing.sh` runs the same
