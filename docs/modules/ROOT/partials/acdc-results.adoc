@@ -38,8 +38,8 @@
 |357
 |11
 |10
-|145
-|201
+|146
+|200
 |0
 
 |===
@@ -1585,9 +1585,9 @@ Expected output is what acdc exports with `--format acdc-asg-v1`. These document
 
 Unsupported, by the first construct the adapter refused:
 
-* TableBlock: 66
-* inline macro footnote: 60
-* inline macro image: 26
+* TableBlock: 67
+* inline macro footnote: 62
+* inline macro image: 22
 * inline macro indexterm2: 13
 * inline macro anchor: 10
 * inline macro kbd: 7
@@ -1678,9 +1678,9 @@ Unsupported, by the first construct the adapter refused:
 |first difference at header.subtitle
 
 |`block-attribute-context-slots`
-|unsupported
-|unsupported
-|inline macro image
+|differ
+|differ
+|first difference at blocks[0].caption
 
 |`block-attribute-slots`
 |differ
@@ -1845,12 +1845,12 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-block-macro-boundaries`
 |unsupported
 |unsupported
-|inline macro image
+|inline macro footnote
 
 |`compatibility-block-macro-contexts`
 |unsupported
 |unsupported
-|inline macro image
+|TableBlock
 
 |`compatibility-block-passthrough-contexts`
 |unsupported
@@ -1925,7 +1925,7 @@ Unsupported, by the first construct the adapter refused:
 |`compatibility-image-alt-snapshots`
 |unsupported
 |unsupported
-|inline macro image
+|inline macro footnote
 
 |`compatibility-image-text-contexts`
 |unsupported

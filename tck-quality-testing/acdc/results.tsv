@@ -15,7 +15,7 @@ acdc-asg-v1/bare-role-highlight	differ	differ	first difference at blocks[0].inli
 acdc-asg-v1/basic-image-block	differ	differ	first difference at blocks[0].alt
 acdc-asg-v1/basic-title-with-double-colon-with-subtitle	differ	differ	first difference at header.subtitle
 acdc-asg-v1/basic-title-with-subtitle	differ	differ	first difference at header.subtitle
-acdc-asg-v1/block-attribute-context-slots	unsupported	unsupported	inline macro image
+acdc-asg-v1/block-attribute-context-slots	differ	differ	first difference at blocks[0].caption
 acdc-asg-v1/block-attribute-slots	differ	differ	first difference at blocks[0].citetitle
 acdc-asg-v1/block-attribute-stacking	differ	differ	first difference at blocks[0].attribution
 acdc-asg-v1/block-attribute-substitutions	differ	differ	first difference at blocks[0].attribution
@@ -48,8 +48,8 @@ acdc-asg-v1/compatibility-attribute-escapes	differ	differ	first difference at bl
 acdc-asg-v1/compatibility-attribute-expansions	differ	differ	first difference at blocks[0].attribution
 acdc-asg-v1/compatibility-attribute-locations	unsupported	unsupported	TableBlock
 acdc-asg-v1/compatibility-attribute-whitespace	unsupported	unsupported	inline macro image
-acdc-asg-v1/compatibility-block-macro-boundaries	unsupported	unsupported	inline macro image
-acdc-asg-v1/compatibility-block-macro-contexts	unsupported	unsupported	inline macro image
+acdc-asg-v1/compatibility-block-macro-boundaries	unsupported	unsupported	inline macro footnote
+acdc-asg-v1/compatibility-block-macro-contexts	unsupported	unsupported	TableBlock
 acdc-asg-v1/compatibility-block-passthrough-contexts	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-block-substitutions	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-caption-locations	unsupported	unsupported	inline macro footnote
@@ -64,7 +64,7 @@ acdc-asg-v1/compatibility-discrete-contexts	unsupported	unsupported	inline macro
 acdc-asg-v1/compatibility-extension-contexts	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-image-alt-content	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-image-alt-locations	unsupported	unsupported	TableBlock
-acdc-asg-v1/compatibility-image-alt-snapshots	unsupported	unsupported	inline macro image
+acdc-asg-v1/compatibility-image-alt-snapshots	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-image-text-contexts	unsupported	unsupported	inline macro image
 acdc-asg-v1/compatibility-implicit-menus	unsupported	unsupported	inline macro footnote
 acdc-asg-v1/compatibility-indented-contexts	unsupported	unsupported	inline macro footnote

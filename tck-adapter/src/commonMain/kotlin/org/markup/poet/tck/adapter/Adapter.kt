@@ -80,7 +80,7 @@ class Adapter(
         }
         val rootPath = request.path ?: "input.adoc"
         val lines = runPreprocessor(request).lines
-        val document = parser.parseDocument(lines.joinToString("\n") { it.text }, lines.map { it.leveloffset })
+        val document = parser.parseDocument(lines)
         val asg = json.parseToJsonElement(serializer.serializeDocument(document))
         return sourceLocations(asg, lines, rootPath).toString()
     }
