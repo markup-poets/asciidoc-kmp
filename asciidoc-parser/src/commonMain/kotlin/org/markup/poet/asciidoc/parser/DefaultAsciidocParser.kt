@@ -23,7 +23,8 @@ class DefaultAsciidocParser : AsciidocParser {
 
     private val blockTreeParser = BlockTreeParser()
 
-    override fun parse(source: String): ParseResult = parse(source, emptyList())
+    override fun parse(source: String): ParseResult =
+        parseSafely(sources = { SourceLines.of(source) }) { blockTreeParser.parseDocument(source) }
 
     /**
      * Parses preprocessed [source]. [lineLevelOffsets] has, for each line, the section level
@@ -58,13 +59,14 @@ class DefaultAsciidocParser : AsciidocParser {
         val preprocessed = Preprocessor(options.attributes, options.readFile, options.maxIncludeDepth)
             .process(source, options.path)
         val relocation = SourceRelocation(preprocessed.lines, options.path)
-        return parseSafely(preprocessed.diagnostics) {
+        return parseSafely(preprocessed.diagnostics, { SourceLines.of(preprocessed.lines, options.path) }) {
             relocation.relocate(blockTreeParser.parseDocument(preprocessed.lines, options.attributes))
         }
     }
 
     private fun parseSafely(
         diagnostics: List<PreprocessorDiagnostic> = emptyList(),
+        sources: () -> SourceLines = { SourceLines.EMPTY },
         parseDocument: () -> AsgDocument,
     ): ParseResult {
         return try {
@@ -73,6 +75,7 @@ class DefaultAsciidocParser : AsciidocParser {
                 errors = emptyList(),
                 warnings = emptyList(),
                 diagnostics = diagnostics,
+                sources = sources(),
             )
         } catch (e: Exception) {
             ParseResult(

@@ -44,7 +44,7 @@ Artifacts are published to {url-maven-central}[Maven Central] under the `{maven-
 ----
 dependencies {
     implementation("{maven-group}:asciidoc-parser:{artifact-version}")     // parser + ASG model (zero deps)
-    implementation("{maven-group}:document-processing:{artifact-version}") // includes, conditionals, TOC, xrefs
+    implementation("{maven-group}:document-processing:{artifact-version}") // TOC, xrefs, footnotes
     implementation("{maven-group}:html-renderer:{artifact-version}")       // HTML output with theming
 }
 ----

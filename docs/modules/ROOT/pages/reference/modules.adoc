@@ -17,7 +17,7 @@ right variant per target.
 
 |`document-processing`
 |`{maven-group}:document-processing:{artifact-version}`
-|Post-parse phase: includes, attribute substitution, conditionals, TOC, cross-references, callouts, footnotes, bibliography
+|Post-parse phase: attribute substitution, TOC, cross-references, callouts, footnotes, bibliography; the older tree-based includes and conditionals (the parser has the preprocessor for these)
 
 |`html-renderer`
 |`{maven-group}:html-renderer:{artifact-version}`
