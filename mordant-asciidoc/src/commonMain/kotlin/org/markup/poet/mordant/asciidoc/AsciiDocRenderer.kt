@@ -38,8 +38,37 @@ internal class AsciiDocRenderer(
     private val hardBreakRegex = Regex(""" \+\n""")
     private val checkboxRegex = Regex("""^\[([ xX*])\] """)
 
+    /** Title of each section and discrete heading by its id, for cross references without text. */
+    private var sectionTitles: Map<String, String> = emptyMap()
+
+    private fun sectionTitles(document: AsgDocument): Map<String, String> {
+        val ids = SectionIdGenerator.forDocument(document.attributes, document.unsetAttributes)
+        val titles = mutableMapOf<String, String>()
+        fun add(declared: String?, title: List<Inline>) {
+            val text = plainText(title)
+            val id = declared?.also { ids?.reserve(it) } ?: ids?.next(text) ?: return
+            if (id !in titles) titles[id] = text
+        }
+
+        fun visit(blocks: List<Block>) {
+            for (block in blocks) when (block) {
+                is SectionBlock -> {
+                    add(block.metadata?.id, block.title)
+                    visit(block.blocks)
+                }
+
+                is DiscreteHeading -> add(block.metadata?.id, block.title)
+                is ParentBlock -> visit(block.blocks)
+                else -> Unit
+            }
+        }
+        visit(document.blocks)
+        return titles
+    }
+
     fun render(): Widget {
         val document = DefaultAsciidocParser().parse(input).document
+        sectionTitles = sectionTitles(document)
         val title = document.header?.title?.takeIf { it.isNotEmpty() }?.let { heading(0, it) }
         return blocks(document.blocks, first = title)
     }
@@ -141,7 +170,8 @@ internal class AsciiDocRenderer(
         if (!theme.flag("markdown.code.block.border")) return content
 
         val positional = block.metadata?.positional.orEmpty()
-        val language = positional.getOrNull(1)?.takeIf { positional[0] == "source" }
+        val language = positional.getOrNull(1)?.takeIf { positional[0] == "source" && it.isNotEmpty() }
+            ?: block.metadata?.named?.get("language")
         val title = block.metadata?.title?.takeIf { it.isNotEmpty() }?.let { blockTitle(it) }
         return Panel(
             content,
@@ -374,8 +404,9 @@ internal class AsciiDocRenderer(
             is InlineAttributeRef -> "{${inline.name}}"
             is InlineCallout -> "<${inline.number}>"
             is InlineCitation -> "[${inline.citationId}]"
-            // Raw inlines contain pre-rendered output for another format, like html
-            is InlineRaw -> ""
+            // A passthrough from the source is shown as written; other raw inlines
+            // contain pre-rendered output for another format, like html
+            is InlineRaw -> if (inline.format == InlineRaw.PASSTHROUGH) inline.content else ""
         }
     }
 
@@ -390,7 +421,8 @@ internal class AsciiDocRenderer(
     }
 
     private fun xref(text: String, target: String): String {
-        return theme.style("markdown.link.text")(text.ifBlank { target.removePrefix("#") })
+        val id = target.removePrefix("#")
+        return theme.style("markdown.link.text")(text.ifBlank { sectionTitles[id] ?: id })
     }
 
     /** The parser doesn't have nodes for the built-in macros, so they're matched by name. */

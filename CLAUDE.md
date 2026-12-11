@@ -8,7 +8,7 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 
 ## Modules
 
-- `asciidoc-parser` — core parser + ASG document model (`org.markup.poet.asciidoc.{parser,asg,error}`); zero deps
+- `asciidoc-parser` — core parser + ASG document model + line-based preprocessor (`org.markup.poet.asciidoc.{parser,asg,error,preprocessor}`); zero deps
 - `asciidoc-asg` — serializes the parsed document to the official ASG JSON format (`org.markup.poet.asciidoc.asg`)
 - `tck-adapter` — CLI adapter for the official TCK harness (stdin JSON request → ASG JSON on stdout)
 - `tck-quality-testing` — fixture-replay harness, TCK sync, conformance reporting (`org.markup.poet.tck`)
@@ -33,23 +33,29 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 ./scripts/sync-official-tck.sh                 # Check out the pinned TCK commit (tck-pin.txt)
 ./scripts/sync-official-tck.sh --latest        # Move the pin to upstream HEAD
 ./run-acdc-fixtures.sh                         # Third-party acdc cases (needs Docker); --update rewrites results + docs partial
+./scripts/compare-timing.sh                    # Timing next to acdc on generated documents (needs Docker); prints an AsciiDoc table
 ```
 
 The official TCK harness requires Node.js >= 20. The Java toolchain is pinned to 17 via `jvmToolchain(17)` in every module.
 
 ## TCK Compatibility (the core goal)
 
-The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/`, gitignored, synced via script) spawns `tck-adapter` once per test, writes `{"contents", "path", "type"}` JSON to stdin, and compares the ASG JSON printed to stdout against the expected output. Rules learned from the harness/fixtures:
+The official Eclipse AsciiDoc TCK (`tck-quality-testing/official-tck/repository/`, gitignored, synced via script) spawns `tck-adapter` once per test, writes `{"contents", "path", "type", "options"}` JSON to stdin, and compares the ASG JSON printed to stdout against the expected output. For `type: "preprocessor"` the adapter runs only `Preprocessor` (`org.markup.poet.asciidoc.preprocessor`, line-based: conditionals and includes) and prints `{"lines": [{text, path, line, leveloffset?}], "diagnostics": [...]}` instead. Rules learned from the harness/fixtures:
 
 - stdout must contain ONLY the ASG JSON; all logging goes to stderr
 - ASG locations are 1-based with END-INCLUSIVE columns; if the output contains no `location` keys at all, the harness compares with locations stripped (escape hatch while positions are incomplete; toggle with `TCK_ADAPTER_LOCATIONS=true`)
 - multi-line plain text is ONE text node with `\n` in its value
 - lists use `variant` + `marker`, items are `listItem` nodes with `principal`
 - fixture key order varies — compare structurally, never string-compare
+- `./run-official-tck.sh` is a strict gate: all cases of the pinned TCK must run and pass, and `tck-commit`/`tck-total`/`tck-passing`/`tck-failing`/`tck-skipped` in `docs/antora.yml` must state the same values — update them in the same PR as a pin change
 
 ### Third-party cases from acdc
 
-`./run-acdc-fixtures.sh` runs cases generated from acdc (github.com/nlopes/acdc, Norberto Lopes, MIT OR Apache-2.0) in a Docker image at the commit in `tck-quality-testing/acdc/acdc-pin.txt`. Never commit acdc code or fixtures; always name the origin where these cases or their results appear, and never present them as official TCK results. `tck-quality-testing/acdc/results.tsv` and `docs/modules/ROOT/partials/acdc-results.adoc` are generated and list every case, passing or not; when a change alters any result, regenerate both with `--update` in the same PR. The adapter exits with code 2 (`tck-adapter unsupported: <construct>`) for nodes the official ASG schema does not define.
+`./run-acdc-fixtures.sh` runs cases generated from acdc (github.com/nlopes/acdc, Norberto Lopes, MIT OR Apache-2.0) in a Docker image at the commit in `tck-quality-testing/acdc/acdc-pin.txt`. Never commit acdc code or fixtures; always name the origin where these cases or their results appear, and never present them as official TCK results. `tck-quality-testing/acdc/results.tsv` and `docs/modules/ROOT/partials/acdc-results.adoc` are generated and list every case, passing or not; when a change alters any result, regenerate both with `--update` in the same PR. The adapter exits with code 2 (`tck-adapter unsupported: <construct>`) for nodes the official ASG schema does not define. The official-schema cases are generated with acdc's own TCK adapter (`acdc tck`). Files that the cases include are in `tests/include-files/`; `run-cases.mjs` sends the ones a case needs as `additionalFiles`, and for a block request with directives the adapter runs `Preprocessor` before parsing and maps the locations back to the source files.
+
+### Export profiles
+
+Differences in what an export contains belong in `AsgDocumentJsonSerializer`'s `AsgExportProfile`, never in parser conditionals: the parser always builds the same tree. `TCK` (default, used by `tck-adapter`) leaves generated section ids out unless referenced; `FULL` writes them (`TCK_ADAPTER_PROFILE=full`).
 
 ## Architecture
 

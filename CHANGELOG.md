@@ -8,6 +8,308 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Timing comparison script.** `./scripts/compare-timing.sh` runs the same
+  generated documents through this project's TCK adapter and through the
+  adapter of acdc (third-party, github.com/nlopes/acdc, in its pinned Docker
+  image), checks that both give the same tree, and prints a table. One
+  measurement is on the new docs page "Timing next to acdc (third-party)".
+- **Line numbers marked in HTML.** A source block with `linenums`
+  (`[source,ruby,linenums]`, `[source%linenums,ruby]`) gets the class
+  `linenums` on its `<pre>`, and `data-start` when `start` is a number. The
+  renderer does not number the lines itself; a stylesheet or highlighter can.
+- **Terminal: cross reference shows the section title.** In
+  `mordant-asciidoc`, `<<id>>` without text shows the title of the section or
+  discrete heading with that id, also for generated ids. Before, it showed
+  the id.
+- **`float` heading style** is the older name of `discrete`: `[float]` above
+  a heading makes it a discrete heading.
+- **`style=` attribute.** `[style=normal]` names the block style like the
+  first positional attribute does; in the same list it wins over that one.
+- **Single-quoted attribute values.** `[title='A _title_']` has the value
+  without the quotes. Before, the quotes were part of the value.
+
+- **Source blocks named by their language.** `[,ruby]` above a `----` block
+  makes it a source block with that language, as `[source,ruby]` does.
+- **`comment` style.** `[comment]` above an open block or a paragraph makes
+  the content a comment: it is kept as a `CommentBlock` and not parsed.
+- **`mailto:` macro.** `mailto:address[text,subject,body]` is a link to
+  `mailto:address`; subject and body become the query of the target. Without
+  text the address is the text.
+
+- **Built-in attributes.** `{empty}`, `{blank}`, `{sp}`, `{nbsp}`, `{zwsp}`,
+  `{wj}`, `{apos}`, `{quot}`, the curly quotes, `{deg}`, `{brvbar}`, `{amp}`,
+  `{lt}`, `{gt}`, `{plus}`, `{pp}`, `{cpp}`, `{vbar}`, `{startsb}`,
+  `{endsb}`, `{caret}`, `{asterisk}`, `{tilde}`, `{backslash}`,
+  `{backtick}`, `{two-colons}` and `{two-semicolons}` are replaced without
+  being defined, as in Asciidoctor. Markup characters come out as written
+  and are not parsed as markup. `{authorcount}` is `0` in a document without
+  an author line. A document attribute of the same name wins.
+- **Export profiles for the ASG JSON.** `AsgDocumentJsonSerializer` takes an
+  `AsgExportProfile`. `FULL` writes an `id` for every section and discrete
+  heading, generated the way Asciidoctor does (`== Section 1` gets
+  `_section_1`, repeated titles `_title_2`; `idprefix`, `idseparator` and
+  `:sectids!:` are honoured). `TCK`, the default, leaves generated ids out
+  unless a cross-reference points at them, because the official TCK expects
+  none. The parser output is the same for both; the new
+  `SectionIdGenerator` is available on its own.
+- **Typographic replacements.** In running text, titles and inline spans the
+  parser now replaces `(C)`, `(R)`, `(TM)`, `...`, the arrows `->`, `=>`,
+  `<-`, `<=`, ` -- ` (em dash between thin spaces), `word--word` (em dash)
+  and an apostrophe between letters (`don't` becomes `don’t`), with
+  Asciidoctor's rules. A backslash in front keeps the source characters.
+  Listing and literal blocks are not touched. This changes rendered output:
+  HTML and terminal output now show the typographic characters.
+- **Line-based preprocessor.** New `Preprocessor` in `asciidoc-parser`
+  (`org.markup.poet.asciidoc.preprocessor`). It evaluates `ifdef`, `ifndef`,
+  `ifeval` and `endif` and resolves `include` (with `leveloffset`, `lines`,
+  `tag`/`tags`, `indent` and `opts=optional`) on lines, before parsing, and
+  keeps for every output line the file and line number it comes from.
+  Problems in directives are returned as diagnostics. The rules follow
+  Asciidoctor. The parser and `document-processing` do not use it yet; they
+  still handle these directives on the parsed tree.
+- **TCK adapter: test type `preprocessor`.** The official TCK added tests
+  that check the preprocessor output directly. The adapter answers them with
+  the new preprocessor, reads `options.attributes` from the request, and
+  accepts the announced `additionalFiles` key for includes.
+- **Inline passthroughs.** `pass:[...]` and `+++...+++` become a raw node
+  whose content reaches the output unchanged (`InlineRaw` with the new format
+  `InlineRaw.PASSTHROUGH`; `raw` in the ASG JSON, which the serializer now
+  writes and the deserializer reads). `++...++` and `+...+` become literal
+  text: no markup, no replacements, special characters escaped on output.
+  `pass:q[...]`, `pass:c,a[...]` and so on apply the named substitutions to
+  the content. Marks inside a passthrough close no span (`*a +*+ b*`), and a
+  backslash in front keeps the marks as text. This changes how existing
+  documents read: text such as `C++ and C++` is now a passthrough, as in
+  Asciidoctor. `pass:[...]` used to be a generic inline macro node; the HTML
+  and terminal renderers now write its content.
+- **Styled and literal paragraphs.** `[source]`, `[listing]` or `[literal]`
+  above a paragraph makes it a listing or literal block whose text is kept
+  as written (`form` `paragraph`). A paragraph whose first line is indented
+  is a literal block (`form` `indented`); the indentation all its lines
+  share is removed. `[verse]` makes a verse block, on a paragraph and on a
+  `____` block, with inline markup applied. These used to be ordinary
+  paragraphs (or a quote block) that only carried the style.
+- **Markdown-style code fences.** Three backticks, optionally followed by a
+  language, open a source listing that ends at the next line of three
+  backticks.
+- **Block metadata in the ASG JSON.** Positional attributes after the style
+  are written as `$1`, `$2`, ... (an empty slot keeps its number), a source
+  block gets `language` and `linenums` from its slots, and `metadata` has a
+  `location` covering the title, attribute and anchor lines. A block's own
+  location now starts at the first of these lines. `BlockMetadata` has a new
+  `location` property. The official TCK has no test with block metadata yet;
+  the shape follows acdc's TCK adapter.
+- **Block anchors.** A line `[[id]]` or `[[id,reference text]]` above a block
+  sets its id; it used to be read as paragraph text.
+- **Nested description lists.** `:::`, `::::` and `;;` are description list
+  markers of their own: an item with another marker than the current list
+  starts a list nested in the current item, and a marker of an enclosing
+  list returns to it (`Root:: … Child::: …`). Before, only `::` was known
+  and the extra colons ended up in the term.
+- **Lists in description list items and the other way round.** A bullet or
+  numbered list that follows a description, with or without blank lines in
+  between, belongs to that item, and a description list after a list item
+  belongs to that list item, as in Asciidoctor. A `+` line attaches a block
+  to a description list item; `DListItem.blocks` is now filled.
+- **The `subs` block attribute.** `[subs=...]` on a paragraph, a listing or
+  literal block or a code fence selects the substitutions for its text: a
+  list of names replaces the default (`subs="attributes,quotes"`), `+name`
+  or `name+` adds one and `-name` removes one. Known names are `none`,
+  `normal`, `verbatim`, `specialchars`, `quotes`, `attributes`,
+  `replacements`, `macros` and their one-letter forms; `callouts` and
+  `post_replacements` are accepted without effect. A listing with
+  `subs="+quotes"` has span nodes in it; text without `specialchars` is a
+  `raw` node. The new `InlineSubstitutions` resolves a `subs` value. In the
+  `TCK` export profile `subs` is not repeated in `metadata.attributes`.
+- **Manpage attributes.** With `:doctype: manpage` the parser derives
+  `mantitle` and `manvolnum` from a title `name(volume)`, and `manname`,
+  `manpurpose` and `manname-title` from the first section when it directly
+  follows the header and starts with `name - purpose`, as Asciidoctor does.
+  `manname` and `manpurpose` set in the header win; without a name the
+  fallback is `command`. With `:backend: manpage`, `docname` and
+  `outfilesuffix` are set too.
+- **Block tests with preprocessor directives.** For a `block` request whose
+  input has `ifdef`, `ifndef`, `ifeval`, `endif` or `include` lines,
+  `tck-adapter` runs the preprocessor first, with the request's
+  `additionalFiles` as the files that can be included, and parses the
+  result. Locations are mapped back: the line number is the one in the file
+  the line comes from, and a position in an included file names it in
+  `file`. `BlockTreeParser.parseDocument(source, lineLevelOffsets)` takes
+  the level offset of each line (`leveloffset=+1` on an include) and adds it
+  to section titles. A document without directives is parsed as before.
+- **Markdown-style headings.** `# Title` to `###### Title` are headings like
+  `= Title` to `====== Title`.
+
+### Changed
+
+- **Stricter official TCK gate.** `./run-official-tck.sh` (and with it the
+  `official-tck` CI job) now fails unless every case of the pinned TCK ran
+  and passed, the checkout is at the pinned commit, and the TCK commit and
+  numbers in `docs/antora.yml` are the same as the result. Before, only the
+  exit code of the harness counted.
+- **ASG export of a passthrough block.** The content of a `++++` block is
+  exported as a `raw` node, not as `text`.
+- **Several attribute lines above one block** are merged slot by slot:
+  `[source,rust]` followed by `[source,options=linenums]` keeps `rust`.
+  Before, the positional attributes of the last line replaced all earlier ones.
+- **Ids with a space are no ids.** `[[my id]]` and `[#my id]` are attribute
+  lines whose text is the style, as in Asciidoctor. Before, the text became
+  the id.
+- **Link text holds no link of its own.** In `https://a.example[https://a.example]`
+  the text is plain text. Before, it was a second link inside the first.
+- **`linenums` option of a source block** is also exported as the `linenums`
+  attribute.
+
+- **Description-list terms without a description** share the description of
+  the next term: `One::` followed by `Two:: text` is one item with two terms,
+  as in Asciidoctor. Before, `One` was an item of its own.
+- **Official TCK pin moved to `641f7ccd`** (`0.1.0-42-g641f7cc`): 48 tests.
+  Upstream removed one strong span test and changed how the harness treats
+  ASG defaults and unspecified document attributes. 48 of 48 pass, with
+  source locations compared.
+- **Breaks.** `BreakBlock` has `metadata`: attribute, anchor and title lines
+  above a thematic or page break are kept and exported. The Markdown forms
+  `---`, `- - -`, `***`, `* * *`, `___` and `_ _ _` are thematic breaks, and a
+  line of more than three `<` is a page break, as in Asciidoctor. `- - -` was
+  a list item before.
+- **Video macro attributes in the ASG export.** The positional attributes of
+  `video::` are written as `poster`, `width` and `height`
+  (`video::id[youtube]` has `poster: youtube`, not `style`). The parsed tree
+  is unchanged.
+- **`toc` attribute split as in Asciidoctor.** A position named in `:toc:` is
+  moved out of it: `:toc: macro` gives `toc` empty, `toc-placement: macro`
+  and `toc-position: content`; `preamble` likewise; `left` and `right` give
+  `toc-placement: auto`, `toc-position` and `toc-class: toc2`. `:toc:`
+  without a value is unchanged. `document-processing` and the HTML renderer
+  read the new attributes; code that compared `toc` with `macro` or
+  `preamble` must read `toc-placement`.
+- **Long forms in block attribute lines.** `role=` adds to the roles,
+  `options=` and `opts=` add to the options, and `title=` sets the block
+  title; none of them stays in the named attributes. `{name}` in a block
+  attribute value is replaced when the document attribute is defined.
+- **Block macros with empty brackets** and no attribute lines above them have
+  no metadata (before: an empty one).
+- **Verbatim blocks.** A listing or literal block without a closing delimiter
+  ends at the last line with text, not at the blank lines before the end of
+  the input. A block whose only content is one empty line has no text node.
+- **`xref:` macro is a cross-reference node.** `xref:target[text]` now parses
+  to the same `InlineRef` (variant `xref`) as `<<target,text>>`, with the text
+  parsed as inline content, instead of a generic `InlineMacro`. The HTML and
+  terminal renderers and the Antora assembler already handle that node. Code
+  that looked for an `InlineMacro` named `xref` must look for the `InlineRef`.
+- **Escaped references and macros.** `\<<id>>` and `\name:target[...]` stay as
+  written, without the backslash, and are no longer parsed.
+- **Block attributes attach across blank lines.** An anchor, attribute or
+  title line followed by blank lines belongs to the next block, as in
+  Asciidoctor; before, a blank line dropped it. Attribute lines above a
+  section that follows a nested section are no longer lost either.
+- **`[id=name]`** sets the block id like `[#name]` and is no longer kept as a
+  named attribute.
+- **References by section title.** In the ASG export, `<<Section Title>>`
+  points at the id of the first section or discrete heading with that title,
+  when no block has the text as its id.
+
+- **Official TCK pin moved to `3445dfca`** (`0.1.0-38-g3445dfc`): 49 tests
+  instead of 13 (5 preprocessor, 27 more strong span and 4 more paragraph tests).
+  49 of 49 pass, with source locations compared.
+- **A paragraph is no longer ended by a line that looks like a list item, a
+  heading, a callout item or a thematic or page break.** Without a blank
+  line in front, such a line is text of the paragraph, as in Asciidoctor and
+  as the TCK now tests. A block delimiter still ends a paragraph, and inside
+  a list the next item still does. Documents that relied on the old
+  behaviour need a blank line before the list or heading.
+- **List continuations**: line comments and comment blocks between a `+`
+  line and the block do not break the attachment, a blank line before `+`
+  in a nested list attaches the block to the enclosing item, and a code
+  fence can be attached. The text of a description wraps onto the following
+  lines also when it starts on the term line, and a description list item
+  ends the text of a list item and of a paragraph attached in a list.
+  `DListBlock.marker` is the marker of its items, no longer always `::`.
+- **`\{name}` in an attribute entry value** is kept as the reference
+  `{name}`, without the backslash; it used to be resolved.
+- **Empty positional attribute slots are kept**: `[source,rust,,linenums]`
+  has four positional attributes, the third empty. A discrete heading keeps
+  `discrete` as its style.
+- **A constrained span may contain an unconstrained one of the same kind**:
+  `*very **s**trong*` is one strong span with a nested one, as the TCK tests.
+- **ASG JSON: `id` and `reftext` are properties of the block**, as in the
+  official schema, no longer entries of `metadata.attributes`. A block that
+  had attribute, anchor or title lines always has a `metadata` object, empty
+  if nothing else is set. Sections now carry their metadata (roles, id).
+  `AsgDocumentJsonDeserializer` reads both the new and the old place of `id`.
+- **Third-party acdc cases are generated with acdc's own TCK adapter**
+  (`acdc tck`) instead of its regular ASG export, so the expected output has
+  the shape the official TCK compares. 302 instead of 255 cases are in the
+  official-schema suite; 217 of them pass (136 with locations).
+- **The acdc runner sends included files to the adapter** as
+  `additionalFiles`. The acdc image now also exports the files that acdc's
+  fixtures include (`tests/include-files/`, not committed like the cases).
+- **The acdc comparison joins neighbouring text nodes** on both sides, because
+  the ASG schema does not define how running text is cut into nodes (acdc
+  exports `don`, `’`, `t` as three nodes, this implementation one). Cases
+  that pass only with that rule are marked "text nodes joined" in the
+  results; there are 20. Neighbouring `raw` nodes are joined the same way.
+- **The acdc comparison ignores the `profile` key** with which acdc marks
+  its extended format (`urn:acdc:asg:1`). Before, every case of that suite
+  differed on that key alone; 10 of its 357 cases now pass.
+
+### Fixed
+
+- **`ifeval` in `document-processing`.** `DefaultConditionalProcessor`
+  accepted only `{attr} op "value"` and compared the name of the attribute,
+  not its value. It now evaluates the full syntax with the values, through
+  the new `IfevalExpression`, which the preprocessor uses too.
+  `ConditionalConfig` has `attributeValues` for that.
+- **Conditionals in `DefaultDocumentProcessor` ignored the attributes of the
+  document.** Only `ProcessingConfig.attributeDefaults` counted, so
+  `ifdef::cloud[]` was false in a document that sets `:cloud:`. The
+  attributes of the document now count and win over the defaults.
+- **HTML command line tool: conditionals and includes.** The tool left out
+  everything between `ifdef`, `ifndef` or `ifeval` and `endif`, whatever the
+  condition, and every `include`. It now runs the preprocessor before
+  parsing: conditions are evaluated with the attributes of the document, and
+  included files are read from the directory of the input file and below
+  it. A missing file is reported as a warning. `DefaultAsciidocParser` has a
+  second `parse` that takes the level offsets of preprocessed lines.
+- **Location of the document.** It starts at the first line with text and
+  ends at the last one. Before, it started at line 1 and ended with the last
+  block, so leading blank lines were included and a trailing comment,
+  attribute line or anchor line was not.
+- **Location of a block without its closing delimiter.** The block ends at
+  the last line with text. Before, input ending in a line break gave an end
+  column of 0 on the empty last line.
+- **Paragraph attached to a list item, followed by another `+` line.** The
+  `+` line became the last line of the paragraph, and the block after it was
+  not attached. The paragraph now ends at the `+`.
+- **`ifeval` with an operator inside a quoted operand.**
+  `ifeval::["a < b" != "a > b"]` was split at the first `<`. A quoted left
+  operand is now taken whole.
+- **HTML: a cross-reference without text shows the title of its target.**
+  `xref:install[]` and `<<install>>` showed the id `install`; they now show
+  the title of the section with that id, as Asciidoctor does. An id no
+  heading has is still shown as it is.
+- **HTML: a cross-reference to another document links to its page.**
+  `xref:other.adoc#part[Other]` was rendered as `href="#other.adoc#part"`;
+  it is now `href="other.html#part"`.
+- **HTML: id and roles of a break.** `[#cut.fancy]` above `'''` or `<<<` is
+  written to the `<hr>` or the page-break `<div>`.
+- **ASG export of a section with a block title above its heading.** The
+  section was exported with the block title in place of its own title.
+- **Tests no longer move the official TCK checkout off the pinned commit.**
+  `OfficialTckTest` in `tck-quality-testing` pulled the checkout to upstream
+  `main` on every `./gradlew jvmTest`, so a later local `./run-official-tck.sh`
+  ran against a newer TCK than the one in `tck-pin.txt`. An existing checkout
+  is now used as it is; `sync.autoSync` in `tck-config.json` turns pulling
+  back on.
+
+## [0.1.5] - 2026-12-08
+
+Version 0.1.4 was tagged but never published: Maven Central rejected the
+upload (see the first entry under Fixed). 0.1.5 is the first published
+release with the changes below.
+
+### Added
+
 - **Document header: several authors, attributes anywhere in the header.**
   The author line takes several authors separated by `;`, each with an
   optional `<address>`; they are available as `Header.authors` and as the
@@ -131,6 +433,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Added an AsciiDoc trademark notice.
 
 ### Fixed
+
+- **The `standard-plugins` module can be published.** Its publications had
+  no project name in their POM, which Maven Central requires; this stopped
+  the publication of 0.1.4.
 
 - **A block attribute line after a list continuation no longer makes the
   parser fail.** `* item`, `+`, `[source]` and a block threw

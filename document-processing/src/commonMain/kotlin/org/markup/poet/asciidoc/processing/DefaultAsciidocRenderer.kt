@@ -115,9 +115,11 @@ class DefaultAsciidocRenderer : AsciidocRenderer {
 
     private fun renderDList(list: DListBlock): String {
         return list.items.joinToString("\n") { item ->
-            val terms = item.terms.joinToString("${list.marker}\n") { renderInlines(it) }
+            val terms = item.terms.joinToString("${item.marker}\n") { renderInlines(it) }
             val principal = renderInlines(item.principal)
-            if (principal.isEmpty()) "$terms${list.marker}" else "$terms${list.marker} $principal"
+            val head = if (principal.isEmpty()) "$terms${item.marker}" else "$terms${item.marker} $principal"
+            // Lists nested in the item follow it directly, as in a list item.
+            head + item.blocks.joinToString("") { "\n" + renderBlock(it) }
         }
     }
 
@@ -182,7 +184,11 @@ class DefaultAsciidocRenderer : AsciidocRenderer {
             is InlineCallout -> "<${inline.number}>"
             is InlineFootnote -> "footnote:${inline.id}[${renderInlines(inline.inlines)}]"
             is InlineCitation -> "<<${inline.citationId}>>"
-            is InlineRaw -> if (inline.format == "asciidoc") inline.content else ""
+            is InlineRaw -> when (inline.format) {
+                "asciidoc" -> inline.content
+                InlineRaw.PASSTHROUGH -> "pass:[${inline.content.replace("]", "\\]")}]"
+                else -> ""
+            }
         }
     }
 }

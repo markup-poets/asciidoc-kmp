@@ -5,6 +5,7 @@ import org.markup.poet.asciidoc.asg.BlockMacro
 import org.markup.poet.asciidoc.asg.BlockMacroName
 import org.markup.poet.asciidoc.asg.ConditionalBlock
 import org.markup.poet.asciidoc.asg.InlineMacro
+import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -215,9 +216,9 @@ class ConformanceTest : CompatibilityTest() {
         // Fixture: conformance-macro-inline-pass
         val document = parse("Use pass:[<u>underlined text</u>] for custom HTML.")
         val paragraph = assertIs<LeafBlock>(document.blocks.single())
-        val macro = paragraph.inlines.filterIsInstance<InlineMacro>().single()
-        assertEquals("pass", macro.name)
-        assertEquals(listOf("<u>underlined text</u>"), macro.positional)
+        val raw = paragraph.inlines.filterIsInstance<InlineRaw>().single()
+        assertEquals(InlineRaw.PASSTHROUGH, raw.format)
+        assertEquals("<u>underlined text</u>", raw.content)
     }
 
     // List Nesting Tests (Requirements 8.5)

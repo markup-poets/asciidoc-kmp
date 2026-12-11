@@ -20,10 +20,17 @@ class DefaultAsciidocParser : AsciidocParser {
 
     private val blockTreeParser = BlockTreeParser()
 
-    override fun parse(source: String): ParseResult {
+    override fun parse(source: String): ParseResult = parse(source, emptyList())
+
+    /**
+     * Parses preprocessed [source]. [lineLevelOffsets] has, for each line, the section level
+     * offset its include directives asked for (`leveloffset=+1`), as
+     * [org.markup.poet.asciidoc.preprocessor.PreprocessedLine.leveloffset] gives it.
+     */
+    fun parse(source: String, lineLevelOffsets: List<Int>): ParseResult {
         return try {
             ParseResult(
-                document = blockTreeParser.parseDocument(source),
+                document = blockTreeParser.parseDocument(source, lineLevelOffsets),
                 errors = emptyList(),
                 warnings = emptyList(),
             )

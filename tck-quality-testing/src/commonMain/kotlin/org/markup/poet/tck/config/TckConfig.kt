@@ -55,7 +55,8 @@ data class SyncConfig(
     val localPath: String = "tck-quality-testing/official-tck/repository",
     
     /**
-     * Enable automatic sync.
+     * Move an existing checkout to the newest upstream commit when syncing.
+     * Off by default, so that the checkout stays at the pinned commit.
      */
     val autoSync: Boolean = false,
     

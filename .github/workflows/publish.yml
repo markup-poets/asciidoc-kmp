@@ -12,11 +12,21 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@v7
-      - name: Set up JDK 22
+      # 17 is the toolchain the modules compile with, 22 runs Gradle (the last one listed is the default).
+      - name: Set up JDK 17 and 22
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: 22
+          java-version: |
+            17
+            22
+
+      # Maven Central answers some runners with HTTP 429 (too many requests). With the
+      # Gradle cache restored, a job does not need to ask it. Only develop and main write the cache.
+      - name: Set up Gradle with dependency cache
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
       - name: Validate signing configuration
         run: |
           if ! grep -Eq '^[[:space:]]*signAllPublications[[:space:]]*=[[:space:]]*true[[:space:]]*$' gradle.properties; then

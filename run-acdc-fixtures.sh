@@ -34,8 +34,7 @@ if [ ! -f "$ACDC_DIR/tests/ORIGIN" ] || ! grep -q "^commit: $PIN\$" "$ACDC_DIR/t
   "$ROOT_DIR/scripts/sync-acdc-fixtures.sh"
 fi
 
-echo "Building TCK adapter..." >&2
-(cd "$ROOT_DIR" && ./gradlew -q :tck-adapter:shadowJar)
+"$ROOT_DIR/scripts/build-tck-adapter.sh"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

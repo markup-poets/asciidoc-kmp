@@ -178,9 +178,18 @@ data class InlineCitation(
     override val location: Location? = null,
 ) : Inline
 
-/** Raw pre-rendered inline output spliced in by an extension processor. */
+/**
+ * Inline content that reaches the output as it is. Either pre-rendered output for one
+ * [format] spliced in by an extension processor, or a passthrough from the source
+ * (`pass:[...]`, `+++...+++`) with the format [PASSTHROUGH], which every renderer writes.
+ */
 data class InlineRaw(
     val format: String = "html",
     val content: String,
     override val location: Location? = null,
-) : Inline
+) : Inline {
+    companion object {
+        /** Format of a passthrough written in the source; not tied to one output format. */
+        const val PASSTHROUGH: String = "pass"
+    }
+}
