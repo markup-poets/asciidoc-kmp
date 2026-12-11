@@ -33,6 +33,7 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 ./scripts/sync-official-tck.sh                 # Check out the pinned TCK commit (tck-pin.txt)
 ./scripts/sync-official-tck.sh --latest        # Move the pin to upstream HEAD
 ./run-acdc-fixtures.sh                         # Third-party acdc cases (needs Docker); --update rewrites results + docs partial
+./scripts/compare-timing.sh                    # Timing next to acdc on generated documents (needs Docker); prints an AsciiDoc table
 ```
 
 The official TCK harness requires Node.js >= 20. The Java toolchain is pinned to 17 via `jvmToolchain(17)` in every module.

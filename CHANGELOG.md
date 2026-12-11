@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Timing comparison script.** `./scripts/compare-timing.sh` runs the same
+  generated documents through this project's TCK adapter and through the
+  adapter of acdc (third-party, github.com/nlopes/acdc, in its pinned Docker
+  image), checks that both give the same tree, and prints a table. One
+  measurement is on the new docs page "Timing next to acdc (third-party)".
 - **Line numbers marked in HTML.** A source block with `linenums`
   (`[source,ruby,linenums]`, `[source%linenums,ruby]`) gets the class
   `linenums` on its `<pre>`, and `data-start` when `start` is a number. The
