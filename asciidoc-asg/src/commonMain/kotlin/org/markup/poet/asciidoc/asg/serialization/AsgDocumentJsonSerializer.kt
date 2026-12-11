@@ -15,6 +15,7 @@ import org.markup.poet.asciidoc.asg.AsgDocument
 import org.markup.poet.asciidoc.asg.BibliographyEntryBlock
 import org.markup.poet.asciidoc.asg.Block
 import org.markup.poet.asciidoc.asg.BlockMacro
+import org.markup.poet.asciidoc.asg.BlockMacroName
 import org.markup.poet.asciidoc.asg.BlockMetadata
 import org.markup.poet.asciidoc.asg.BreakBlock
 import org.markup.poet.asciidoc.asg.CommentBlock
@@ -36,6 +37,7 @@ import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.LeafBlockForm
+import org.markup.poet.asciidoc.asg.LeafBlockName
 import org.markup.poet.asciidoc.asg.ListBlock
 import org.markup.poet.asciidoc.asg.ListItem
 import org.markup.poet.asciidoc.asg.Location
@@ -86,11 +88,15 @@ class AsgDocumentJsonSerializer(
     private var sectionIds: SectionIdGenerator? = null
     private val generatedIds = mutableSetOf<String>()
 
+    /** The id of the first section or discrete heading with a given title text, for references by title. */
+    private val idsByTitle = LinkedHashMap<String, String>()
+
     fun serializeDocument(document: AsgDocument): String {
         sectionIds = SectionIdGenerator.forDocument(document.attributes, document.unsetAttributes)
         generatedIds.clear()
+        idsByTitle.clear()
         try {
-            val full = documentToJson(document)
+            val full = withTitleReferencesResolved(documentToJson(document))
             val exported = when (profile) {
                 AsgExportProfile.FULL -> full
                 AsgExportProfile.TCK -> withoutUnreferencedGeneratedIds(full)
@@ -99,8 +105,46 @@ class AsgDocumentJsonSerializer(
         } finally {
             sectionIds = null
             generatedIds.clear()
+            idsByTitle.clear()
         }
     }
+
+    /**
+     * A cross-reference may name a section by its title (`<<Section Title>>`).
+     * Where the target is not an id in the document but is the title of a
+     * section or discrete heading, the target becomes that id.
+     */
+    private fun withTitleReferencesResolved(document: JsonObject): JsonObject {
+        if (idsByTitle.isEmpty()) return document
+        val ids = mutableSetOf<String>()
+        var candidates = false
+        fun collect(element: JsonElement) {
+            when (element) {
+                is JsonObject -> {
+                    (element["id"] as? JsonPrimitive)?.content?.let { ids += it }
+                    if (isXref(element) && (element["target"] as? JsonPrimitive)?.content in idsByTitle) candidates = true
+                    element.values.forEach(::collect)
+                }
+                is JsonArray -> element.forEach(::collect)
+                else -> Unit
+            }
+        }
+        collect(document)
+        if (!candidates) return document
+        fun resolve(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> {
+                val target = (element["target"] as? JsonPrimitive)?.content
+                val id = if (isXref(element) && target != null && target !in ids) idsByTitle[target] else null
+                JsonObject(element.mapValues { (key, value) -> if (id != null && key == "target") JsonPrimitive(id) else resolve(value) })
+            }
+            is JsonArray -> JsonArray(element.map(::resolve))
+            else -> element
+        }
+        return resolve(document) as JsonObject
+    }
+
+    private fun isXref(element: JsonObject): Boolean =
+        (element["name"] as? JsonPrimitive)?.content == "ref" && (element["variant"] as? JsonPrimitive)?.content == "xref"
 
     /**
      * The [AsgExportProfile.TCK] projection: a generated section or heading id
@@ -142,11 +186,16 @@ class AsgDocumentJsonSerializer(
     /** The id a section or discrete heading is exported with: the declared one, else a generated one. */
     private fun headingId(metadata: BlockMetadata?, title: List<Inline>): String? {
         val declared = metadata?.id
+        val text = plainText(title)
         if (declared != null) {
             sectionIds?.reserve(declared)
+            if (sectionIds != null && text !in idsByTitle) idsByTitle[text] = declared
             return declared
         }
-        return sectionIds?.next(plainText(title))?.also { generatedIds += it }
+        return sectionIds?.next(text)?.also {
+            generatedIds += it
+            if (text !in idsByTitle) idsByTitle[text] = it
+        }
     }
 
     fun serializeInlines(inlines: List<Inline>): String =
@@ -203,13 +252,24 @@ class AsgDocumentJsonSerializer(
         is LeafBlock -> buildJsonObject {
             put("name", block.name.asgName)
             put("type", "block")
-            if (block.form != LeafBlockForm.PARAGRAPH) {
+            // A paragraph has no form; a listing, literal or verse made from a paragraph says so.
+            if (block.form != LeafBlockForm.PARAGRAPH || block.name != LeafBlockName.PARAGRAPH) {
                 put("form", block.form.asgName)
             }
             block.delimiter?.let { put("delimiter", it) }
-            putJsonArray("inlines") { block.inlines.forEach { add(inlineToJson(it)) } }
+            putJsonArray("inlines") {
+                block.inlines.forEach { inline ->
+                    // The content of a passthrough block is raw, not text.
+                    val exported = if (block.name == LeafBlockName.PASS && inline is InlineText) {
+                        InlineRaw(InlineRaw.PASSTHROUGH, inline.value, inline.location)
+                    } else {
+                        inline
+                    }
+                    add(inlineToJson(exported))
+                }
+            }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is ParentBlock -> buildJsonObject {
             put("name", block.name.asgName)
@@ -226,7 +286,7 @@ class AsgDocumentJsonSerializer(
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is SectionBlock -> buildJsonObject {
             put("name", "section")
@@ -235,11 +295,12 @@ class AsgDocumentJsonSerializer(
             val id = headingId(block.metadata, block.title)
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
-            addMetadata(block.metadata, id)
+            // A block title above a section heading is not the title of the section.
+            addMetadata(block.metadata?.copy(title = null), id)
             if (block.blocks.withoutComments().isNotEmpty()) {
                 putJsonArray("blocks") { block.blocks.withoutComments().forEach { add(blockToJson(it)) } }
             }
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is ListBlock -> buildJsonObject {
             put("name", "list")
@@ -248,7 +309,7 @@ class AsgDocumentJsonSerializer(
             put("marker", block.marker)
             putJsonArray("items") { block.items.forEach { add(listItemToJson(it)) } }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is DListBlock -> buildJsonObject {
             put("name", "dlist")
@@ -256,21 +317,22 @@ class AsgDocumentJsonSerializer(
             put("marker", block.marker)
             putJsonArray("items") { block.items.forEach { add(dlistItemToJson(it)) } }
             addMetadata(block.metadata)
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is BreakBlock -> buildJsonObject {
             put("name", "break")
             put("type", "block")
             put("variant", block.variant.asgName)
-            addLocation(block.location)
+            addMetadata(block.metadata)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is BlockMacro -> buildJsonObject {
             put("name", block.name.asgName)
             put("type", "block")
             put("form", "macro")
             block.target?.let { put("target", it) }
-            addMetadata(block.metadata)
-            addLocation(block.location)
+            addMetadata(if (block.name == BlockMacroName.VIDEO) videoMetadata(block.metadata) else block.metadata)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         is DiscreteHeading -> buildJsonObject {
             put("name", "heading")
@@ -278,7 +340,7 @@ class AsgDocumentJsonSerializer(
             putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
             put("level", block.level)
             addMetadata(block.metadata, headingId(block.metadata, block.title))
-            addLocation(block.location)
+            addLocation(withMetadataLines(block.location, block.metadata))
         }
         // Extension nodes are not part of the official schema; they must be
         // resolved (by document-processing or an extension plugin) before
@@ -332,12 +394,27 @@ class AsgDocumentJsonSerializer(
         metadata.title?.let { title ->
             putJsonArray("title") { title.forEach { add(inlineToJson(it)) } }
         }
-        val style = metadata.positional.firstOrNull()
-        val named = metadata.named - "reftext"
+        val style = metadata.positional.firstOrNull()?.takeIf { it.isNotEmpty() }
+        // Positional attributes after the style are `$1`, `$2`, ...; an empty slot keeps its number.
+        val positional = metadata.positional.drop(1).mapIndexedNotNull { index, value ->
+            if (value.isEmpty()) null else "$${index + 1}" to value
+        }
+        val named = LinkedHashMap<String, String>()
+        if (style == "source") {
+            // The second and third slot of a source block are its language and `linenums`.
+            metadata.positional.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { named["language"] = it }
+            metadata.positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["linenums"] = it }
+        }
+        named.putAll(metadata.named - "reftext")
+        // The `linenums` option of a source block is also its `linenums` attribute.
+        if (style == "source" && "linenums" in metadata.options && "linenums" !in named) named["linenums"] = ""
+        // `subs` has done its work in the parser; the TCK shape does not repeat it.
+        if (profile == AsgExportProfile.TCK) named.remove("subs")
         put("metadata", buildJsonObject {
-            if (named.isNotEmpty() || style != null) {
+            if (named.isNotEmpty() || style != null || positional.isNotEmpty()) {
                 put("attributes", buildJsonObject {
                     style?.let { put("style", it) }
+                    positional.forEach { (key, value) -> put(key, value) }
                     named.forEach { (key, value) -> put(key, value) }
                 })
             }
@@ -347,7 +424,28 @@ class AsgDocumentJsonSerializer(
             if (metadata.options.isNotEmpty()) {
                 putJsonArray("options") { metadata.options.forEach { add(JsonPrimitive(it)) } }
             }
+            addLocation(metadata.location)
         })
+    }
+
+    /**
+     * The positional attributes of a video macro are its poster, width and height:
+     * `video::id[youtube,640,480]`. The poster takes the place of the style; width and
+     * height are also named, unless the macro names them itself.
+     */
+    private fun videoMetadata(metadata: BlockMetadata?): BlockMetadata? {
+        val positional = metadata?.positional?.takeIf { it.isNotEmpty() } ?: return metadata
+        val named = LinkedHashMap<String, String>()
+        positional[0].takeIf { it.isNotEmpty() }?.let { named["poster"] = it }
+        positional.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let { named["width"] = it }
+        positional.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { named["height"] = it }
+        return metadata.copy(positional = listOf("") + positional.drop(1), named = named + metadata.named)
+    }
+
+    /** A block starts at the first of its metadata lines (title, attribute and anchor lines). */
+    private fun withMetadataLines(location: Location?, metadata: BlockMetadata?): Location? {
+        val start = metadata?.location?.start ?: return location
+        return location?.let { Location(start, it.end) }
     }
 
     private fun listItemToJson(item: ListItem): JsonObject = buildJsonObject {
@@ -391,7 +489,13 @@ class AsgDocumentJsonSerializer(
                 "macros must be expanded by an extension before serializing",
         )
         // Processing-phase extension nodes are not part of the official schema.
-        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote, is InlineRaw -> throw UnsupportedAsgNodeException(
+        is InlineRaw -> buildJsonObject {
+            put("name", "raw")
+            put("type", "string")
+            put("value", inline.content)
+            addLocation(inline.location)
+        }
+        is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote -> throw UnsupportedAsgNodeException(
             construct = inline::class.simpleName ?: "inline",
             message = "${inline::class.simpleName} has no official ASG serialization; " +
                 "it must be resolved by document-processing before serializing",

@@ -27,7 +27,8 @@ fun plainText(inlines: List<Inline>): String = buildString {
             is InlineAttributeRef -> append("{${inline.name}}")
             is InlineFootnote -> inline.inlines.forEach(::visit)
             is InlineCitation -> append(inline.citationId)
-            is InlineCallout, is InlineRaw -> Unit
+            is InlineRaw -> if (inline.format == InlineRaw.PASSTHROUGH) append(inline.content)
+            is InlineCallout -> Unit
         }
     }
     inlines.forEach(::visit)

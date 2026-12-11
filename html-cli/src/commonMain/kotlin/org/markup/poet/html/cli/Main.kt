@@ -43,8 +43,17 @@ fun main(args: Array<String>) {
         
         // Parse AsciiDoc into the ASG model
         println("[HTML-RENDERER] Parsing AsciiDoc...")
-        val parser = DefaultAsciidocParser()
-        val parseResult = parser.parse(content)
+        // Conditionals are evaluated and includes are read (from the directory of the input
+        // file) before parsing.
+        val inputDirectory = directoryOf(cliOptions.inputFile)
+        val preprocessed = preprocessAndParse(content, cliOptions.inputFile.removePrefix(inputDirectory)) { path ->
+            val file = inputDirectory + path
+            if (fileExists(file)) readFileContent(file) else null
+        }
+        preprocessed.diagnostics.forEach { diagnostic ->
+            println("⚠ ${diagnostic.path}:${diagnostic.line}: ${diagnostic.message}")
+        }
+        val parseResult = preprocessed.result
         
         if (parseResult.errors.isNotEmpty()) {
             printlnErr("✗ Parse errors:")

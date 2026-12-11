@@ -261,21 +261,31 @@ class DefaultBlockRenderer(
      * Renders a verbatim block (listing/literal/stem) as a `<pre><code>` structure.
      *
      * The language for `[source,lang]` blocks becomes a `language-{lang}` class
-     * for compatibility with syntax highlighting libraries. Content is rendered
+     * for compatibility with syntax highlighting libraries. A source block with
+     * `linenums` gets the class `linenums` on its `<pre>`, and `data-start` when
+     * the `start` attribute is a number; numbering the lines is left to the
+     * stylesheet or a highlighter. Content is rendered
      * through the inline renderer so text is escaped and callout markers keep
      * their styling.
      */
     private fun renderVerbatim(block: LeafBlock, style: String?, context: RenderContext): String {
         val language = if (style == "source") {
-            block.metadata?.positional?.getOrNull(1) ?: block.metadata?.named?.get("language")
+            block.metadata?.positional?.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: block.metadata?.named?.get("language")
         } else {
             null
         }
         val languageClass = language?.let { "language-$it" } ?: ""
         val preClasses = withRoles(context.theme.codeBlockClasses(), block.metadata)
 
-        val preAttrs = mutableMapOf("class" to preClasses)
+        // `[source,lang,linenums]`, `[source%linenums,lang]` or `linenums` as a named attribute.
+        val lineNumbers = style == "source" && block.metadata?.let {
+            it.positional.getOrNull(2) == "linenums" || "linenums" in it.options || "linenums" in it.named
+        } == true
+        val preAttrs = mutableMapOf("class" to if (lineNumbers) "$preClasses linenums".trim() else preClasses)
         block.metadata?.id?.let { preAttrs["id"] = it }
+        if (lineNumbers) {
+            block.metadata?.named?.get("start")?.toIntOrNull()?.let { preAttrs["data-start"] = it.toString() }
+        }
 
         val content = renderInlineContent(block.inlines, context)
         val title = renderBlockTitle(block.metadata, context)
@@ -660,9 +670,15 @@ class DefaultBlockRenderer(
     // Breaks, block macros, bibliography
     // -----------------------------------------------------------------------
 
-    private fun renderBreak(block: BreakBlock): String = when (block.variant) {
-        BreakVariant.THEMATIC -> "<hr/>"
-        BreakVariant.PAGE -> "<div style=\"page-break-after: always;\"></div>"
+    /** A break with the id and the roles of its attribute lines, when it has any. */
+    private fun renderBreak(block: BreakBlock): String {
+        val id = block.metadata?.id?.let { " id=\"${builder.escapeAttribute(it)}\"" }.orEmpty()
+        val roles = block.metadata?.roles.orEmpty()
+        val classes = if (roles.isEmpty()) "" else " class=\"${builder.escapeAttribute(roles.joinToString(" "))}\""
+        return when (block.variant) {
+            BreakVariant.THEMATIC -> "<hr$id$classes/>"
+            BreakVariant.PAGE -> "<div$id$classes style=\"page-break-after: always;\"></div>"
+        }
     }
 
     private fun renderBlockMacro(block: BlockMacro, context: RenderContext): String {

@@ -41,8 +41,11 @@ const notExported = fs.readFileSync(args['not-exported'], 'utf8').split('\n').fi
 const rows = structure.map(([id, status, detail]) => {
   const located = withLocations.get(id)
   // A case that passes on structure can still differ once locations are compared.
-  const shownDetail = status === 'pass' && located.status !== 'pass' ? `with locations: ${located.detail}` : detail
-  return { id, suite: id.split('/')[0], name: id.split('/')[1], status, located: located.status, detail: shownDetail ?? '' }
+  const notes = [detail]
+  if (status === 'pass' && located.status !== 'pass') notes.push(`with locations: ${located.detail}`)
+  // "text nodes joined": the case passes only with the runner's rule of joining neighbouring text nodes.
+  const joined = status === 'pass' && detail === 'text nodes joined'
+  return { id, suite: id.split('/')[0], name: id.split('/')[1], status, located: located.status, joined, detail: notes.filter(Boolean).join('; ') }
 })
 
 const SUITES = [
@@ -84,6 +87,11 @@ for (const suite of SUITES) {
     `| ${suite.title} | ${list.length} | ${t.pass} | ${count(list, 'located', 'pass')} | ${t.differ} | ${t.unsupported} | ${t.crashed} |`,
   )
 }
+const joinedNote =
+  'Neighbouring text nodes are joined on both sides before comparing, because the ASG schema does not define how running text is cut into nodes. ' +
+  `${rows.filter((row) => row.joined).length} of the passing cases pass only with that rule; they are marked "text nodes joined".` +
+  ' The `profile` key, which only names acdc\'s extended format, is not compared.'
+summary.push('', joinedNote)
 summary.push('', `${notExported.length} further acdc fixtures have no ASG export in acdc and are not run.`, '')
 fs.writeFileSync(args.summary, summary.join('\n'))
 
@@ -127,6 +135,8 @@ for (const suite of SUITES) {
 adoc.push('|===', '')
 adoc.push(
   '"Pass" compares the structure and leaves source locations out; "Pass with locations" also compares them, as the official TCK run does.',
+  '',
+  joinedNote,
   '',
   `${notExported.length} further acdc fixtures are not run, because acdc exports them in neither format.`,
   '',

@@ -18,6 +18,10 @@ Equivalently, run Gradle directly (note: `--args` requires paths to be absolute 
 ./gradlew -q :html-cli:jvmRun --args="/absolute/path/document.adoc /absolute/path/output.html"
 ----
 
+The tool evaluates `ifdef`, `ifndef` and `ifeval` with the attributes the document sets, and reads `include` files from the directory of the input file and below it.
+A path that leaves that directory is not read.
+A file that is missing is reported as a warning and the rest of the document is rendered.
+
 For multi-file articles there is also `publish-to-html.sh`, which assembles includes first and then renders; see xref:how-to/assemble-multi-file-documents.adoc[Assemble multi-file documents].
 
 == Step 2: Convert a sample document

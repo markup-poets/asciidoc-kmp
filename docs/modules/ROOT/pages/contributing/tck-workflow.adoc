@@ -68,6 +68,15 @@ For a fast in-process inner loop while iterating, use
 `./gradlew :tck-quality-testing:jvmTest`, which replays the same fixtures
 without spawning the Node harness — but always finish with the official run.
 
+The run is a gate and fails unless all of this holds:
+
+* the harness exits without error;
+* the TCK checkout is at the commit in `tck-pin.txt`;
+* as many tests ran and passed as the pinned TCK has cases (a harness that
+  finds no cases would otherwise count as a success);
+* `tck-commit`, `tck-total`, `tck-passing`, `tck-failing` and `tck-skipped`
+  in `docs/antora.yml` state the same commit and numbers.
+
 NOTE: `generate-tck-report.sh` is a *local* convenience — it dogfoods the
 project's own `html-cli` to render the report. CI does not call it; the Docs
 workflow generates the published `/tck/` page itself from the harness output.
@@ -96,6 +105,8 @@ The tested commit itself is pinned in
 out that pin. To move to a newer TCK:
 
 . Run `./scripts/sync-official-tck.sh --latest`, then `./run-official-tck.sh`.
+  The run fails until the attributes are updated; its messages name each
+  value that differs.
 . Update the attributes above (`tck-version` is the output of
   `git describe --tags` in the TCK clone).
 . Update the TCK lines in `README.md` and add a `CHANGELOG.md` entry — those

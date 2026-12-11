@@ -15,7 +15,8 @@
 #   block/acdc-asg-v1         `acdc parse --format acdc-asg-v1`: needs acdc's own extension
 #                             of the ASG (tables, footnotes, ...); NOT official
 #
-# Fixtures acdc exports in neither format are listed in not-exported.txt.
+# include-files/ has acdc's fixture directory without the expected outputs: the files that
+# inputs include. Fixtures acdc exports in neither format are listed in not-exported.txt.
 # acdc runs in "draft" compatibility mode, the mode its TCK adapter uses.
 set -eu
 
@@ -51,6 +52,15 @@ for source in *.adoc; do
   else
     printf '{"name": "acdc: %s"}\n' "$fixture" > "$dir/$case_name-config.json"
   fi
+done
+
+# Files that the inputs include (`include::includes/x.adoc[]`, or another fixture). They are
+# not cases: run-cases.mjs sends the ones a case needs to the adapter as `additionalFiles`.
+# The official loader only reads the type directories (block, inline, preprocessor).
+mkdir -p "$OUT/tests/include-files"
+find . -type f ! -name '*.json' | while read -r file; do
+  mkdir -p "$OUT/tests/include-files/$(dirname "$file")"
+  cp "$file" "$OUT/tests/include-files/$file"
 done
 
 cat > "$OUT/ORIGIN" <<ORIGIN

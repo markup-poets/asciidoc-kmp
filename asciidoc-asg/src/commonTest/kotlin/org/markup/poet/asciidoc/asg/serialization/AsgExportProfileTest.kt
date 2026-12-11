@@ -88,4 +88,80 @@ class AsgExportProfileTest {
         val decoded = AsgDocumentJsonDeserializer().deserializeDocument(json)
         assertEquals(json, serializer.serializeDocument(decoded))
     }
+
+    private fun targets(source: String, profile: AsgExportProfile): List<String> =
+        blocks(source, profile).first()["inlines"]!!.jsonArray.map { it.jsonObject }
+            .filter { it["name"]?.jsonPrimitive?.content == "ref" }
+            .map { it["target"]!!.jsonPrimitive.content }
+
+    @Test
+    fun referenceBySectionTitlePointsAtTheSectionId() {
+        val source = "<<Second Part>>, <<Named>>, <<named-id>>, <<Missing One>>\n\n== Second Part\n\n[#named-id]\n== Named"
+        for (profile in AsgExportProfile.entries) {
+            assertEquals(listOf("_second_part", "named-id", "named-id", "Missing One"), targets(source, profile))
+        }
+        val (_, second, named) = blocks(source, AsgExportProfile.TCK)
+        assertEquals("_second_part", second.id())
+        assertEquals("named-id", named.id())
+    }
+
+    @Test
+    fun anIdWinsOverATitleWithTheSameText() {
+        val source = "<<intro>>\n\n== intro\n\n[#intro]\n== Other"
+        assertEquals(listOf("intro"), targets(source, AsgExportProfile.FULL))
+    }
+
+    @Test
+    fun videoPositionalAttributesArePosterWidthAndHeight() {
+        fun attributes(source: String) =
+            blocks(source, AsgExportProfile.TCK).single()["metadata"]!!.jsonObject["attributes"]!!.jsonObject
+                .mapValues { it.value.jsonPrimitive.content }
+        assertEquals(mapOf("poster" to "youtube"), attributes("video::abc[youtube]"))
+        assertEquals(
+            mapOf("$1" to "300", "$2" to "400", "poster" to "Alt", "width" to "300", "height" to "400"),
+            attributes("video::a.mp4[Alt,300,400]"),
+        )
+        assertEquals(
+            mapOf("$1" to "300", "poster" to "Alt", "width" to "500"),
+            attributes("video::a.mp4[Alt,300,width=500]"),
+        )
+        assertEquals(mapOf("style" to "x"), attributes("audio::a.mp3[x]"))
+    }
+
+    @Test
+    fun breakIsExportedWithItsMetadata() {
+        val block = blocks("[#last.print]\n<<<", AsgExportProfile.TCK).single()
+        assertEquals("last", block.id())
+        assertEquals("print", block["metadata"]!!.jsonObject["roles"]!!.jsonArray.single().jsonPrimitive.content)
+    }
+
+    @Test
+    fun sourceBlockNamedByLanguageExportsStyleAndLanguage() {
+        val attributes = blocks("[,ruby]\n----\nputs 1\n----", AsgExportProfile.TCK).single()["metadata"]!!.jsonObject["attributes"]!!.jsonObject
+        assertEquals("source", attributes["style"]!!.jsonPrimitive.content)
+        assertEquals("ruby", attributes["language"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun linenumsOptionOfASourceBlockIsAlsoAnAttribute() {
+        val metadata = blocks("[source,rust,options=linenums]\n----\nx\n----", AsgExportProfile.TCK).single()["metadata"]!!.jsonObject
+        assertEquals("", metadata["attributes"]!!.jsonObject["linenums"]!!.jsonPrimitive.content)
+        assertEquals("linenums", metadata["options"]!!.jsonArray.single().jsonPrimitive.content)
+    }
+
+    @Test
+    fun blockTitleAboveASectionHeadingIsNotTheSectionTitle() {
+        val section = blocks(".Block title\n== Section\n\ntext", AsgExportProfile.TCK).single()
+        assertEquals("Section", section["title"]!!.jsonArray.single().jsonObject["value"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun passthroughBlockContentIsExportedAsRaw() {
+        val block = blocks("++++\n<b>x</b>\n// kept\n++++", AsgExportProfile.TCK).single()
+        val inline = block["inlines"]!!.jsonArray.single().jsonObject
+        assertEquals("raw", inline["name"]!!.jsonPrimitive.content)
+        assertEquals("<b>x</b>\n// kept", inline["value"]!!.jsonPrimitive.content)
+        val listing = blocks("----\nx\n----", AsgExportProfile.TCK).single()
+        assertEquals("text", listing["inlines"]!!.jsonArray.single().jsonObject["name"]!!.jsonPrimitive.content)
+    }
 }
