@@ -179,4 +179,53 @@ class PreprocessorTest {
         val result = run("include::f.adoc[]", mapOf("x" to ""), mapOf("f.adoc" to "ifdef::x[]\nyes\nendif::[]\nifndef::x[]\nno\nendif::[]"))
         assertEquals(listOf(2 to "yes"), result.numbered())
     }
+
+    @Test
+    fun anEscapedDirectiveIsMarked() {
+        val result = run("\\ifdef::cloud[]\ntext\n\\include::other.adoc[]")
+        assertEquals(listOf(true, false, true), result.lines.map { it.escapedDirective })
+    }
+
+    @Test
+    fun attributeNamesFromOutsideAreNotCaseSensitive() {
+        val result = run("ifdef::myattr[]\nshown\nendif::[]\n:MyAttr!:\nifdef::myattr[still set]", mapOf("MyAttr" to "x"))
+        assertEquals(listOf("shown", ":MyAttr!:", "still set"), result.lines.map { it.text })
+    }
+
+    @Test
+    fun anIncludeFromAUrlStaysAndIsReported() {
+        val result = run("include::https://example.org/part.adoc[]")
+        assertEquals(listOf("include::https://example.org/part.adoc[]"), result.lines.map { it.text })
+        assertEquals(listOf(PreprocessorSeverity.WARNING), result.diagnostics.map { it.severity })
+        assertTrue(result.lines.none { it.escapedDirective })
+    }
+
+    @Test
+    fun theEncodingAttributeIsReportedAsIgnored() {
+        val result = run("include::part.adoc[encoding=iso-8859-1]", files = mapOf("part.adoc" to "part\n"))
+        assertEquals(listOf("part"), result.lines.map { it.text })
+        assertEquals(listOf(PreprocessorSeverity.INFO), result.diagnostics.map { it.severity })
+    }
+
+    @Test
+    fun indentSetsTheIndentationOfTheIncludedLines() {
+        val files = mapOf("code.kt" to "    fun main() {\n        run()\n\n    }\n")
+        assertEquals(
+            listOf("fun main() {", "    run()", "", "}"),
+            run("include::code.kt[indent=0]", files = files).lines.map { it.text },
+        )
+        assertEquals(
+            listOf("  fun main() {", "      run()", "", "  }"),
+            run("include::code.kt[indent=2]", files = files).lines.map { it.text },
+        )
+    }
+
+    @Test
+    fun theOptionalOptionSilencesAMissingFile() {
+        for (directive in listOf("include::missing.adoc[%optional]", "include::missing.adoc[opts=optional]")) {
+            val result = run("before\n$directive\nafter")
+            assertEquals(listOf("before", "after"), result.lines.map { it.text })
+            assertTrue(result.diagnostics.isEmpty(), directive)
+        }
+    }
 }

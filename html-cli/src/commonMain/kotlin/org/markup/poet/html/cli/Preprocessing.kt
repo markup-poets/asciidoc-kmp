@@ -20,7 +20,7 @@ class PreprocessedParse(val result: ParseResult, val diagnostics: List<Preproces
 fun preprocessAndParse(content: String, inputName: String, readFile: (path: String) -> String?): PreprocessedParse {
     val preprocessed = Preprocessor(readFile = { path -> if (staysInside(path)) readFile(path) else null })
         .process(content, inputName)
-    val result = DefaultAsciidocParser().parse(preprocessed.text, preprocessed.lines.map { it.leveloffset })
+    val result = DefaultAsciidocParser().parse(preprocessed.lines)
     return PreprocessedParse(result, preprocessed.diagnostics)
 }
 
