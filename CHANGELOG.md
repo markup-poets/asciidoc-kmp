@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Line numbers marked in HTML.** A source block with `linenums`
+  (`[source,ruby,linenums]`, `[source%linenums,ruby]`) gets the class
+  `linenums` on its `<pre>`, and `data-start` when `start` is a number. The
+  renderer does not number the lines itself; a stylesheet or highlighter can.
+- **Terminal: cross reference shows the section title.** In
+  `mordant-asciidoc`, `<<id>>` without text shows the title of the section or
+  discrete heading with that id, also for generated ids. Before, it showed
+  the id.
 - **`float` heading style** is the older name of `discrete`: `[float]` above
   a heading makes it a discrete heading.
 - **`style=` attribute.** `[style=normal]` names the block style like the
