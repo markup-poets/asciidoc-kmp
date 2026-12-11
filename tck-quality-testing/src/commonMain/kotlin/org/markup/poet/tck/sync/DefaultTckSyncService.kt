@@ -31,7 +31,13 @@ class DefaultTckSyncService(
     private val metadataPath: String = "$localPath/../sync-metadata.json",
     private val logPath: String = "$localPath/../sync-log.json",
     private val gitOperations: GitOperations = PlatformGitOperations(),
-    private val validator: SyncValidator = DefaultSyncValidator()
+    private val validator: SyncValidator = DefaultSyncValidator(),
+    /**
+     * Whether an existing checkout is moved to the newest upstream commit. Off by default:
+     * the checkout is at the commit in `tck-pin.txt` (see `scripts/sync-official-tck.sh`)
+     * and a run must not move it.
+     */
+    private val pullExisting: Boolean = false,
 ) : TckSyncService {
     
     private val json = Json {
@@ -53,9 +59,11 @@ class DefaultTckSyncService(
                 
                 // Clone repository
                 gitOperations.clone(repositoryUrl, localPath)
-            } else {
+            } else if (pullExisting) {
                 // Pull latest changes
                 gitOperations.pull(localPath)
+            } else {
+                GitResult.Success("Existing checkout used as it is")
             }
             
             // Check if git operation succeeded

@@ -508,11 +508,42 @@ class BlockTreeParserTest {
     }
 
     @Test
-    fun calloutListEndsParagraph() {
-        val doc = parser.parseDocument("some text\n<1> explanation")
+    fun calloutListAfterABlankLineFollowsTheParagraph() {
+        val doc = parser.parseDocument("some text\n\n<1> explanation")
         assertEquals(2, doc.blocks.size)
         assertIs<LeafBlock>(doc.blocks[0])
         assertIs<ListBlock>(doc.blocks[1])
+    }
+
+    /** As in Asciidoctor and the TCK (`paragraph/non-interrupting-lines`): only a delimiter ends a paragraph early. */
+    @Test
+    fun listItemHeadingAndBreakLinesDoNotInterruptAParagraph() {
+        val doc = parser.parseDocument("A paragraph.\n* not a list item\n== Not a heading\n<1> not a callout\n\'\'\'")
+        val paragraph = assertIs<LeafBlock>(doc.blocks.single())
+        assertEquals("A paragraph.\n* not a list item\n== Not a heading\n<1> not a callout\n\'\'\'", plainText(paragraph.inlines))
+    }
+
+    /** TCK `span/strong/constrained-containing-unconstrained`. */
+    @Test
+    fun constrainedSpanMayContainAnUnconstrainedSpan() {
+        val outer = assertIs<InlineSpan>(parser.parseInline("*very **s**trong*").single())
+        assertEquals(SpanForm.CONSTRAINED, outer.form)
+        val inner = assertIs<InlineSpan>(outer.inlines[1])
+        assertEquals(SpanForm.UNCONSTRAINED, inner.form)
+        assertEquals("very strong", plainText(outer.inlines))
+    }
+
+    @Test
+    fun aDelimiterStillEndsAParagraph() {
+        val doc = parser.parseDocument("A paragraph.\n----\ncode\n----")
+        assertEquals(2, doc.blocks.size)
+    }
+
+    @Test
+    fun theNextListItemEndsAParagraphAttachedToAnItem() {
+        val doc = parser.parseDocument("* one\n+\nattached\n* two")
+        val list = assertIs<ListBlock>(doc.blocks.single())
+        assertEquals(2, list.items.size)
     }
 
     // -----------------------------------------------------------------------
@@ -546,10 +577,10 @@ class BlockTreeParserTest {
     @Test
     fun xrefMacroTargetMayContainColons() {
         val inlines = parser.parseInline("see xref:recipes:tips.adoc[the tips]")
-        val macro = assertIs<InlineMacro>(inlines[1])
-        assertEquals("xref", macro.name)
-        assertEquals("recipes:tips.adoc", macro.target)
-        assertEquals(listOf("the tips"), macro.positional)
+        val ref = assertIs<InlineRef>(inlines[1])
+        assertEquals(RefVariant.XREF, ref.variant)
+        assertEquals("recipes:tips.adoc", ref.target)
+        assertEquals("the tips", assertIs<InlineText>(ref.inlines.single()).value)
     }
 
     @Test

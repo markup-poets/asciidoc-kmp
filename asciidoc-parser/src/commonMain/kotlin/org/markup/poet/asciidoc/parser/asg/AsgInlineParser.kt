@@ -2,6 +2,7 @@ package org.markup.poet.asciidoc.parser.asg
 
 import org.markup.poet.asciidoc.asg.Inline
 import org.markup.poet.asciidoc.asg.InlineMacro
+import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
@@ -61,7 +62,7 @@ class SegmentMap(
  * undefined references stay literal text.
  */
 class AsgInlineParser(
-    private val attributes: Map<String, String> = emptyMap(),
+    internal val attributes: Map<String, String> = emptyMap(),
 ) {
 
     private val spanDelimiters = mapOf(
@@ -87,7 +88,125 @@ class AsgInlineParser(
 
     private val attributeNameRegex = Regex("""^[A-Za-z0-9_][A-Za-z0-9_-]*$""")
 
+    /** Above zero while the text of a link is parsed. */
+    private var linkTextDepth = 0
+
     fun parse(text: String, map: SegmentMap): List<Inline> = parseRange(text, 0, text.length, map)
+
+    /**
+     * The substitutions a `pass:` macro asks for (`pass:q,a[...]`). Set while its content
+     * is parsed; `null` in normal text, where every substitution applies.
+     */
+    private class PassSubs(
+        val specialChars: Boolean,
+        val quotes: Boolean,
+        val attributes: Boolean,
+        val replacements: Boolean,
+        val macros: Boolean,
+        /** Whether `+x+` and `pass:[]` are read. Never inside a `pass:` macro. */
+        val passthroughs: Boolean = false,
+    )
+
+    /**
+     * Parses the text of a block that has a `subs` attribute: only the substitutions in [subs]
+     * apply. Without special character substitution the text becomes raw (passthrough) nodes.
+     */
+    fun parse(text: String, map: SegmentMap, subs: InlineSubstitutions): List<Inline> {
+        val outer = passSubs
+        passSubs = PassSubs(
+            specialChars = subs.specialChars,
+            quotes = subs.quotes,
+            attributes = subs.attributes,
+            replacements = subs.replacements,
+            macros = subs.macros,
+            passthroughs = subs.macros,
+        )
+        try {
+            return parseRange(text, 0, text.length, map)
+        } finally {
+            passSubs = outer
+        }
+    }
+
+    private var passSubs: PassSubs? = null
+
+    /** A passthrough in the source: where it ends, where its content is, and what becomes of the content. */
+    private class Passthrough(
+        val end: Int,
+        val contentStart: Int,
+        val contentEnd: Int,
+        /** `true`: the content reaches the output as it is (`+++`, `pass:[]`). `false`: literal text (`+`, `++`). */
+        val raw: Boolean,
+        /** Substitution names of a `pass:` macro, `null` for the plus forms. */
+        val subs: String? = null,
+    )
+
+    /**
+     * The passthrough that starts at [index], or null: `+++raw+++`, `++literal++`,
+     * `+literal+` (constrained, at word boundaries) or `pass:subs[content]`.
+     */
+    private fun passthroughAt(text: String, index: Int, to: Int): Passthrough? {
+        if (text[index] == '+') {
+            if (text.startsWith("+++", index)) {
+                val close = text.indexOf("+++", index + 3)
+                if (close > index + 3 && close + 3 <= to) return Passthrough(close + 3, index + 3, close, raw = true)
+                return null
+            }
+            if (text.startsWith("++", index)) {
+                val close = text.indexOf("++", index + 2)
+                if (close > index + 2 && close + 2 <= to) return Passthrough(close + 2, index + 2, close, raw = false)
+                return null
+            }
+            // Constrained: not after a word character, content starts and ends without a space.
+            if (index > 0 && (text[index - 1].isWordChar() || text[index - 1] == '+')) return null
+            val contentStart = index + 1
+            if (contentStart >= to || text[contentStart].isWhitespace() || text[contentStart] == '+') return null
+            var j = contentStart + 1
+            while (j < to) {
+                if (text[j] == '+' && !text[j - 1].isWhitespace() && (j + 1 >= to || !text[j + 1].isWordChar())) {
+                    return Passthrough(j + 1, contentStart, j, raw = false)
+                }
+                j++
+            }
+            return null
+        }
+        if (!text.startsWith("pass:", index)) return null
+        if (index > 0 && text[index - 1].isWordChar()) return null
+        var j = index + 5
+        while (j < to && (text[j].isLetter() || text[j] == ',')) j++
+        if (j >= to || text[j] != '[') return null
+        val subs = text.substring(index + 5, j)
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        return Passthrough(close + 1, j + 1, close, raw = true, subs = subs)
+    }
+
+    /** The nodes for a `pass:` macro or `+++` passthrough found at [start]. */
+    private fun passthroughInlines(text: String, start: Int, pass: Passthrough, map: SegmentMap): List<Inline> {
+        val content = text.substring(pass.contentStart, pass.contentEnd).replace("\\]", "]")
+        if (content.isEmpty()) return emptyList()
+        val location = Location(map.position(start), map.position(pass.end - 1))
+        val names = pass.subs.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        if (names.isEmpty()) return listOf(InlineRaw(InlineRaw.PASSTHROUGH, content, location))
+        val normal = "n" in names || "normal" in names
+        val subs = PassSubs(
+            specialChars = normal || names.any { it == "c" || it == "specialchars" || it == "v" || it == "verbatim" },
+            quotes = normal || names.any { it == "q" || it == "quotes" },
+            attributes = normal || names.any { it == "a" || it == "attributes" },
+            replacements = normal || names.any { it == "r" || it == "replacements" },
+            macros = normal || names.any { it == "m" || it == "macros" },
+        )
+        // Parsed in place so that locations stay right; an escaped `]` shifts what follows it by one column.
+        val source = text.substring(0, pass.contentStart) + content
+        val outer = passSubs
+        passSubs = subs
+        try {
+            return parseRange(source, pass.contentStart, source.length, map)
+        } finally {
+            passSubs = outer
+        }
+    }
 
     private fun parseRange(
         text: String,
@@ -101,12 +220,20 @@ class AsgInlineParser(
         var plainStart = -1
         var i = from
 
+        val subs = passSubs
+        val quotes = subs == null || subs.quotes
+        val macros = subs == null || subs.macros
+        val replacements = subs == null || subs.replacements
+
         fun flushPlain() {
             if (plain.isNotEmpty()) {
-                inlines += InlineText(
-                    value = plain.toString(),
-                    location = Location(map.position(plainStart), map.position(i - 1)),
-                )
+                val location = Location(map.position(plainStart), map.position(i - 1))
+                // Passthrough content is raw unless its special characters are to be escaped.
+                inlines += if (subs != null && !subs.specialChars) {
+                    InlineRaw(InlineRaw.PASSTHROUGH, plain.toString(), location)
+                } else {
+                    InlineText(value = plain.toString(), location = location)
+                }
                 plain.clear()
                 plainStart = -1
             }
@@ -120,7 +247,40 @@ class AsgInlineParser(
 
         while (i < to) {
             val c = text[i]
-            if (c == '\\' && i + 1 < to &&
+            val passthroughs = subs == null || subs.passthroughs
+            if (passthroughs && (c == '+' || c == 'p')) {
+                val pass = passthroughAt(text, i, to)
+                if (pass != null) {
+                    if (pass.raw) {
+                        flushPlain()
+                        inlines += passthroughInlines(text, i, pass, map)
+                    } else {
+                        // Literal text: no markup, no replacements.
+                        if (plain.isEmpty()) plainStart = i
+                        plain.append(text, pass.contentStart, pass.contentEnd)
+                    }
+                    i = pass.end
+                    continue
+                }
+            }
+            if (passthroughs && c == '\\' && i + 1 < to && (text[i + 1] == '+' || text[i + 1] == 'p') &&
+                passthroughAt(text, i + 1, to) != null
+            ) {
+                // An escaped passthrough: the marks stay as text, what is between them is parsed as usual.
+                if (plain.isEmpty()) plainStart = i
+                var end = i + 1
+                if (text[end] == '+') {
+                    while (end < to && text[end] == '+') end++
+                } else {
+                    end += 5
+                }
+                plain.append(text, i + 1, end)
+                i = end
+                continue
+            }
+            if (!quotes) {
+                // No span markup here; fall through to the other substitutions.
+            } else if (c == '\\' && i + 1 < to &&
                 (spanDelimiters.containsKey(text[i + 1]) || subSupDelimiters.containsKey(text[i + 1]) || text[i + 1] == '{')
             ) {
                 if (plain.isEmpty()) plainStart = i
@@ -128,7 +288,7 @@ class AsgInlineParser(
                 i += 2
                 continue
             }
-            if (c == '\\' && i + 1 < to) {
+            if (replacements && c == '\\' && i + 1 < to) {
                 // A backslash keeps a typographic replacement from happening.
                 val escaped = replacementAt(text, i + 1, to)
                 if (escaped != null) {
@@ -139,7 +299,7 @@ class AsgInlineParser(
                 }
             }
             val variant = spanDelimiters[c]
-            if (variant != null) {
+            if (quotes && variant != null) {
                 val span = tryParseSpan(text, i, to, c, variant, map, inCode)
                 if (span != null) {
                     consume(span)
@@ -147,21 +307,37 @@ class AsgInlineParser(
                 }
             }
             val subSupVariant = subSupDelimiters[c]
-            if (subSupVariant != null && !inCode) {
+            if (quotes && subSupVariant != null && !inCode) {
                 val span = tryParseSubSup(text, i, to, c, subSupVariant, map)
                 if (span != null) {
                     consume(span)
                     continue
                 }
             }
-            if (c == '<' && !inCode) {
+            if (macros && c == '\\' && !inCode && i + 1 < to) {
+                // An escaped cross-reference or macro stays as written, without the backslash.
+                val escapedEnd = when {
+                    text[i + 1] == '<' -> tryParseXref(text, i + 1, to, map)?.second
+                    text[i + 1].isLetter() && (i == from || !text[i - 1].isLetterOrDigit()) &&
+                        !text.startsWith("link:", i + 1) && tryParseAutolink(text, i + 1, to, map, inCode) == null ->
+                        (tryParseXrefMacro(text, i + 1, to, map, inCode) ?: tryParseInlineMacro(text, i + 1, to, map))?.second
+                    else -> null
+                }
+                if (escapedEnd != null) {
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append(text, i + 1, escapedEnd)
+                    i = escapedEnd
+                    continue
+                }
+            }
+            if (macros && c == '<' && !inCode) {
                 val xref = tryParseXref(text, i, to, map)
                 if (xref != null) {
                     consume(xref)
                     continue
                 }
             }
-            if (c == '{') {
+            if (c == '{' && (subs == null || subs.attributes)) {
                 val reference = tryParseAttributeReference(text, i, to, map)
                 if (reference != null) {
                     flushPlain()
@@ -170,15 +346,21 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c.isLetter() && (i == from || !text[i - 1].isLetterOrDigit())) {
-                val autolink = tryParseAutolink(text, i, to, map, inCode)
+            if (macros && c.isLetter() && (i == from || !text[i - 1].isLetterOrDigit())) {
+                // The text of a link holds no link of its own.
+                val autolink = if (linkTextDepth == 0) tryParseAutolink(text, i, to, map, inCode) else null
                 if (autolink != null) {
                     consume(autolink)
                     continue
                 }
-                val link = tryParseLinkMacro(text, i, to, map, inCode)
+                val link = if (linkTextDepth == 0) tryParseLinkMacro(text, i, to, map, inCode) ?: tryParseMailtoMacro(text, i, to, map, inCode) else null
                 if (link != null) {
                     consume(link)
+                    continue
+                }
+                val xrefMacro = if (!inCode) tryParseXrefMacro(text, i, to, map, inCode) else null
+                if (xrefMacro != null) {
+                    consume(xrefMacro)
                     continue
                 }
                 val macro = if (!inCode) tryParseInlineMacro(text, i, to, map) else null
@@ -187,7 +369,7 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c == '-' && text.startsWith("--", i)) {
+            if (replacements && c == '-' && text.startsWith("--", i)) {
                 val before = if (i > from) text[i - 1] else null
                 val after = if (i + 2 < to) text[i + 2] else null
                 if ((before == null || before == ' ' || before == '\n') && (after == null || after == ' ' || after == '\n')) {
@@ -206,13 +388,13 @@ class AsgInlineParser(
                     continue
                 }
             }
-            if (c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
+            if (replacements && c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
                 if (plain.isEmpty()) plainStart = i
                 plain.append('\u2019')
                 i++
                 continue
             }
-            val replacement = replacementAt(text, i, to)
+            val replacement = if (replacements) replacementAt(text, i, to) else null
             if (replacement != null && replacement.symbol != null) {
                 if (plain.isEmpty()) plainStart = i
                 plain.append(replacement.symbol)
@@ -303,19 +485,50 @@ class AsgInlineParser(
         if (close < 0 || close >= to) return null
         val name = text.substring(start + 1, close)
         if (!attributeNameRegex.matches(name)) return null
-        val value = attributes[name] ?: return null
-        if (value.isEmpty()) return emptyList<Inline>() to (close + 1) // set, without a value
         val location = Location(map.position(start), map.position(close))
+        val value = attributes[name] ?: run {
+            // Not set in the document: one of the attributes every document has.
+            val builtIn = builtInAttributes[name] ?: return null
+            val nodes = when {
+                builtIn.isEmpty() -> emptyList()
+                name in rawBuiltInAttributes -> listOf(InlineRaw(InlineRaw.PASSTHROUGH, builtIn, location))
+                else -> listOf(InlineText(value = builtIn, location = location))
+            }
+            return nodes to (close + 1)
+        }
+        if (value.isEmpty()) return emptyList<Inline>() to (close + 1) // set, without a value
         val plain = listOf(InlineText(value = value, location = location))
         if (value.none { it in valueMarkupChars }) return plain to (close + 1)
 
         // The value is parsed without its own name defined, so a self-referencing
         // attribute cannot recurse.
-        val parsed = AsgInlineParser(attributes - name)
+        val valueParser = AsgInlineParser(attributes - name)
+        valueParser.passSubs = passSubs // the value gets the substitutions of the text it is in
+        val parsed = valueParser
             .parse(value, SegmentMap.ofLines(value.split('\n'), firstSourceLine = 1))
         val nodes = if (parsed.size == 1 && parsed[0] is InlineText) plain else parsed.map { relocate(it, location) }
         return nodes to (close + 1)
     }
+
+    /**
+     * The attributes Asciidoctor defines for every document: characters that are hard to
+     * write because they are markup, and `authorcount`, which is 0 without an author line.
+     * A document attribute of the same name wins.
+     */
+    private val builtInAttributes = mapOf(
+        "empty" to "", "blank" to "", "sp" to " ", "nbsp" to "\u00A0", "zwsp" to "\u200B", "wj" to "\u2060",
+        "apos" to "'", "quot" to "\"", "lsquo" to "\u2018", "rsquo" to "\u2019", "ldquo" to "\u201C", "rdquo" to "\u201D",
+        "deg" to "\u00B0", "brvbar" to "\u00A6", "amp" to "&", "lt" to "<", "gt" to ">",
+        "plus" to "+", "pp" to "++", "cpp" to "C++", "cxx" to "C++", "vbar" to "|", "startsb" to "[", "endsb" to "]",
+        "caret" to "^", "asterisk" to "*", "tilde" to "~", "backslash" to "\\", "backtick" to "`",
+        "two-colons" to "::", "two-semicolons" to ";;", "authorcount" to "0",
+    )
+
+    /** Built-in attributes whose value is markup characters: they reach the output as written. */
+    private val rawBuiltInAttributes = setOf(
+        "sp", "plus", "pp", "cpp", "cxx", "vbar", "startsb", "endsb", "caret", "asterisk", "tilde", "backslash", "backtick",
+        "two-colons", "two-semicolons",
+    )
 
     /** Characters that can start inline markup in an attribute value. */
     private val valueMarkupChars = setOf('*', '_', '`', '#', '~', '^', '<', ':', '{', '\\')
@@ -357,7 +570,7 @@ class AsgInlineParser(
                 val labelInlines = if (label.isEmpty()) {
                     listOf(InlineText(url, Location(map.position(start), map.position(end - 1))))
                 } else {
-                    parseRange(text, end + 1, close, map, inCode)
+                    parseLinkText(text, end + 1, close, map, inCode)
                 }
                 val ref = InlineRef(
                     variant = RefVariant.LINK,
@@ -404,12 +617,107 @@ class AsgInlineParser(
         val inlines = if (close == j + 1) {
             listOf(InlineText(target, Location(map.position(targetStart), map.position(j - 1))))
         } else {
-            parseRange(text, j + 1, close, map, inCode)
+            parseLinkText(text, j + 1, close, map, inCode)
         }
         val ref = InlineRef(
             variant = RefVariant.LINK,
             target = target,
             inlines = inlines,
+            location = Location(map.position(start), map.position(close)),
+        )
+        return ref to (close + 1)
+    }
+
+    /** Parses the text of a link; URLs and link macros in it stay text. */
+    private fun parseLinkText(text: String, from: Int, to: Int, map: SegmentMap, inCode: Boolean): List<Inline> {
+        linkTextDepth++
+        try {
+            return parseRange(text, from, to, map, inCode)
+        } finally {
+            linkTextDepth--
+        }
+    }
+
+    /**
+     * The `mailto:` macro: `mailto:address[text,subject,body]` is a link to
+     * `mailto:address`, with subject and body as the query of the target.
+     * Without text the address is the text.
+     */
+    private fun tryParseMailtoMacro(
+        text: String,
+        start: Int,
+        to: Int,
+        map: SegmentMap,
+        inCode: Boolean,
+    ): Pair<Inline, Int>? {
+        if (!text.startsWith("mailto:", start)) return null
+        val addressStart = start + "mailto:".length
+        var j = addressStart
+        while (j < to && text[j] != '[' && text[j] != ' ' && text[j] != '\n' && text[j] != ']') j++
+        if (j >= to || text[j] != '[' || j == addressStart) return null
+        val address = text.substring(addressStart, j)
+        if ('@' !in address) return null
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        // The first comma ends the text; subject and body follow it.
+        val firstComma = text.indexOf(',', j + 1).takeIf { it in (j + 1) until close } ?: close
+        val rest = if (firstComma < close) text.substring(firstComma + 1, close).split(',', limit = 2) else emptyList()
+        val query = listOfNotNull(
+            rest.getOrNull(0)?.trim()?.takeIf { it.isNotEmpty() }?.let { "subject=" + encodeQueryValue(it) },
+            rest.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { "body=" + encodeQueryValue(it) },
+        )
+        val inlines = if (text.substring(j + 1, firstComma).isBlank()) {
+            listOf(InlineText(address, Location(map.position(addressStart), map.position(j - 1))))
+        } else {
+            parseLinkText(text, j + 1, firstComma, map, inCode)
+        }
+        val ref = InlineRef(
+            variant = RefVariant.LINK,
+            target = "mailto:" + address + if (query.isEmpty()) "" else "?" + query.joinToString("&"),
+            inlines = inlines,
+            location = Location(map.position(start), map.position(close)),
+        )
+        return ref to (close + 1)
+    }
+
+    /** Percent-encodes what may not stand in a URL query value as it is. */
+    private fun encodeQueryValue(value: String): String = buildString {
+        value.encodeToByteArray().forEach { byte ->
+            val c = byte.toInt().toChar()
+            if (byte >= 0 && (c.isLetterOrDigit() || c in "-._~")) {
+                append(c)
+            } else {
+                append('%').append((byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0'))
+            }
+        }
+    }
+
+    /**
+     * The `xref:` macro is a built-in like `link:`: `xref:target[text]` produces
+     * the same [InlineRef] as the `<<target,text>>` shorthand. The target may be
+     * an id, or a path with an optional `#fragment`; empty brackets leave the
+     * text to whoever resolves the reference.
+     */
+    private fun tryParseXrefMacro(
+        text: String,
+        start: Int,
+        to: Int,
+        map: SegmentMap,
+        inCode: Boolean,
+    ): Pair<Inline, Int>? {
+        if (!text.startsWith("xref:", start)) return null
+        val targetStart = start + "xref:".length
+        var j = targetStart
+        while (j < to && text[j] != '[' && text[j] != ' ' && text[j] != '\n' && text[j] != ']') j++
+        if (j >= to || text[j] != '[' || j == targetStart) return null
+        var close = j + 1
+        while (close < to && (text[close] != ']' || text[close - 1] == '\\')) close++
+        if (close >= to) return null
+        val ref = InlineRef(
+            variant = RefVariant.XREF,
+            target = text.substring(targetStart, j),
+            inlines = if (close == j + 1) emptyList() else parseRange(text, j + 1, close, map, inCode),
             location = Location(map.position(start), map.position(close)),
         )
         return ref to (close + 1)
@@ -549,6 +857,11 @@ class AsgInlineParser(
         val contentStart = start + 2
         var j = contentStart
         while (j + 1 < to) {
+            val pass = skipPassthrough(text, j, to)
+            if (pass != null) {
+                j = pass
+                continue
+            }
             if (text[j] == delimiter && text[j + 1] == delimiter) {
                 if (j == contentStart) return null // empty span
                 val span = InlineSpan(
@@ -593,6 +906,14 @@ class AsgInlineParser(
         return span to (j + 1)
     }
 
+    /** End of the passthrough starting at [index], so that marks inside it close no span. */
+    private fun skipPassthrough(text: String, index: Int, to: Int): Int? {
+        if (passSubs?.passthroughs == false) return null
+        val c = text[index]
+        if (c != '+' && c != 'p') return null
+        return passthroughAt(text, index, to)?.end
+    }
+
     private fun tryConstrained(
         text: String,
         start: Int,
@@ -612,6 +933,19 @@ class AsgInlineParser(
 
         var j = contentStart
         while (j < to) {
+            val pass = if (j > contentStart) skipPassthrough(text, j, to) else null
+            if (pass != null) {
+                j = pass
+                continue
+            }
+            if (text[j] == delimiter && j + 1 < to && text[j + 1] == delimiter) {
+                // An unconstrained span inside (`*very **s**trong*`) is matched first; its marks close nothing here.
+                val close = text.indexOf("$delimiter$delimiter", j + 3)
+                if (close != -1 && close + 2 <= to) {
+                    j = close + 2
+                    continue
+                }
+            }
             if (text[j] == delimiter) {
                 // Closing: preceded by non-space; followed by end or non-word char.
                 val before = text[j - 1]

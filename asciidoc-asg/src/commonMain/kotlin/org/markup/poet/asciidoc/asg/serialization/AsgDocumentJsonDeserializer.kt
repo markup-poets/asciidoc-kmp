@@ -20,6 +20,7 @@ import org.markup.poet.asciidoc.asg.DiscreteHeading
 import org.markup.poet.asciidoc.asg.Author
 import org.markup.poet.asciidoc.asg.Header
 import org.markup.poet.asciidoc.asg.Inline
+import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
@@ -166,6 +167,7 @@ class AsgDocumentJsonDeserializer {
                 variant = breakVariants[obj.string("variant")]
                     ?: throw IllegalArgumentException("Unknown break variant '${obj.string("variant")}'"),
                 location = locationOf(obj),
+                metadata = metadataFromJson(obj),
             )
             else -> throw IllegalArgumentException("Unknown ASG block name '$name'")
         }
@@ -223,9 +225,8 @@ class AsgDocumentJsonDeserializer {
 
     /**
      * Rebuilds [BlockMetadata] from the emitted `metadata` object plus the
-     * block-level `title` inlines. The serializer only emits the block style
-     * (`positional.first()`), so decoded metadata carries at most one
-     * positional entry.
+     * block-level `title` inlines. The style is the first positional
+     * attribute, `$1`, `$2`, ... are the ones after it.
      */
     private fun metadataFromJson(obj: JsonObject, includeTitle: Boolean = true): BlockMetadata? {
         val meta = obj["metadata"]?.jsonObject
@@ -246,9 +247,21 @@ class AsgDocumentJsonDeserializer {
                 else -> named[key] = value.jsonPrimitive.content
             }
         }
+        // Positional attributes after the style are written as `$1`, `$2`, ...
+        val slots = named.keys.mapNotNull { key -> key.removePrefix("$").takeIf { key.startsWith("$") }?.toIntOrNull() }
+        val positional = MutableList((slots.maxOrNull() ?: 0) + 1) { "" }
+        positional[0] = style.orEmpty()
+        for (slot in slots) positional[slot] = named.remove("$$slot").orEmpty()
+        if (style == "source") {
+            // Derived from the slots by the serializer, not attributes of their own.
+            if (positional.getOrNull(1)?.isNotEmpty() == true && named["language"] == positional[1]) named.remove("language")
+            if (positional.getOrNull(2)?.isNotEmpty() == true && named["linenums"] == positional[2]) named.remove("linenums")
+        }
+        if (positional.size == 1 && style == null) positional.clear()
         return BlockMetadata(
-            positional = listOfNotNull(style),
+            positional = positional,
             named = named,
+            location = meta?.let { locationOf(it) },
             id = id,
             roles = meta?.get("roles")?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
             options = meta?.get("options")?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
@@ -263,6 +276,11 @@ class AsgDocumentJsonDeserializer {
     fun inlineFromJson(obj: JsonObject): Inline = when (val name = obj.name()) {
         "text" -> InlineText(
             value = obj.string("value") ?: "",
+            location = locationOf(obj),
+        )
+        "raw" -> InlineRaw(
+            format = InlineRaw.PASSTHROUGH,
+            content = obj.string("value") ?: "",
             location = locationOf(obj),
         )
         "span" -> InlineSpan(
