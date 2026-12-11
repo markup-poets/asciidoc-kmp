@@ -742,6 +742,8 @@ class AsgInlineParser(
 
         // Targets may themselves contain ':' (xref:module:page.adoc[], mailto:, URLs).
         val targetStart = i + 1
+        // `name::target[]` is the form of a block macro or a directive; in a line of text it is text.
+        if (targetStart < to && text[targetStart] == ':') return null
         var j = targetStart
         while (j < to && text[j] != '[' && text[j] != ' ' && text[j] != '\n') j++
         if (j >= to || text[j] != '[') return null

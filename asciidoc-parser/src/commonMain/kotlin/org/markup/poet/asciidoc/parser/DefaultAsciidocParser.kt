@@ -4,6 +4,7 @@ import org.markup.poet.asciidoc.asg.AsgDocument
 import org.markup.poet.asciidoc.error.ErrorSeverity
 import org.markup.poet.asciidoc.error.ParseError
 import org.markup.poet.asciidoc.parser.asg.BlockTreeParser
+import org.markup.poet.asciidoc.preprocessor.PreprocessedLine
 
 /**
  * Default implementation of [AsciidocParser].
@@ -27,10 +28,22 @@ class DefaultAsciidocParser : AsciidocParser {
      * offset its include directives asked for (`leveloffset=+1`), as
      * [org.markup.poet.asciidoc.preprocessor.PreprocessedLine.leveloffset] gives it.
      */
-    fun parse(source: String, lineLevelOffsets: List<Int>): ParseResult {
+    fun parse(source: String, lineLevelOffsets: List<Int>): ParseResult =
+        parseSafely { blockTreeParser.parseDocument(source, lineLevelOffsets) }
+
+    /**
+     * Parses the output of the [org.markup.poet.asciidoc.preprocessor.Preprocessor].
+     *
+     * Use this instead of joining the lines yourself: it applies the level offset of each line,
+     * and it reads a directive that was escaped with a backslash as text.
+     */
+    fun parse(lines: List<PreprocessedLine>): ParseResult =
+        parseSafely { blockTreeParser.parseDocument(lines) }
+
+    private fun parseSafely(parseDocument: () -> AsgDocument): ParseResult {
         return try {
             ParseResult(
-                document = blockTreeParser.parseDocument(source, lineLevelOffsets),
+                document = parseDocument(),
                 errors = emptyList(),
                 warnings = emptyList(),
             )
