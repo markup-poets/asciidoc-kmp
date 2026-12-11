@@ -14,7 +14,6 @@ Markup Poet is a Kotlin Multiplatform AsciiDoc converter targeting JVM, Android 
 - `tck-quality-testing` — fixture-replay harness, TCK sync, conformance reporting (`org.markup.poet.tck`)
 - `document-processing` — post-parse phase: includes, attribute substitution, conditionals, TOC, cross-refs
 - `html-renderer` — ASG → HTML with theming (`org.markup.poet.asciidoc.render`)
-- `mordant-asciidoc` — ASG → terminal output with the third-party Mordant library (`org.markup.poet.mordant.asciidoc`); adapts code from Mordant, keep `NOTICE` and the attribution in its README current
 - `html-cli` — AsciiDoc → HTML command line tool (JVM + native)
 - `cli-app` — AsciiDoc → Graphviz DOT export CLI
 - `asg-graphviz-export` — ASG → DOT conversion library
