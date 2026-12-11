@@ -47,7 +47,7 @@ The version number of the library does not carry it: one library version is test
 |0.1.2 |2026-09-06 |not recorded |13 of 13
 |===
 
-From the release after 0.1.6 on, the library itself says which TCK it was tested against:
+From 0.2.0 on, the library itself says which TCK it was tested against:
 
 [source,kotlin]
 ----

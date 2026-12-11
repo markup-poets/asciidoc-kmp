@@ -6,7 +6,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The next release is 0.2.0, not 0.1.7: it adds API and changes the binary
+signature of `Position` and `ParseResult`. From here on a patch version has
+fixes only; new or changed API raises the minor version.
+
+### Added
+
+- **Read a document with includes in one call.**
+  `DefaultAsciidocParser().parse(source, ParseOptions(path, attributes, readFile))`
+  runs the preprocessor and parses its output. The document has no include
+  or conditional node left; only an include from a URL stays, with a warning.
+  See the new how-to page "Resolve includes and conditionals".
+- **Real source locations.** With `ParseOptions`, every location names the
+  line in the file the text comes from. A position in an included file has
+  that file in the new `Position.file`, the form the ASG schema has for a
+  location boundary. The JSON serializer writes `file`, the deserializer
+  reads it.
+- **Attributes from outside the document.** `ParseOptions.attributes` are
+  document attributes: they win over the header, `null` keeps a name unset,
+  and a value that ends with `@` is a default the document may change.
+- **`ParseResult.diagnostics`**: what the preprocessor reported, each with
+  file, line and severity.
+- **`ParseResult.sourceText(location)` and `sourceText(inlines)`**: the text
+  as the author wrote it, before any substitution. For a title this is the
+  source line, where the inlines have typographic characters and spans.
+- **`DefaultAsciidocParser.parse(lines)`** takes the output of `Preprocessor`
+  directly.
+- **`TckCompatibility`** in `asciidoc-parser` says which official TCK commit
+  the build was tested against and the result (`COMMIT`, `VERSION`, `TOTAL`,
+  `PASSING`). The JVM jar has the commit in its manifest as
+  `AsciiDoc-TCK-Commit`. The coverage page lists the TCK commit of each
+  release.
+- Preprocessor diagnostics: a warning for an include from a URL, an info for
+  an `encoding` attribute on an include.
+
+### Changed
+
+- `Position` has a third parameter `file` and `ParseResult` has `diagnostics`
+  and `sources`, all with defaults. Source code compiles unchanged; code
+  compiled against 0.1.6 must be compiled again.
+- `name::target[]` in a line of text is text, not an inline macro. This is
+  the form of a block macro or a directive.
+- The docs name the preprocessor as the way to resolve includes and
+  conditionals. The tree-based resolvers in `document-processing` stay.
+
 ### Fixed
+
+- **Escaped directives.** `\include::x[]` and `\ifdef::a[]` lost the backslash
+  in the preprocessor and were then parsed as directives. They are text now.
+- **Attribute names given to `Preprocessor`** are not case-sensitive, like
+  the names in the document. `mapOf("MyAttr" to "x")` never matched before.
+- A column in a line that the `indent` attribute of an include changed is
+  the column in the source file.
 
 - **Graphviz export: table footer and custom block macros.** The footer row
   of a table was missing from the graph; it is exported now, and the table
