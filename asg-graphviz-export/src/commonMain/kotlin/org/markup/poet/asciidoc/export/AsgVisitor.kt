@@ -8,6 +8,7 @@ import org.markup.poet.asciidoc.asg.BlockMacro
 import org.markup.poet.asciidoc.asg.BlockMetadata
 import org.markup.poet.asciidoc.asg.BreakBlock
 import org.markup.poet.asciidoc.asg.BreakVariant
+import org.markup.poet.asciidoc.asg.CustomBlockMacro
 import org.markup.poet.asciidoc.asg.CommentBlock
 import org.markup.poet.asciidoc.asg.ConditionalBlock
 import org.markup.poet.asciidoc.asg.DListBlock
@@ -100,6 +101,7 @@ internal fun asgNodeKind(node: AsgNode): String = when (node) {
     is DListItem -> "DListItem"
     is BreakBlock -> "Break"
     is BlockMacro -> "BlockMacro"
+    is CustomBlockMacro -> "BlockMacro"
     is CommentBlock -> "Comment"
     is IncludeBlock -> "Include"
     is ConditionalBlock -> "Conditional"
@@ -242,6 +244,7 @@ class GraphvizAsgVisitor(
             is TableBlock -> {
                 node.header?.let { visitAll(listOf(it), parentId) }
                 visitAll(node.rows, parentId)
+                node.footer?.let { visitAll(listOf(it), parentId) }
             }
             is TableRow -> visitAll(node.cells, parentId)
             is TableCell -> visitAll(node.inlines, parentId)
@@ -289,14 +292,18 @@ class GraphvizAsgVisitor(
             is DListItem -> "DList Item: ${truncateText(node.terms.joinToString(", ") { plainText(it) }, 25)}"
             is BreakBlock -> if (node.variant == BreakVariant.PAGE) "Page Break" else "Thematic Break"
             is BlockMacro -> "Macro: ${node.name.asgName}::${node.target ?: ""}"
+            is CustomBlockMacro -> "Macro: ${node.name}::${node.target ?: ""}"
             is CommentBlock -> "Comment: ${truncateText(node.text, 30)}"
             is IncludeBlock -> "Include: ${node.path}"
             is ConditionalBlock -> "${node.variant.name.lowercase()}::${node.condition}"
             is BibliographyEntryBlock -> "Bibliography [${node.id}]"
             is RawBlock -> "Raw Block (${node.format})"
-            is TableBlock -> "Table (${node.columns.size} cols, ${node.rows.size} rows)"
+            is TableBlock -> "Table (${node.columns.size} cols, ${node.rows.size} rows" +
+                (if (node.header != null) ", header" else "") + (if (node.footer != null) ", footer" else "") + ")"
             is TableRow -> "Table Row (${node.cells.size} cells)"
-            is TableCell -> "Cell: ${truncateText(plainText(node.inlines), 25)}"
+            is TableCell -> "Cell" +
+                (if (node.colSpan > 1 || node.rowSpan > 1) " (${node.colSpan}x${node.rowSpan})" else "") +
+                ": ${truncateText(plainText(node.inlines), 25)}"
             is InlineText -> "Text: ${truncateText(node.value, 40)}"
             is InlineSpan -> {
                 val name = when (node.variant) {
