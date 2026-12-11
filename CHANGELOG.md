@@ -253,13 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **`mordant-asciidoc` is no longer part of this repository.** The module
-  that prints AsciiDoc to a terminal with the third-party
-  [Mordant](https://github.com/ajalt/mordant) library is not published with
-  0.1.6; `org.markup-poet:mordant-asciidoc:0.1.5` is its last version from
-  here. It continues in the Mordant fork
-  [michalharakal/mordant](https://github.com/michalharakal/mordant), built on
-  the parser published from this repository.
+- **`mordant-asciidoc` is no longer published from this repository;**
+  `org.markup-poet:mordant-asciidoc:0.1.5` is its last version.
 
 ### Fixed
 
