@@ -20,7 +20,12 @@ import org.markup.poet.asciidoc.asg.visitBlocks
  * xref that already targets a real id is left alone. [titleToId] maps each heading's plain title
  * text to that same id, first occurrence wins -- exactly Asciidoctor's `accum[xreftext] ||= id`.
  */
-data class XrefIndex(val knownIds: Set<String>, val titleToId: Map<String, String>) {
+data class XrefIndex(
+    val knownIds: Set<String>,
+    val titleToId: Map<String, String>,
+    /** The plain title of the heading each id belongs to: the text of a reference without text of its own. */
+    val idToTitle: Map<String, String> = emptyMap(),
+) {
     companion object {
         val EMPTY = XrefIndex(emptySet(), emptyMap())
     }
@@ -42,11 +47,13 @@ fun buildXrefIndex(document: AsgDocument): XrefIndex {
     val idGenerator = IdGenerator()
     val knownIds = mutableSetOf<String>()
     val titleToId = mutableMapOf<String, String>()
+    val idToTitle = mutableMapOf<String, String>()
 
     fun register(explicitId: String?, title: String) {
         val id = explicitId ?: idGenerator.next(title)
         knownIds += id
         if (title !in titleToId) titleToId[title] = id
+        if (id !in idToTitle) idToTitle[id] = title
     }
 
     visitBlocks(document.blocks) { block ->
@@ -57,7 +64,7 @@ fun buildXrefIndex(document: AsgDocument): XrefIndex {
         }
     }
 
-    return XrefIndex(knownIds, titleToId)
+    return XrefIndex(knownIds, titleToId, idToTitle)
 }
 
 /**

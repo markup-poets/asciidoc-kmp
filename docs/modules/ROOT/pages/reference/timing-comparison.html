@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timing next to acdc (third-party)</title>
+  <meta name="description" content="One measurement of this project&#39;s TCK adapter next to the adapter of acdc, on the same generated documents.">
+  <style>
+:root {
+    /* Colors */
+    --mp-color-primary: #007acc;
+    --mp-color-text: #333;
+    --mp-color-text-muted: #666;
+    --mp-color-background: #fff;
+    --mp-color-background-alt: #f5f5f5;
+    --mp-color-background-alt2: #fafafa;
+    --mp-color-background-alt3: #f9f9f9;
+    --mp-color-border: #ddd;
+    --mp-color-border-alt: #ccc;
+    --mp-color-code-bg: #f5f5f5;
+    --mp-color-note: #3498db;
+    --mp-color-note-bg: #e8f4f8;
+    --mp-color-tip: #2ecc71;
+    --mp-color-tip-bg: #e8f8f0;
+    --mp-color-warning: #f39c12;
+    --mp-color-warning-bg: #fef5e7;
+    --mp-color-important: #e74c3c;
+    --mp-color-important-bg: #fdecea;
+    --mp-color-caution: #e67e22;
+    --mp-color-caution-bg: #fef0e7;
+    
+    /* Fonts */
+    --mp-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mp-font-family-mono: monospace;
+    --mp-font-size-base: 16px;
+    --mp-font-size-heading-1: 2em;
+    --mp-font-size-heading-2: 1.5em;
+    --mp-font-size-heading-3: 1.25em;
+    --mp-font-size-heading-4: 1.1em;
+    --mp-font-size-heading-5: 1em;
+    --mp-font-size-heading-6: 0.9em;
+    --mp-font-size-code: 0.9em;
+    
+    /* Spacing */
+    --mp-spacing-unit: 1em;
+    --mp-spacing-half: 0.5em;
+    --mp-spacing-quarter: 0.25em;
+    --mp-spacing-double: 2em;
+    --mp-spacing-padding: 1em;
+    --mp-spacing-padding-half: 0.5em;
+    
+    /* Line heights */
+    --mp-line-height-base: 1.6;
+    --mp-line-height-heading: 1.2;
+    
+    /* Borders */
+    --mp-border-width: 1px;
+    --mp-border-width-thick: 4px;
+    --mp-border-radius: 4px;
+}
+
+/* Headings */
+.heading {
+    margin: var(--mp-spacing-unit) 0 var(--mp-spacing-half);
+    font-weight: bold;
+    line-height: var(--mp-line-height-heading);
+}
+.heading-1 { font-size: var(--mp-font-size-heading-1); }
+.heading-2 { font-size: var(--mp-font-size-heading-2); }
+.heading-3 { font-size: var(--mp-font-size-heading-3); }
+.heading-4 { font-size: var(--mp-font-size-heading-4); }
+.heading-5 { font-size: var(--mp-font-size-heading-5); }
+.heading-6 { font-size: var(--mp-font-size-heading-6); }
+
+/* Paragraphs */
+.paragraph {
+    margin: var(--mp-spacing-half) 0;
+    line-height: var(--mp-line-height-base);
+}
+
+/* Code blocks */
+.code-block {
+    background: var(--mp-color-code-bg);
+    border: var(--mp-border-width) solid var(--mp-color-border);
+    border-radius: var(--mp-border-radius);
+    padding: var(--mp-spacing-padding);
+    margin: var(--mp-spacing-unit) 0;
+    overflow-x: auto;
+    font-family: var(--mp-font-family-mono);
+    font-size: var(--mp-font-size-code);
+}
+.code-block code {
+    background: none;
+    padding: 0;
+    border: none;
+}
+
+/* Tables */
+.table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: var(--mp-spacing-unit) 0;
+}
+.table th,
+.table td {
+    border: var(--mp-border-width) solid var(--mp-color-border);
+    padding: var(--mp-spacing-padding-half);
+    text-align: left;
+}
+.table th {
+    background: var(--mp-color-background-alt);
+    font-weight: bold;
+}
+.table tr:nth-child(even) {
+    background: var(--mp-color-background-alt2);
+}
+
+/* Lists */
+.list {
+    margin: var(--mp-spacing-half) 0;
+    padding-left: var(--mp-spacing-double);
+}
+.list li {
+    margin: var(--mp-spacing-quarter) 0;
+}
+
+/* Quotes */
+.quote {
+    border-left: var(--mp-border-width-thick) solid var(--mp-color-border);
+    padding-left: var(--mp-spacing-padding);
+    margin: var(--mp-spacing-unit) 0;
+    color: var(--mp-color-text-muted);
+    font-style: italic;
+}
+
+/* Admonitions */
+.admonition {
+    border-left: var(--mp-border-width-thick) solid var(--mp-color-border-alt);
+    padding: var(--mp-spacing-padding);
+    margin: var(--mp-spacing-unit) 0;
+    background: var(--mp-color-background-alt3);
+}
+.admonition-note {
+    border-left-color: var(--mp-color-note);
+    background: var(--mp-color-note-bg);
+}
+.admonition-tip {
+    border-left-color: var(--mp-color-tip);
+    background: var(--mp-color-tip-bg);
+}
+.admonition-warning {
+    border-left-color: var(--mp-color-warning);
+    background: var(--mp-color-warning-bg);
+}
+.admonition-important {
+    border-left-color: var(--mp-color-important);
+    background: var(--mp-color-important-bg);
+}
+.admonition-caution {
+    border-left-color: var(--mp-color-caution);
+    background: var(--mp-color-caution-bg);
+}
+
+
+  </style>
+</head>
+<body>
+<header id="header">
+<h1>Timing next to acdc (third-party)</h1>
+</header>
+<p class="paragraph">This page shows one measurement, not a benchmark suite.
+It answers a narrow question: how long does it take to turn an AsciiDoc document into ASG JSON with this project, and how long with another parser, on the same machine?</p>
+<section id="what-is-compared-section"><h2 id="what-is-compared" class="heading heading-2">What is compared</h2>
+<p class="paragraph"><a href="https://github.com/nlopes/acdc">acdc</a> is a third-party AsciiDoc parser written in Rust, by Norberto Lopes, under MIT OR Apache-2.0.
+It is not part of this project and not part of the official AsciiDoc TCK.
+It runs from a Docker image built at the commit in <code>tck-quality-testing/acdc/acdc-pin.txt</code>; none of its code is stored in this repository.</p>
+<p class="paragraph">Both tools get the same request on standard input, in the adapter interface of the official TCK, and print the ASG as JSON with locations.
+Both run in a Linux container on the same machine.
+Before timing, the script checks that both print the same tree for every document.
+Locations are left out of that check: acdc ends the location of a block attribute line one column later.</p>
+<p class="paragraph">The documents are generated by <code>tck-quality-testing/timing/generate-documents.py</code>: sections, paragraphs with inline markup, lists, description lists, source blocks, admonition, example, sidebar and quote blocks.
+They use only syntax that the official ASG schema can express, because both adapters refuse the rest.</p></section>
+<section id="result-section"><h2 id="result" class="heading heading-2">Result</h2>
+<p class="paragraph">All times are the median in milliseconds.</p>
+<p class="paragraph">How to read the columns:</p>
+<dl class="list">
+<dt>acdc, command</dt>
+<dd>Wall time of one <code>acdc tck</code> process per document.</dd>
+<dt>asciidoc-kmp, command</dt>
+<dd>Wall time of one <code>java -jar tck-adapter-all.jar</code> process per document.
+This includes the start of the JVM and running code that the JVM has not compiled yet, so the minimal document shows mostly start-up cost.</dd>
+<dt>asciidoc-kmp, in-process</dt>
+<dd>Time for one more request inside a JVM that has already handled the same request 15 times.
+This is closer to what a program sees that uses the parser as a library.
+There is no such measurement for acdc, so do not compare this column with the acdc column.</dd>
+</dl></section>
+<section id="limits-section"><h2 id="limits" class="heading heading-2">Limits</h2>
+<ul class="list">
+<li>One machine, one day, one kind of document. Other documents can give other ratios.</li>
+<li>Only the JVM build of this project is measured, not the native or JavaScript builds.</li>
+<li>The times include reading the request and writing the JSON, not only parsing.</li>
+<li>The numbers say nothing about which tool reads AsciiDoc more correctly. For that, see <a href="reference/tck-and-syntax-coverage.html">TCK status</a> and <a href="reference/acdc-fixture-results.html">acdc fixture results</a>.</li>
+</ul></section>
+<section id="run-it-yourself-section"><h2 id="run-it-yourself" class="heading heading-2">Run it yourself</h2>
+<pre class="code-block"><code class="language-bash">./scripts/compare-timing.sh        # needs Docker and python3; prints the table
+./scripts/compare-timing.sh 21     # 21 runs per document instead of 11</code></pre>
+<p class="paragraph">The table above is the output of one such run, stored in <code>docs/modules/ROOT/partials/timing-comparison.adoc</code>.
+It is not updated automatically and CI does not run the script.</p></section>
+</body>
+</html>

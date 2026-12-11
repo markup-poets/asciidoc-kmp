@@ -22,6 +22,7 @@
 * xref:reference/tck-and-syntax-coverage.adoc[TCK status and syntax coverage]
 * xref:reference/official-tck-fixture-format.adoc[Official TCK fixture format]
 * xref:reference/acdc-fixture-results.adoc[acdc fixture results (third-party)]
+* xref:reference/timing-comparison.adoc[Timing next to acdc (third-party)]
 
 .Explanation
 * xref:explanation/architecture.adoc[ASG-native pipeline architecture]

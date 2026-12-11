@@ -94,6 +94,8 @@ data class BlockMetadata(
     val roles: List<String> = emptyList(),
     val options: List<String> = emptyList(),
     val title: List<Inline>? = null,
+    /** The lines above the block that set this metadata: title, attribute and anchor lines. */
+    val location: Location? = null,
 )
 
 enum class LeafBlockName(val asgName: String) {
@@ -200,6 +202,7 @@ enum class BreakVariant(val asgName: String) {
 data class BreakBlock(
     val variant: BreakVariant,
     override val location: Location? = null,
+    val metadata: BlockMetadata? = null,
 ) : Block
 
 enum class BlockMacroName(val asgName: String) {

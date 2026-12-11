@@ -1,0 +1,11 @@
+Measured with `scripts/compare-timing.sh` on 2026-12-11: Darwin arm64, Docker 29.9.3, `eclipse-temurin:17-jre`.
+acdc at commit `025ad50baf4445ea015484622ad340d420c568af`, asciidoc-kmp at `245b967`. Median of 11 runs, in milliseconds.
+
+[cols="2,>1,>2,>2,>2",options="header"]
+|===
+|Document |Size (bytes) |acdc, command |asciidoc-kmp, command (`java -jar`) |asciidoc-kmp, in-process (warm JVM)
+|minimal |7 |2.0 |103.8 |0.3
+|10kB |9821 |4.2 |142.3 |2.6
+|100kB |100793 |22.9 |219.5 |11.2
+|1MB |1019451 |243.6 |485.8 |107.0
+|===
