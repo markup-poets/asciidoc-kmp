@@ -92,8 +92,7 @@ dependencies {
 ```
 
 Pick `<version>` from the Maven Central badge above. Further modules follow the
-same coordinates pattern: `asciidoc-asg` (official ASG JSON), `mordant-asciidoc`
-(terminal output, see below), `asg-graphviz-export` (DOT export), `antora-resolution`/`antora-assembler` (multi-file assembly), and
+same coordinates pattern: `asciidoc-asg` (official ASG JSON), `asg-graphviz-export` (DOT export), `antora-resolution`/`antora-assembler` (multi-file assembly), and
 the `plugin-api`/`plugin-engine`/`plugin-integration` trio (WASM plugins).
 
 In a Kotlin Multiplatform project, declare the dependency in your shared source set:
@@ -107,19 +106,6 @@ kotlin {
     }
 }
 ```
-
-### Terminal rendering
-
-`org.markup-poet:mordant-asciidoc` prints AsciiDoc to a terminal with styles, tables and panels:
-
-```kotlin
-Terminal().println(AsciiDoc(File("README.adoc").readText()))
-```
-
-It builds on [Mordant](https://github.com/ajalt/mordant) (Copyright AJ Alt, Apache License 2.0)
-and adapts code from Mordant's `mordant-markdown` module; see
-[mordant-asciidoc/NOTICE](mordant-asciidoc/NOTICE). It is not part of, affiliated with, or
-endorsed by the Mordant project. Details: [mordant-asciidoc/README.md](mordant-asciidoc/README.md).
 
 ## Supported Platforms
 
