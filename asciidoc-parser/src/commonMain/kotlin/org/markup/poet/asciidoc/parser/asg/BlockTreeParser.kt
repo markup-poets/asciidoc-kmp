@@ -30,6 +30,7 @@ import org.markup.poet.asciidoc.asg.ParentBlock
 import org.markup.poet.asciidoc.asg.ParentBlockName
 import org.markup.poet.asciidoc.asg.Position
 import org.markup.poet.asciidoc.asg.SectionBlock
+import org.markup.poet.asciidoc.preprocessor.PreprocessedLine
 import org.markup.poet.asciidoc.asg.TableBlock
 import org.markup.poet.asciidoc.asg.TableCell
 import org.markup.poet.asciidoc.asg.TableCellStyle
@@ -55,10 +56,35 @@ class BlockTreeParser {
      * include directives asked for (`leveloffset=+1`); it is added to the level of a section
      * title on that line. Lines beyond the list have no offset.
      */
-    fun parseDocument(source: String, lineLevelOffsets: List<Int>): AsgDocument {
-        val reader = Reader(source, lineLevelOffsets)
+    fun parseDocument(source: String, lineLevelOffsets: List<Int>): AsgDocument =
+        parseDocument(Reader(source, lineLevelOffsets))
+
+    /**
+     * Parses the output of the preprocessor. Its directives are already handled, so a line that
+     * still looks like one is text: it was escaped with a backslash in the source. Only an
+     * include with a URL target, which the preprocessor leaves alone, still makes a node.
+     */
+    fun parseDocument(lines: List<PreprocessedLine>): AsgDocument = parseDocument(lines, emptyMap())
+
+    /**
+     * As [parseDocument], with [attributes] set from outside the document, by the rules of the
+     * preprocessor: they win over the header, `null` keeps a name unset, and a value that ends
+     * with `@` is a default the header may change.
+     */
+    fun parseDocument(lines: List<PreprocessedLine>, attributes: Map<String, String?>): AsgDocument =
+        parseDocument(
+            attributes = attributes,
+            reader = Reader(
+                source = lines.joinToString("\n") { it.text },
+                lineLevelOffsets = lines.map { it.leveloffset },
+                preprocessed = true,
+                escapedDirectiveLines = lines.indices.filterTo(mutableSetOf()) { lines[it].escapedDirective },
+            ),
+        )
+
+    private fun parseDocument(reader: Reader, attributes: Map<String, String?> = emptyMap()): AsgDocument {
         val headerRun = ParseRun(reader, AsgInlineParser())
-        val parsedHeader = headerRun.parseHeader()
+        val parsedHeader = headerRun.parseHeader(attributes)
         val header = parsedHeader.header
         val attributes = parsedHeader.attributes
         val run = ParseRun(reader, AsgInlineParser(attributes))
@@ -95,7 +121,16 @@ class BlockTreeParser {
     // Infrastructure
     // -----------------------------------------------------------------------
 
-    private class Reader(source: String, private val lineLevelOffsets: List<Int> = emptyList()) {
+    private class Reader(
+        source: String,
+        private val lineLevelOffsets: List<Int> = emptyList(),
+        /** True when the lines come from the preprocessor, which has handled the directives. */
+        val preprocessed: Boolean = false,
+        private val escapedDirectiveLines: Set<Int> = emptySet(),
+    ) {
+        /** True when the line at [index] may be read as a directive. */
+        val directiveHere: Boolean get() = index !in escapedDirectiveLines
+
         /** The section level of a heading with [markers] `=` on the line at [lineIndex]. */
         fun headingLevel(markers: Int, lineIndex: Int): Int =
             (markers - 1 + (lineLevelOffsets.getOrNull(lineIndex) ?: 0)).coerceAtLeast(0)
@@ -167,6 +202,7 @@ class BlockTreeParser {
         val conditionalRegex = Regex("""^(ifdef|ifndef)::([^\[\s]+)\[(.*)\]$""")
         val ifevalRegex = Regex("""^ifeval::\[(.*)\]$""")
         val endifRegex = Regex("""^endif::([^\[\s]*)\[\]$""")
+        val uriRegex = Regex("""^[A-Za-z][A-Za-z0-9+.-]*://""")
         val includeLineRangeRegex = Regex("""^(\d+)\.\.(\d+)$""")
 
         /** A callout-list line: `<1> text` or `<.> text`. */
@@ -268,10 +304,23 @@ class BlockTreeParser {
          * skipped. Without a title there is no [Header], but the attribute
          * entries still set document attributes.
          */
-        fun parseHeader(): ParsedHeader {
+        fun parseHeader(external: Map<String, String?> = emptyMap()): ParsedHeader {
             val startIndex = reader.index
             val attributes = LinkedHashMap<String, String>()
             val unset = LinkedHashSet<String>()
+            // Names the header may not change: set from outside, or kept unset from outside.
+            val locked = HashSet<String>()
+            for ((givenName, value) in external) {
+                val name = givenName.lowercase()
+                when {
+                    value == null -> locked += name
+                    value.endsWith("@") -> attributes[name] = value.dropLast(1)
+                    else -> {
+                        attributes[name] = value
+                        locked += name
+                    }
+                }
+            }
             var firstHeaderLineIndex = -1
             var lastHeaderLineIndex = -1
 
@@ -303,6 +352,7 @@ class BlockTreeParser {
                     reader.next()
                 }
                 val name = entry.groupValues[1]
+                if (name.trim('!').lowercase() in locked) return true
                 if (name.startsWith("!") || name.endsWith("!")) {
                     val unsetName = name.trim('!')
                     attributes.remove(unsetName)
@@ -594,7 +644,7 @@ class BlockTreeParser {
                 if (closingDelimiter != null && line == closingDelimiter) {
                     return blocks // caller consumes the delimiter
                 }
-                if (endifRegex.matchEntire(line) != null) {
+                if (!reader.preprocessed && endifRegex.matchEntire(line) != null) {
                     if (stopAtEndif) return blocks // enclosing conditional consumes it
                     reader.next() // stray endif: drop it (lenient, parser never errors)
                     pending = null
@@ -645,13 +695,13 @@ class BlockTreeParser {
                     continue
                 }
 
-                val include = includeRegex.matchEntire(line)
+                val include = if (reader.directiveHere) includeRegex.matchEntire(line) else null
                 if (include != null) {
                     blocks += parseInclude(include)
                     pending = null
                     continue
                 }
-                val conditional = conditionalRegex.matchEntire(line)
+                val conditional = if (reader.preprocessed) null else conditionalRegex.matchEntire(line)
                 if (conditional != null) {
                     blocks += parseConditional(
                         variant = if (conditional.groupValues[1] == "ifdef") {
@@ -666,7 +716,7 @@ class BlockTreeParser {
                     pending = null
                     continue
                 }
-                val ifeval = ifevalRegex.matchEntire(line)
+                val ifeval = if (reader.preprocessed) null else ifevalRegex.matchEntire(line)
                 if (ifeval != null) {
                     blocks += parseConditional(
                         variant = ConditionalVariant.IFEVAL,
@@ -806,8 +856,13 @@ class BlockTreeParser {
 
         /** True for `include::`/`ifdef::`/`ifndef::`/`ifeval::`/`endif::` lines. */
         private fun isDirectiveLine(line: String): Boolean =
-            includeRegex.matches(line) || conditionalRegex.matches(line) ||
-                ifevalRegex.matches(line) || endifRegex.matches(line)
+            if (reader.preprocessed) {
+                // Only an include with a URL target is still a directive after the preprocessor.
+                includeRegex.matchEntire(line)?.let { uriRegex.containsMatchIn(it.groupValues[1]) } == true
+            } else {
+                includeRegex.matches(line) || conditionalRegex.matches(line) ||
+                    ifevalRegex.matches(line) || endifRegex.matches(line)
+            }
 
         // -------------------------------------------------------------------
         // Comments

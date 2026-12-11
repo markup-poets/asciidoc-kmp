@@ -2,9 +2,7 @@ package org.markup.poet.tck.adapter
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,9 +12,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.markup.poet.asciidoc.asg.serialization.AsgDocumentJsonSerializer
 import org.markup.poet.asciidoc.asg.serialization.AsgExportProfile
+import org.markup.poet.asciidoc.parser.DefaultAsciidocParser
+import org.markup.poet.asciidoc.parser.ParseOptions
 import org.markup.poet.asciidoc.parser.asg.BlockTreeParser
 import org.markup.poet.asciidoc.preprocessor.Preprocessor
-import org.markup.poet.asciidoc.preprocessor.PreprocessedLine
 import org.markup.poet.asciidoc.preprocessor.PreprocessorResult
 
 /**
@@ -71,50 +70,26 @@ class Adapter(
     /**
      * A block test. A document with preprocessor directives goes through the preprocessor first:
      * conditionals are evaluated and includes are resolved against the request's
-     * `additionalFiles`. The locations in the result are then mapped back to where each line
-     * comes from. A document without directives is parsed as it is.
+     * `additionalFiles`. Each location in the result says where its line comes from. A document without directives is parsed as it is.
      */
     private fun block(parser: BlockTreeParser, serializer: AsgDocumentJsonSerializer, request: AdapterRequest): String {
         if (!directiveRegex.containsMatchIn(request.contents)) {
             return serializer.serializeDocument(parser.parseDocument(request.contents))
         }
-        val rootPath = request.path ?: "input.adoc"
-        val lines = runPreprocessor(request).lines
-        val document = parser.parseDocument(lines.joinToString("\n") { it.text }, lines.map { it.leveloffset })
-        val asg = json.parseToJsonElement(serializer.serializeDocument(document))
-        return sourceLocations(asg, lines, rootPath).toString()
-    }
-
-    /**
-     * Rewrites every position in [node] from a line of the preprocessed text to the line of the
-     * file it comes from; a position in an included file names that file in `file`.
-     */
-    private fun sourceLocations(node: JsonElement, lines: List<PreprocessedLine>, rootPath: String): JsonElement = when (node) {
-        is JsonObject -> JsonObject(
-            node.mapValues { (key, value) ->
-                if (key == "location" && value is JsonArray) {
-                    JsonArray(value.map { sourcePosition(it, lines, rootPath) })
-                } else {
-                    sourceLocations(value, lines, rootPath)
-                }
-            },
-        )
-        is JsonArray -> JsonArray(node.map { sourceLocations(it, lines, rootPath) })
-        else -> node
-    }
-
-    private fun sourcePosition(position: JsonElement, lines: List<PreprocessedLine>, rootPath: String): JsonElement {
-        val line = (position as? JsonObject)?.get("line")?.let { (it as? JsonPrimitive)?.intOrNull } ?: return position
-        val source = lines.getOrNull(line - 1) ?: return position
-        return buildJsonObject {
-            position.forEach { (key, value) -> if (key != "line") put(key, value) }
-            put("line", source.line)
-            if (source.path != rootPath) put("file", buildJsonArray { add(JsonPrimitive(source.path)) })
-        }
+        val files = request.additionalFiles.associate { it.path to it.contents }
+        val options = ParseOptions(request.path ?: "input.adoc", attributes(request), readFile = { files[it] })
+        return serializer.serializeDocument(DefaultAsciidocParser().parse(request.contents, options).document)
     }
 
     private fun runPreprocessor(request: AdapterRequest): PreprocessorResult {
-        val attributes = request.options.attributes.mapValues { (_, value) ->
+        val files = request.additionalFiles.associate { it.path to it.contents }
+        return Preprocessor(attributes(request), readFile = { files[it] })
+            .process(request.contents, request.path ?: "input.adoc")
+    }
+
+    /** The attributes of the request, as the preprocessor takes them. */
+    private fun attributes(request: AdapterRequest): Map<String, String?> =
+        request.options.attributes.mapValues { (_, value) ->
             when {
                 value is JsonNull -> null
                 value is JsonPrimitive && value.booleanOrNull == false -> null
@@ -123,10 +98,6 @@ class Adapter(
                 else -> value.toString()
             }
         }
-        val files = request.additionalFiles.associate { it.path to it.contents }
-        return Preprocessor(attributes, readFile = { files[it] })
-            .process(request.contents, request.path ?: "input.adoc")
-    }
 
     /**
      * A test of type `preprocessor`: runs the preprocessor only and returns its output lines,

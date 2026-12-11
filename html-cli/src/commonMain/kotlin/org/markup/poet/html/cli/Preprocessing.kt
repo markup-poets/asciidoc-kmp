@@ -1,8 +1,8 @@
 package org.markup.poet.html.cli
 
 import org.markup.poet.asciidoc.parser.DefaultAsciidocParser
+import org.markup.poet.asciidoc.parser.ParseOptions
 import org.markup.poet.asciidoc.parser.ParseResult
-import org.markup.poet.asciidoc.preprocessor.Preprocessor
 import org.markup.poet.asciidoc.preprocessor.PreprocessorDiagnostic
 
 /** A parsed document and what the preprocessor reported on the way. */
@@ -18,10 +18,9 @@ class PreprocessedParse(val result: ParseResult, val diagnostics: List<Preproces
  * that directory (absolute paths, `..`) are never passed on: the file counts as missing.
  */
 fun preprocessAndParse(content: String, inputName: String, readFile: (path: String) -> String?): PreprocessedParse {
-    val preprocessed = Preprocessor(readFile = { path -> if (staysInside(path)) readFile(path) else null })
-        .process(content, inputName)
-    val result = DefaultAsciidocParser().parse(preprocessed.text, preprocessed.lines.map { it.leveloffset })
-    return PreprocessedParse(result, preprocessed.diagnostics)
+    val options = ParseOptions(path = inputName, readFile = { path -> if (staysInside(path)) readFile(path) else null })
+    val result = DefaultAsciidocParser().parse(content, options)
+    return PreprocessedParse(result, result.diagnostics)
 }
 
 /** True for a relative path that does not climb out of its root directory. */

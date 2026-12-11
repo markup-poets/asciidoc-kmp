@@ -1,0 +1,165 @@
+= Resolve includes and conditionals
+
+This page shows how to read a document that uses `include`, `ifdef`, `ifndef` or `ifeval`, so that you get the document a reader sees: with the included files in place and only the branches that hold.
+
+== Prerequisites
+
+* `{maven-group}:asciidoc-parser:{artifact-version}` as a dependency. No other module is needed.
+
+== Read the document
+
+Pass a `ParseOptions` to the parser.
+
+[source,kotlin]
+----
+import org.markup.poet.asciidoc.parser.DefaultAsciidocParser
+import org.markup.poet.asciidoc.parser.ParseOptions
+
+val root = File("docs")
+
+val result = DefaultAsciidocParser().parse(
+    File(root, "index.adoc").readText(),
+    ParseOptions(
+        path = "index.adoc",                               // <1>
+        attributes = mapOf("env" to "site"),               // <2>
+        readFile = { path ->                               // <3>
+            File(root, path).takeIf { it.isFile }?.readText()
+        },
+    ),
+)
+val document = result.document
+----
+<1> The path of the document, relative to a root directory you choose. Include targets are resolved from it.
+<2> Attributes from outside the document.
+<3> Returns the text of an included file, or `null` if there is no such file.
+
+The preprocessor runs first and the parser reads its output.
+The document then has no `IncludeBlock` and no `ConditionalBlock`.
+
+`File` is a JVM class. On other platforms, read the files with what the platform has; `readFile` is a plain function.
+
+== How include targets reach `readFile`
+
+A target is resolved from the directory of the file that has the directive.
+`readFile` gets the result as a path relative to the root directory, with forward slashes.
+
+[cols="2,2,2"]
+|===
+|Directive |In the file |`readFile` gets
+
+|`include::part.adoc[]` |`index.adoc` |`part.adoc`
+|`include::detail.adoc[]` |`chapters/one.adoc` |`chapters/detail.adoc`
+|`include::../shared/note.adoc[]` |`chapters/one.adoc` |`shared/note.adoc`
+|`include::../../outside.adoc[]` |`chapters/one.adoc` |Not called. The file counts as missing.
+|===
+
+A target never leaves the root directory.
+If you need more limits, such as a list of allowed directories, return `null` from `readFile`.
+
+These attributes of the directive are supported: `leveloffset`, `lines`, `tag`, `tags`, `indent` and `opts=optional`.
+A target may use attribute references: `include::{partsdir}/part.adoc[]`.
+An include from a URL is not resolved; it stays in the document as an `IncludeBlock` and is reported as a warning.
+
+== Set attributes from outside
+
+The attributes in `ParseOptions` are document attributes.
+Conditionals see them, attribute references resolve to them, and they are in `document.attributes`.
+Their names are not case-sensitive.
+
+[cols="1,3"]
+|===
+|Value |Meaning
+
+|`"site"`
+|The attribute has this value. An attribute entry in the document cannot change it.
+
+|`"site@"`
+|A default. An attribute entry in the document can change it.
+
+|`null`
+|The attribute stays unset. An attribute entry in the document cannot set it.
+|===
+
+== Find where a node comes from
+
+Every location names the line in the file the text comes from.
+A position in an included file has the path of that file in `file`.
+For a position in the document itself, `file` is `null`.
+
+[source,kotlin]
+----
+val start = block.location?.start
+val path = start?.file?.last() ?: "index.adoc"
+println("$path:${start?.line}:${start?.col}")
+----
+
+Lines that a conditional leaves out still count.
+A block after an `ifdef` region that does not hold has the line number it has in the file.
+
+== Get the text as the author wrote it
+
+Titles and paragraphs are inline nodes with substitutions applied: `L'atelier *AsciiDoc*` has a typographic apostrophe (U+2019) and a bold span.
+To get the source text, ask the result.
+
+[source,kotlin]
+----
+val section = document.blocks.filterIsInstance<SectionBlock>().first()
+
+plainText(section.title)           // L’atelier AsciiDoc
+result.sourceText(section.title)   // L'atelier *AsciiDoc*
+result.sourceText(block.location)  // the source lines of any block
+----
+
+`sourceText` also works for a document parsed with `parse(source)`.
+
+== Check for problems
+
+The parser does not fail on a bad directive. It reports it.
+
+[source,kotlin]
+----
+for (problem in result.diagnostics) {
+    println("${problem.severity} ${problem.path}:${problem.line} ${problem.message}")
+}
+----
+
+[cols="1,3"]
+|===
+|Severity |Reported for
+
+|`ERROR`
+|An include whose file is missing (the line is left out). Includes that nest deeper than `maxIncludeDepth`. A malformed conditional directive, or an `endif` that matches no conditional.
+
+|`WARNING`
+|An include from a URL. A malformed `ifeval` expression. An end tag in an included file that does not match its start tag.
+
+|`INFO`
+|An `encoding` attribute on an include. It is ignored; `readFile` decides the encoding.
+|===
+
+== Escape a directive
+
+A backslash in front keeps a directive as text.
+The backslash is removed.
+
+[source,asciidoc]
+----
+\include::not-included.adoc[]
+----
+
+== Use the preprocessor alone
+
+`Preprocessor` (`org.markup.poet.asciidoc.preprocessor`) gives you the lines without parsing them.
+Each line has the file and line number it comes from.
+
+[source,kotlin]
+----
+val preprocessed = Preprocessor(attributes, readFile).process(source, "index.adoc")
+val oneDocument: String = preprocessed.text
+----
+
+== The older way in `document-processing`
+
+`DefaultIncludeResolver` and `DefaultConditionalProcessor` in `document-processing` work on the parsed tree: they replace `IncludeBlock` and `ConditionalBlock` nodes after parsing.
+They stay available.
+Prefer `ParseOptions` for new code: an include can then stand anywhere a line can, also inside a list, a table or a listing block, and the locations name the right file.

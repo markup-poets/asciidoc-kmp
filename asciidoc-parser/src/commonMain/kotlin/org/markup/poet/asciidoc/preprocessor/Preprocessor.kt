@@ -10,6 +10,16 @@ data class PreprocessedLine(
     val line: Int,
     /** The level offset set by the `leveloffset` attribute of the include directives that brought the line in. */
     val leveloffset: Int = 0,
+    /**
+     * True if the source line was a directive with a backslash in front (`\include::x[]`).
+     * The backslash is removed and the parser reads the line as text, not as a directive.
+     */
+    val escapedDirective: Boolean = false,
+    /**
+     * What to add to a column of [text] to get the column in the source line. It is not 0 only
+     * for a line whose indentation the `indent` attribute of an include changed.
+     */
+    val columnOffset: Int = 0,
 )
 
 enum class PreprocessorSeverity { INFO, WARNING, ERROR }
@@ -37,8 +47,8 @@ data class PreprocessorResult(
  * `include` directive. Every output line keeps the file and line number it comes from.
  * The rules follow Asciidoctor.
  *
- * @param attributes attributes set from outside the document. They win over attribute entries in
- *   the document. A `null` value keeps the attribute unset. A value that ends with `@` is a default
+ * @param attributes attributes set from outside the document. Their names are not case-sensitive.
+ *   They win over attribute entries in the document. A `null` value keeps the attribute unset. A value that ends with `@` is a default
  *   the document may change.
  * @param readFile returns the contents of the file at a path relative to the root directory
  *   (forward slashes), or `null` if there is no such file. Used for `include`.
@@ -52,7 +62,8 @@ class Preprocessor(
     private val lockedAttributes = mutableSetOf<String>()
 
     init {
-        for ((name, value) in attributes) {
+        for ((givenName, value) in attributes) {
+            val name = givenName.lowercase()
             when {
                 value == null -> lockedAttributes += name
                 value.endsWith("@") -> initialAttributes[name] = value.dropLast(1)
@@ -96,7 +107,7 @@ class Preprocessor(
             val conditional = conditionalRegex.matchEntire(text)
             if (conditional != null) {
                 if (conditional.groupValues[1].isNotEmpty()) {
-                    emit(text.substring(1), path, number, leveloffset)
+                    emit(text.substring(1), path, number, leveloffset, escapedDirective = true)
                 } else {
                     conditional(conditional, text, path, number, leveloffset, depth)
                 }
@@ -106,7 +117,7 @@ class Preprocessor(
             val include = includeRegex.matchEntire(text)
             if (include != null) {
                 if (include.groupValues[1].isNotEmpty()) {
-                    emit(text.substring(1), path, number, leveloffset)
+                    emit(text.substring(1), path, number, leveloffset, escapedDirective = true)
                 } else if (!include(include, text, path, number, leveloffset, depth)) {
                     emit(text, path, number, leveloffset)
                 }
@@ -115,9 +126,9 @@ class Preprocessor(
             emit(text, path, number, leveloffset)
         }
 
-        private fun emit(text: String, path: String, number: Int, leveloffset: Int) {
+        private fun emit(text: String, path: String, number: Int, leveloffset: Int, escapedDirective: Boolean = false) {
             if (skipping) return
-            lines += PreprocessedLine(text, path, number, leveloffset)
+            lines += PreprocessedLine(text, path, number, leveloffset, escapedDirective)
             trackAttributes(text)
         }
 
@@ -242,7 +253,10 @@ class Preprocessor(
         /** Handles an include directive. Returns `false` if the line is not processed and stays as it is. */
         private fun include(match: MatchResult, text: String, path: String, number: Int, leveloffset: Int, depth: Int): Boolean {
             val target = substitute(match.groupValues[2])
-            if (uriRegex.containsMatchIn(target)) return false
+            if (uriRegex.containsMatchIn(target)) {
+                report(PreprocessorSeverity.WARNING, path, number, "include from a URL is not resolved: $target")
+                return false
+            }
             val options = parseIncludeAttributes(match.groupValues[3])
             val optional = options["opts"]?.split(',')?.any { it.trim() == "optional" } == true || "optional-option" in options
 
@@ -266,6 +280,9 @@ class Preprocessor(
                 }
             } ?: leveloffset
             val indent = options["indent"]?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
+            if ("encoding" in options) {
+                report(PreprocessorSeverity.INFO, path, number, "the encoding attribute is ignored; the file reader decides the encoding: $target")
+            }
 
             val lineSpec = options["lines"]
             val tagSpec = options["tag"]?.let { listOf(it) } ?: options["tags"]?.split(',', ';')
@@ -284,7 +301,11 @@ class Preprocessor(
             val prefix = " ".repeat(indent)
             for (i in added.indices) {
                 val line = added[i]
-                added[i] = line.copy(text = if (line.text.isBlank()) "" else prefix + line.text.drop(common))
+                added[i] = if (line.text.isBlank()) {
+                    line.copy(text = "")
+                } else {
+                    line.copy(text = prefix + line.text.drop(common), columnOffset = line.columnOffset + common - indent)
+                }
             }
         }
 
