@@ -64,9 +64,17 @@ class BlockTreeParser {
      * still looks like one is text: it was escaped with a backslash in the source. Only an
      * include with a URL target, which the preprocessor leaves alone, still makes a node.
      */
-    fun parseDocument(lines: List<PreprocessedLine>): AsgDocument =
+    fun parseDocument(lines: List<PreprocessedLine>): AsgDocument = parseDocument(lines, emptyMap())
+
+    /**
+     * As [parseDocument], with [attributes] set from outside the document, by the rules of the
+     * preprocessor: they win over the header, `null` keeps a name unset, and a value that ends
+     * with `@` is a default the header may change.
+     */
+    fun parseDocument(lines: List<PreprocessedLine>, attributes: Map<String, String?>): AsgDocument =
         parseDocument(
-            Reader(
+            attributes = attributes,
+            reader = Reader(
                 source = lines.joinToString("\n") { it.text },
                 lineLevelOffsets = lines.map { it.leveloffset },
                 preprocessed = true,
@@ -74,9 +82,9 @@ class BlockTreeParser {
             ),
         )
 
-    private fun parseDocument(reader: Reader): AsgDocument {
+    private fun parseDocument(reader: Reader, attributes: Map<String, String?> = emptyMap()): AsgDocument {
         val headerRun = ParseRun(reader, AsgInlineParser())
-        val parsedHeader = headerRun.parseHeader()
+        val parsedHeader = headerRun.parseHeader(attributes)
         val header = parsedHeader.header
         val attributes = parsedHeader.attributes
         val run = ParseRun(reader, AsgInlineParser(attributes))
@@ -296,10 +304,23 @@ class BlockTreeParser {
          * skipped. Without a title there is no [Header], but the attribute
          * entries still set document attributes.
          */
-        fun parseHeader(): ParsedHeader {
+        fun parseHeader(external: Map<String, String?> = emptyMap()): ParsedHeader {
             val startIndex = reader.index
             val attributes = LinkedHashMap<String, String>()
             val unset = LinkedHashSet<String>()
+            // Names the header may not change: set from outside, or kept unset from outside.
+            val locked = HashSet<String>()
+            for ((givenName, value) in external) {
+                val name = givenName.lowercase()
+                when {
+                    value == null -> locked += name
+                    value.endsWith("@") -> attributes[name] = value.dropLast(1)
+                    else -> {
+                        attributes[name] = value
+                        locked += name
+                    }
+                }
+            }
             var firstHeaderLineIndex = -1
             var lastHeaderLineIndex = -1
 
@@ -331,6 +352,7 @@ class BlockTreeParser {
                     reader.next()
                 }
                 val name = entry.groupValues[1]
+                if (name.trim('!').lowercase() in locked) return true
                 if (name.startsWith("!") || name.endsWith("!")) {
                     val unsetName = name.trim('!')
                     attributes.remove(unsetName)

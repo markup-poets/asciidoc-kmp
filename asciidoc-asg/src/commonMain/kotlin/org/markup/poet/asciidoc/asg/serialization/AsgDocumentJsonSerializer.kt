@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -41,6 +42,7 @@ import org.markup.poet.asciidoc.asg.LeafBlockName
 import org.markup.poet.asciidoc.asg.ListBlock
 import org.markup.poet.asciidoc.asg.ListItem
 import org.markup.poet.asciidoc.asg.Location
+import org.markup.poet.asciidoc.asg.Position
 import org.markup.poet.asciidoc.asg.ParentBlock
 import org.markup.poet.asciidoc.asg.RawBlock
 import org.markup.poet.asciidoc.asg.SectionIdGenerator
@@ -508,14 +510,15 @@ class AsgDocumentJsonSerializer(
     private fun JsonObjectBuilder.addLocation(location: Location?) {
         if (!emitLocations || location == null) return
         putJsonArray("location") {
-            add(buildJsonObject {
-                put("line", location.start.line)
-                put("col", location.start.col)
-            })
-            add(buildJsonObject {
-                put("line", location.end.line)
-                put("col", location.end.col)
-            })
+            add(positionToJson(location.start))
+            add(positionToJson(location.end))
         }
+    }
+
+    /** A location boundary; `file` is there only for a position in an included file. */
+    private fun positionToJson(position: Position): JsonObject = buildJsonObject {
+        put("line", position.line)
+        put("col", position.col)
+        position.file?.let { file -> putJsonArray("file") { file.forEach { add(it) } } }
     }
 }
