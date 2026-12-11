@@ -23,10 +23,6 @@ right variant per target.
 |`{maven-group}:html-renderer:{artifact-version}`
 |ASG -> HTML with theming (`org.markup.poet.asciidoc.render`); see xref:reference/rendering-api.adoc[Rendering configuration]
 
-|`mordant-asciidoc`
-|`{maven-group}:mordant-asciidoc:{artifact-version}`
-|ASG -> terminal output with https://github.com/ajalt/mordant[Mordant] (`org.markup.poet.mordant.asciidoc`); see xref:how-to/render-in-the-terminal.adoc[Render AsciiDoc in the terminal]
-
 |`asciidoc-asg`
 |`{maven-group}:asciidoc-asg:{artifact-version}`
 |Serializes/deserializes the parsed document to the official ASG JSON interchange format
@@ -80,7 +76,6 @@ do not apply the Maven publishing plugin and have no coordinates.
 * `asciidoc-parser` — zero dependencies; everything else builds on it
 * `asciidoc-parser` -> `document-processing` -> `html-renderer` (the Parse -> Process -> Render pipeline)
 * `asciidoc-asg` — official ASG JSON, on top of the parser's ASG model
-* `mordant-asciidoc` — terminal output, on top of the parser and the third-party Mordant library
 * `asg-graphviz-export` — DOT export, on top of the parser's ASG model
 * `antora-resolution` + `antora-assembler` — multi-file assembly pair
 * `plugin-api` -> `plugin-engine` -> `plugin-integration` — WASM plugin trio
