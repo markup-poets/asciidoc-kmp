@@ -326,7 +326,11 @@ class AsgDocumentJsonDeserializer {
     }
 
     private fun positionFromJson(obj: JsonObject): Position =
-        Position(line = obj.int("line"), col = obj.int("col"))
+        Position(
+            line = obj.int("line"),
+            col = obj.int("col"),
+            file = obj["file"]?.jsonArray?.map { it.jsonPrimitive.content },
+        )
 
     private companion object {
         val leafBlockNames = LeafBlockName.entries.associateBy { it.asgName }

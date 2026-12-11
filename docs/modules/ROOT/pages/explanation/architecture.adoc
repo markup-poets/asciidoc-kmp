@@ -62,10 +62,14 @@ run, not a judgment call.
 == Where each concern lives
 
 * `asciidoc-parser` — recognizing syntax and building the ASG. Zero external
-  dependencies; pure text-to-graph transformation.
+  dependencies; pure text-to-graph transformation. It also has the
+  preprocessor, a stage that works on lines before the parser: it resolves
+  includes and evaluates conditionals, as Asciidoctor's reader does. See
+  xref:how-to/resolve-includes-and-conditionals.adoc[Resolve includes and conditionals].
 * `document-processing` — everything that needs context beyond a single
-  parse: resolving includes, evaluating conditionals, substituting
-  attributes, building the table of contents, resolving cross-references.
+  parse: substituting attributes, building the table of contents, resolving
+  cross-references. It also has the older, tree-based way to resolve
+  includes and conditionals.
 * `html-renderer` — turning the processed ASG into HTML, with theming kept
   strictly on the presentation side (see
   xref:explanation/theming.adoc[Theming architecture]).

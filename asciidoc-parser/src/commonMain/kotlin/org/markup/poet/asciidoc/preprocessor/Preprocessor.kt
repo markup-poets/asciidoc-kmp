@@ -15,6 +15,11 @@ data class PreprocessedLine(
      * The backslash is removed and the parser reads the line as text, not as a directive.
      */
     val escapedDirective: Boolean = false,
+    /**
+     * What to add to a column of [text] to get the column in the source line. It is not 0 only
+     * for a line whose indentation the `indent` attribute of an include changed.
+     */
+    val columnOffset: Int = 0,
 )
 
 enum class PreprocessorSeverity { INFO, WARNING, ERROR }
@@ -296,7 +301,11 @@ class Preprocessor(
             val prefix = " ".repeat(indent)
             for (i in added.indices) {
                 val line = added[i]
-                added[i] = line.copy(text = if (line.text.isBlank()) "" else prefix + line.text.drop(common))
+                added[i] = if (line.text.isBlank()) {
+                    line.copy(text = "")
+                } else {
+                    line.copy(text = prefix + line.text.drop(common), columnOffset = line.columnOffset + common - indent)
+                }
             }
         }
 

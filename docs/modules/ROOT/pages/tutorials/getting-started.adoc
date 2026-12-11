@@ -15,7 +15,7 @@ kotlin {
         commonMain.dependencies {
             implementation("{maven-group}:asciidoc-parser:{artifact-version}")
             implementation("{maven-group}:html-renderer:{artifact-version}")
-            // Optional: includes, conditionals, TOC, cross-references
+            // Optional: TOC, cross-references, footnotes
             implementation("{maven-group}:document-processing:{artifact-version}")
         }
     }

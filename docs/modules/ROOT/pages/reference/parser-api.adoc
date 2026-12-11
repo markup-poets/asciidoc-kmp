@@ -24,7 +24,46 @@ val document: AsgDocument = result.document
 
 |`warnings`
 |`List<ParseWarning>` — normally empty for the same reason
+
+|`diagnostics`
+|`List<PreprocessorDiagnostic>` — what the preprocessor reported, each with file, line and severity. Empty when the document was parsed without `ParseOptions`.
+
+|`sources`
+|The source lines. `result.sourceText(location)` and `result.sourceText(inlines)` return the text as the author wrote it, before any substitution.
 |===
+
+=== Parsing with includes and conditionals
+
+`parse(source, options)` runs the preprocessor first: it evaluates `ifdef`, `ifndef` and `ifeval` and resolves `include`.
+The document then has no `IncludeBlock` and no `ConditionalBlock`.
+
+[source,kotlin]
+----
+val result = DefaultAsciidocParser().parse(source, ParseOptions(path = "index.adoc", readFile = { files[it] }))
+----
+
+[cols="1,1,3"]
+|===
+|`ParseOptions` field |Default |Meaning
+
+|`path`
+|`input.adoc`
+|The path of the document, relative to the root directory. Include targets are resolved from it.
+
+|`attributes`
+|empty
+|Attributes from outside the document. They win over the header. `null` keeps a name unset. A value that ends with `@` is a default the document may change.
+
+|`readFile`
+|finds no file
+|Returns the text of the file at a path relative to the root directory, or `null`.
+
+|`maxIncludeDepth`
+|`64`
+|How deep includes may nest.
+|===
+
+See xref:how-to/resolve-includes-and-conditionals.adoc[Resolve includes and conditionals].
 
 == The ASG model
 
@@ -94,6 +133,9 @@ carried by `BlockMetadata`; the block style is `positional.firstOrNull()`.
 * Both boundaries are *inclusive*, as pinned by the official TCK fixtures:
   `+*s*+` yields span location `+[{1,1},{1,3}]+` and inner text location
   `+[{1,2},{1,2}]+`.
+* `Position.file` is `null` for a position in the document itself. For a position
+  in an included file it has the path of that file, and `line` is the line in that
+  file. Only `parse(source, options)` resolves includes, so only it sets `file`.
 
 == Extension nodes (not in the official schema)
 
@@ -105,8 +147,8 @@ are injected and consumed by `document-processing` and extension plugins.
 |===
 |Node |Construct |Emitted by
 
-|`IncludeBlock` |`include::path[]` (unresolved) |parser core
-|`ConditionalBlock` |`ifdef::`/`ifndef::`/`ifeval::` regions |parser core
+|`IncludeBlock` |`include::path[]` (unresolved). With `ParseOptions`, only an include from a URL. |parser core
+|`ConditionalBlock` |`ifdef::`/`ifndef::`/`ifeval::` regions. Never with `ParseOptions`. |parser core
 |`CustomBlockMacro` |`name::target[attrs]` with a non-built-in name; extension seam for `blockMacro` plugins |parser core
 |`TableBlock` / `TableRow` / `TableCell` / `TableColumn` |`\|===` tables (the schema defines no table node yet) |parser core
 |`CommentBlock` |`////` or `//` comments |processing
