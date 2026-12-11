@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Graphviz export: table footer and custom block macros.** The footer row
+  of a table was missing from the graph; it is exported now, and the table
+  label says whether it has a header and a footer. A cell that spans columns
+  or rows shows its span. A custom block macro shows its name and target; it
+  used to be labelled `Node: CustomBlockMacro`.
+
+## [0.1.6] - 2026-12-11
+
 ### Added
 
 - **Timing comparison script.** `./scripts/compare-timing.sh` runs the same
@@ -17,10 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`[source,ruby,linenums]`, `[source%linenums,ruby]`) gets the class
   `linenums` on its `<pre>`, and `data-start` when `start` is a number. The
   renderer does not number the lines itself; a stylesheet or highlighter can.
-- **Terminal: cross reference shows the section title.** In
-  `mordant-asciidoc`, `<<id>>` without text shows the title of the section or
-  discrete heading with that id, also for generated ids. Before, it showed
-  the id.
 - **`float` heading style** is the older name of `discrete`: `[float]` above
   a heading makes it a discrete heading.
 - **`style=` attribute.** `[style=normal]` names the block style like the
@@ -58,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and an apostrophe between letters (`don't` becomes `don’t`), with
   Asciidoctor's rules. A backslash in front keeps the source characters.
   Listing and literal blocks are not touched. This changes rendered output:
-  HTML and terminal output now show the typographic characters.
+  HTML output now shows the typographic characters.
 - **Line-based preprocessor.** New `Preprocessor` in `asciidoc-parser`
   (`org.markup.poet.asciidoc.preprocessor`). It evaluates `ifdef`, `ifndef`,
   `ifeval` and `endif` and resolves `include` (with `leveloffset`, `lines`,
@@ -81,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backslash in front keeps the marks as text. This changes how existing
   documents read: text such as `C++ and C++` is now a passthrough, as in
   Asciidoctor. `pass:[...]` used to be a generic inline macro node; the HTML
-  and terminal renderers now write its content.
+  renderer now writes its content.
 - **Styled and literal paragraphs.** `[source]`, `[listing]` or `[literal]`
   above a paragraph makes it a listing or literal block whose text is kept
   as written (`form` `paragraph`). A paragraph whose first line is indented
@@ -194,8 +200,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the input. A block whose only content is one empty line has no text node.
 - **`xref:` macro is a cross-reference node.** `xref:target[text]` now parses
   to the same `InlineRef` (variant `xref`) as `<<target,text>>`, with the text
-  parsed as inline content, instead of a generic `InlineMacro`. The HTML and
-  terminal renderers and the Antora assembler already handle that node. Code
+  parsed as inline content, instead of a generic `InlineMacro`. The HTML
+  renderer and the Antora assembler already handle that node. Code
   that looked for an `InlineMacro` named `xref` must look for the `InlineRef`.
 - **Escaped references and macros.** `\<<id>>` and `\name:target[...]` stay as
   written, without the backslash, and are no longer parsed.
@@ -252,6 +258,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The acdc comparison ignores the `profile` key** with which acdc marks
   its extended format (`urn:acdc:asg:1`). Before, every case of that suite
   differed on that key alone; 10 of its 357 cases now pass.
+
+### Removed
+
+- **`mordant-asciidoc` is no longer published from this repository;**
+  `org.markup-poet:mordant-asciidoc:0.1.5` is its last version.
 
 ### Fixed
 
