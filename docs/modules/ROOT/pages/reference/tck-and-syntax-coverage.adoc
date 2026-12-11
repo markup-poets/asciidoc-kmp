@@ -40,6 +40,7 @@ The version number of the library does not carry it: one library version is test
 |===
 |Library version |Released |TCK tested against |Passing
 
+|0.2.0 |2026-12-11 |`0.1.0-42-g641f7cc` |48 of 48
 |0.1.6 |2026-12-11 |`0.1.0-42-g641f7cc` |48 of 48
 |0.1.5 |2026-12-08 |`0.1.0-36-gb2fcd09` |13 of 13
 |0.1.4 |2026-12-08 |`0.1.0-36-gb2fcd09` |13 of 13
