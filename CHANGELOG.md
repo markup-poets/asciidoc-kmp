@@ -6,7 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The next release is 0.2.0, not 0.1.7: it adds API and changes the binary
+## [0.2.0] - 2026-12-11
+
+This release is 0.2.0, not 0.1.7: it adds API and changes the binary
 signature of `Position` and `ParseResult`. From here on a patch version has
 fixes only; new or changed API raises the minor version.
 
