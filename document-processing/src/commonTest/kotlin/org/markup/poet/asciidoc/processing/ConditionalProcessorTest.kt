@@ -106,10 +106,10 @@ class ConditionalProcessorTest {
 
     @Test
     fun `should evaluate ifeval with equality operator`() {
-        val config = ConditionalConfig(definedAttributes = setOf("version"))
+        val config = ConditionalConfig(definedAttributes = emptySet(), attributeValues = mapOf("version" to "3"))
         val directive = ConditionalBlock(
             variant = ConditionalVariant.IFEVAL,
-            condition = """{version} == "version"""",
+            condition = """"{version}" == "3"""",
             blocks = listOf(paragraph("Version matches")),
             location = location
         )
@@ -263,5 +263,39 @@ class ConditionalProcessorTest {
         val paragraph = result.document.blocks[0] as LeafBlock
         val text = paragraph.inlines[0] as InlineText
         assertEquals("Else content", text.value)
+    }
+
+    private fun kept(condition: String, config: ConditionalConfig): Boolean {
+        val directive = ConditionalBlock(
+            variant = ConditionalVariant.IFEVAL,
+            condition = condition,
+            blocks = listOf(paragraph("Shown")),
+            location = location
+        )
+        val result = processor.process(createDocument(listOf(directive)), config)
+        assertTrue(result.errors.isEmpty(), result.errors.toString())
+        return result.document.blocks.isNotEmpty()
+    }
+
+    @Test
+    fun `ifeval compares the value of an attribute and not its name`() {
+        val config = ConditionalConfig(definedAttributes = emptySet(), attributeValues = mapOf("version" to "3", "name" to "kmp"))
+        assertTrue(kept("{version} >= 2", config))
+        assertTrue(!kept("{version} > 5", config))
+        assertTrue(kept("'{name}' != 'other'", config))
+        assertTrue(!kept("""{version} == "version"""", config))
+        assertTrue(kept(""""a < b" != "a > b"""", config))
+    }
+
+    @Test
+    fun `attribute with a value is defined for ifdef`() {
+        val config = ConditionalConfig(definedAttributes = emptySet(), attributeValues = mapOf("cloud" to ""))
+        val directive = ConditionalBlock(
+            variant = ConditionalVariant.IFDEF,
+            condition = "cloud",
+            blocks = listOf(paragraph("Shown")),
+            location = location
+        )
+        assertEquals(1, processor.process(createDocument(listOf(directive)), config).document.blocks.size)
     }
 }

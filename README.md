@@ -92,8 +92,7 @@ dependencies {
 ```
 
 Pick `<version>` from the Maven Central badge above. Further modules follow the
-same coordinates pattern: `asciidoc-asg` (official ASG JSON), `mordant-asciidoc`
-(terminal output, see below), `asg-graphviz-export` (DOT export), `antora-resolution`/`antora-assembler` (multi-file assembly), and
+same coordinates pattern: `asciidoc-asg` (official ASG JSON), `asg-graphviz-export` (DOT export), `antora-resolution`/`antora-assembler` (multi-file assembly), and
 the `plugin-api`/`plugin-engine`/`plugin-integration` trio (WASM plugins).
 
 In a Kotlin Multiplatform project, declare the dependency in your shared source set:
@@ -107,19 +106,6 @@ kotlin {
     }
 }
 ```
-
-### Terminal rendering
-
-`org.markup-poet:mordant-asciidoc` prints AsciiDoc to a terminal with styles, tables and panels:
-
-```kotlin
-Terminal().println(AsciiDoc(File("README.adoc").readText()))
-```
-
-It builds on [Mordant](https://github.com/ajalt/mordant) (Copyright AJ Alt, Apache License 2.0)
-and adapts code from Mordant's `mordant-markdown` module; see
-[mordant-asciidoc/NOTICE](mordant-asciidoc/NOTICE). It is not part of, affiliated with, or
-endorsed by the Mordant project. Details: [mordant-asciidoc/README.md](mordant-asciidoc/README.md).
 
 ## Supported Platforms
 
@@ -237,8 +223,8 @@ There is no official report format yet either. The results below follow what the
 
 Current TCK results, kept honest in CI on every pull request:
 
-- **TCK version tested**: `0.1.0-36-gb2fcd09` (commit `b2fcd096d085e261def3800f876b6dd82822a1b9`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
-- **Passing**: 13 of 13 published tests, via the official Node.js harness with source locations compared
+- **TCK version tested**: `0.1.0-42-g641f7cc` (commit `641f7ccd755c62553eff9f9e28d507cb9a297628`, pinned in `tck-quality-testing/official-tck/tck-pin.txt`)
+- **Passing**: 48 of 48 published tests (block, inline and preprocessor), via the official Node.js harness with source locations compared
 - **Failing**: 0
 - **Skipped or unsupported tests**: none
 - **Intentionally unsupported features**: none within the scope of the tested TCK; see the [TCK status page](https://markup-poets.github.io/asciidoc-kmp/asciidoc-kmp/reference/tck-and-syntax-coverage.html) for the adapter limitation on constructs the ASG schema does not cover yet

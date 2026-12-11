@@ -167,7 +167,9 @@ class DefaultHtmlRenderer(
      * macro with a TOC list leaves no placeholder, so nothing happens then.
      */
     private fun fillTocMacro(bodyHtml: String, context: RenderContext): String {
-        if (context.documentAttributes["toc"] != "macro" || TOC_PLACEHOLDER !in bodyHtml) return bodyHtml
+        val attributes = context.documentAttributes
+        val macroPlacement = attributes["toc"] == "macro" || ("toc" in attributes && attributes["toc-placement"] == "macro")
+        if (!macroPlacement || TOC_PLACEHOLDER !in bodyHtml) return bodyHtml
         val toc = context.generateToc(escaper)
         if (toc.isEmpty()) return bodyHtml
         return bodyHtml.replace(TOC_PLACEHOLDER, "<div id=\"toc\" class=\"toc\">\n$toc\n</div>")

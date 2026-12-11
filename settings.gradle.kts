@@ -2,12 +2,7 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
-        gradlePluginPortal()
     }
-}
-
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {
@@ -24,9 +19,6 @@ include(":tck-adapter")
 include(":asg-graphviz-export")
 include(":document-processing")
 include(":html-renderer")
-include(":mordant-asciidoc")
-include(":mordant-asciidoc-sample")
-project(":mordant-asciidoc-sample").projectDir = file("mordant-asciidoc/sample")
 include(":cli-app")
 include(":html-cli")
 include(":tck-quality-testing")

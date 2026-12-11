@@ -483,6 +483,13 @@ class InlineRendererTest {
     }
 
     @Test
+    fun `renders a passthrough from the source verbatim`() {
+        val raw = InlineRaw(format = InlineRaw.PASSTHROUGH, content = "<u>under</u>")
+
+        assertEquals("<u>under</u>", renderer.render(raw, context))
+    }
+
+    @Test
     fun `skips raw inline output of other formats`() {
         val raw = InlineRaw(format = "pdf", content = "raw bytes")
         val html = renderer.render(raw, context)
