@@ -16,11 +16,26 @@ package org.markup.poet.asciidoc.asg
 val builtInBlockStyles: Set<String> =
     setOf("source", "listing", "literal", "verse", "quote", "pass", "stem", "example", "sidebar")
 
-/** Concatenated plain-text value of [inlines], recursing into spans and refs. */
-fun plainText(inlines: List<Inline>): String = buildString {
+/**
+ * Concatenated plain-text value of [inlines], recursing into spans and refs. This is the
+ * text a reader sees: a typographic replacement gives its character (`’` for `'`).
+ * See [authorText] for the characters the author typed.
+ */
+fun plainText(inlines: List<Inline>): String = text(inlines, InlineReplacement::value)
+
+/**
+ * The text of [inlines] with the characters the author typed for every typographic
+ * replacement (`'` and `--`, not `’` and `—`), recursing into spans and refs. Markup is
+ * dropped and an escape gives the escaped characters, as in [plainText]; a typographic
+ * character typed directly stays as typed.
+ */
+fun authorText(inlines: List<Inline>): String = text(inlines, InlineReplacement::source)
+
+private fun text(inlines: List<Inline>, replacement: (InlineReplacement) -> String): String = buildString {
     fun visit(inline: Inline) {
         when (inline) {
             is InlineText -> append(inline.value)
+            is InlineReplacement -> append(replacement(inline))
             is InlineSpan -> inline.inlines.forEach(::visit)
             is InlineRef -> inline.inlines.forEach(::visit)
             is InlineMacro -> append("${inline.name}:${inline.target}[]")
@@ -96,4 +111,34 @@ fun metadataOf(block: Block): BlockMetadata? = when (block) {
     is DiscreteHeading -> block.metadata
     is TableBlock -> block.metadata
     else -> null
+}
+
+/**
+ * [inlines] with every [InlineReplacement] written into the text around it, as its value:
+ * the tree as it was before replacements were nodes, and as the official ASG JSON has it.
+ * Text nodes that become neighbours are joined; the location runs from the first to the last.
+ */
+fun withReplacementsAsText(inlines: List<Inline>): List<Inline> {
+    val result = ArrayList<Inline>(inlines.size)
+    for (inline in inlines) {
+        val node = when (inline) {
+            is InlineReplacement -> InlineText(inline.value, inline.location)
+            is InlineSpan -> inline.copy(inlines = withReplacementsAsText(inline.inlines))
+            is InlineRef -> inline.copy(inlines = withReplacementsAsText(inline.inlines))
+            is InlineFootnote -> inline.copy(inlines = withReplacementsAsText(inline.inlines))
+            else -> inline
+        }
+        val previous = result.lastOrNull()
+        if (node is InlineText && previous is InlineText) {
+            val start = previous.location?.start
+            val end = node.location?.end
+            result[result.size - 1] = InlineText(
+                value = previous.value + node.value,
+                location = if (start != null && end != null) Location(start, end) else previous.location,
+            )
+        } else {
+            result += node
+        }
+    }
+    return result
 }

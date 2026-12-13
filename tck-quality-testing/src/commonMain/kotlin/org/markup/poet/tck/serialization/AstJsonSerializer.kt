@@ -21,6 +21,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -443,6 +444,7 @@ class AstJsonSerializer {
      */
     private fun serializeInlineElement(element: Inline): List<JsonObject> = when (element) {
         is InlineText -> listOf(serializeText(element.value, element.location))
+        is InlineReplacement -> listOf(serializeText(element.value, element.location))
 
         is InlineSpan -> when (element.variant) {
             SpanVariant.STRONG -> listOf(

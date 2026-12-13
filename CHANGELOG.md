@@ -6,6 +6,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+This release is 0.3.0, not 0.2.1: the document model has a new inline node,
+and code that reads `InlineText.value` directly must handle it.
+
+### Changed
+
+- **A typographic replacement is a node, not text.** The inline parser
+  recognises `'` between letters, `--`, `...`, `(C)`, `(R)`, `(TM)` and the
+  arrows, and reports each as an `InlineReplacement` with `source` (what the
+  author typed) and `value` (the character it stands for). Before, the
+  character was written into the `InlineText` around it and the author's
+  characters were lost. Code that reads `InlineText.value` directly must
+  handle the new node: use `plainText(inlines)`, or
+  `withReplacementsAsText(inlines)` to get the tree as it was. The HTML
+  output and the ASG JSON are unchanged; JSON writes the node as text,
+  because the official schema has no node for it.
+- The AsciiDoc writers (`DefaultAsciidocRenderer`, the Antora assembler and
+  the CLI pretty printer) write a replacement as the author typed it (`'`,
+  `--`). Before, they wrote the typographic character.
+
+### Added
+
+- `authorText(inlines)`: the text with the characters the author typed for
+  every typographic replacement. `plainText(inlines)` still gives the text a
+  reader sees.
+- `withReplacementsAsText(inlines)`.
+
+### Fixed
+
+- `it\'s`: an escaped apostrophe stays straight and the backslash is
+  removed. Before, the backslash stayed in the text.
+
+### Documentation
+
+- `sourceText` returns the characters of the file for a location, markup
+  included. It is not the text of a node; the how-to page says which
+  function gives which text.
+
 ## [0.2.0] - 2026-12-11
 
 This release is 0.2.0, not 0.1.7: it adds API and changes the binary

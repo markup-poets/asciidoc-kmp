@@ -4,6 +4,7 @@ import org.markup.poet.asciidoc.asg.Inline
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.Location
@@ -225,9 +226,9 @@ class AsgInlineParser(
         val macros = subs == null || subs.macros
         val replacements = subs == null || subs.replacements
 
-        fun flushPlain() {
+        fun flushPlain(end: Int = i) {
             if (plain.isNotEmpty()) {
-                val location = Location(map.position(plainStart), map.position(i - 1))
+                val location = Location(map.position(plainStart), map.position(end - 1))
                 // Passthrough content is raw unless its special characters are to be escaped.
                 inlines += if (subs != null && !subs.specialChars) {
                     InlineRaw(InlineRaw.PASSTHROUGH, plain.toString(), location)
@@ -237,6 +238,16 @@ class AsgInlineParser(
                 plain.clear()
                 plainStart = -1
             }
+        }
+
+        /**
+         * A typographic replacement: the source characters [start] until [end] stand for [value].
+         * The parser reports it as a node and leaves the choice of text to whoever reads the tree.
+         */
+        fun replace(start: Int, end: Int, value: String) {
+            flushPlain(start)
+            inlines += InlineReplacement(text.substring(start, end), value, Location(map.position(start), map.position(end - 1)))
+            i = end
         }
 
         fun consume(parsed: Pair<Inline, Int>) {
@@ -295,6 +306,13 @@ class AsgInlineParser(
                     if (plain.isEmpty()) plainStart = i
                     plain.append(text, i + 1, i + 1 + escaped.length)
                     i += 1 + escaped.length
+                    continue
+                }
+                // `it\'s`: the apostrophe stays straight and the backslash goes.
+                if (text[i + 1] == '\'' && i > from && i + 2 < to && text[i - 1].isLetterOrDigit() && text[i + 2].isLetter()) {
+                    if (plain.isEmpty()) plainStart = i
+                    plain.append('\'')
+                    i += 2
                     continue
                 }
             }
@@ -374,31 +392,24 @@ class AsgInlineParser(
                 val after = if (i + 2 < to) text[i + 2] else null
                 if ((before == null || before == ' ' || before == '\n') && (after == null || after == ' ' || after == '\n')) {
                     // ` -- `: an em dash between thin spaces, which replace the spaces around it.
-                    if (before != null && plain.isNotEmpty() && plain.last() == before) plain.setLength(plain.length - 1)
-                    if (plain.isEmpty()) plainStart = i
-                    plain.append("\u2009\u2014\u2009")
-                    i += if (after != null) 3 else 2
+                    val spaceBefore = before != null && plain.isNotEmpty() && plain.last() == before
+                    if (spaceBefore) plain.setLength(plain.length - 1)
+                    replace(if (spaceBefore) i - 1 else i, if (after != null) i + 3 else i + 2, "\u2009\u2014\u2009")
                     continue
                 }
                 if (before != null && after != null && before.isWordChar() && after.isWordChar()) {
                     // `word--word`: an em dash the line may break after.
-                    if (plain.isEmpty()) plainStart = i
-                    plain.append("\u2014\u200B")
-                    i += 2
+                    replace(i, i + 2, "\u2014\u200B")
                     continue
                 }
             }
             if (replacements && c == '\'' && i > from && i + 1 < to && text[i - 1].isLetterOrDigit() && text[i + 1].isLetter()) {
-                if (plain.isEmpty()) plainStart = i
-                plain.append('\u2019')
-                i++
+                replace(i, i + 1, "\u2019")
                 continue
             }
             val replacement = if (replacements) replacementAt(text, i, to) else null
             if (replacement != null && replacement.symbol != null) {
-                if (plain.isEmpty()) plainStart = i
-                plain.append(replacement.symbol)
-                i += replacement.length
+                replace(i, i + replacement.length, replacement.symbol)
                 continue
             }
             if (plain.isEmpty()) plainStart = i
@@ -539,6 +550,7 @@ class AsgInlineParser(
         is InlineSpan -> inline.copy(inlines = inline.inlines.map { relocate(it, location) }, location = location)
         is InlineRef -> inline.copy(inlines = inline.inlines.map { relocate(it, location) }, location = location)
         is InlineMacro -> inline.copy(location = location)
+        is InlineReplacement -> inline.copy(location = location)
         else -> inline
     }
 

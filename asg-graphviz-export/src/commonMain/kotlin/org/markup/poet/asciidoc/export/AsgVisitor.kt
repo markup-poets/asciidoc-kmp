@@ -23,6 +23,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -122,6 +123,7 @@ internal fun asgNodeKind(node: AsgNode): String = when (node) {
     is InlineRef -> if (node.variant == RefVariant.XREF) "XRef" else "Link"
     is InlineMacro -> if (node.name == "image") "Image" else "InlineMacro"
     is InlineAttributeRef -> "AttributeRef"
+    is InlineReplacement -> "Replacement"
     is InlineCallout -> "Callout"
     is InlineFootnote -> "Footnote"
     is InlineCitation -> "Citation"
@@ -327,6 +329,7 @@ class GraphvizAsgVisitor(
                 "Macro: ${node.name}"
             }
             is InlineAttributeRef -> "Attr: {${node.name}}"
+            is InlineReplacement -> "Replacement: ${node.source.trim()} → ${node.value.trim()}"
             is InlineCallout -> "Callout <${node.number}>"
             is InlineFootnote -> "Footnote: ${truncateText(plainText(node.inlines), 25)}"
             is InlineCitation -> "Citation: [${node.citationId}]"

@@ -36,7 +36,8 @@ class BlockSubsTest {
     @Test
     fun removingQuotesKeepsTheMarksInAParagraph() {
         val block = leaf("[subs=-quotes]\nThis has *bold* and (C).")
-        assertEquals("This has *bold* and ©.", assertIs<InlineText>(block.inlines.single()).value)
+        assertEquals("This has *bold* and ©.", plainText(block.inlines))
+        assertTrue(block.inlines.none { it is InlineSpan })
     }
 
     @Test
