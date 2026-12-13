@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+This release is 0.3.0, not 0.2.1: the document model has a new inline node,
+and code that reads `InlineText.value` directly must handle it.
+
 ### Changed
 
 - **A typographic replacement is a node, not text.** The inline parser
