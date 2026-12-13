@@ -89,6 +89,11 @@ path refuses them all — no TCK fixture contains such constructs.
 Reading a document is a chain of stages.
 Each stage hands one kind of data to the next and has one job.
 
+.The stages, and the data that moves between them
+image::parser-stages.svg["Files pass through the preprocessor, the block parser, the inline preprocessor and the inline parser and become the ASG tree. Consumers read the tree. The source map answers which characters of a file a location covers.",740]
+
+The source map stands beside the flow: it changes nothing, it only answers which characters of which file a location covers.
+
 [cols="2,2,3,3"]
 |===
 |Stage |Hands on |Owns |Must never
@@ -133,6 +138,10 @@ Asciidoctor itself keeps raw text in its parser and applies substitutions when a
 One point is still open in the specification: whether a typographic replacement is a node in the tree or is left to the converter (`spec/outline.adoc`).
 This parser reports it as a node, `InlineReplacement`, with what the author typed and the character it stands for.
 The reader of the tree chooses; the JSON output writes it as text, because the official schema has no node for it.
+
+.One node, two halves: output for readers takes the value, tools that compare with the source or write AsciiDoc again take the source
+image::replacement-node.svg["A replacement node has a source and a value. The HTML renderer and the JSON writer take the value. authorText and the AsciiDoc writer take the source.",860]
+
 See xref:how-to/resolve-includes-and-conditionals.adoc#_get_the_text_as_the_author_wrote_it[Get the text as the author wrote it].
 
 == Part of a family

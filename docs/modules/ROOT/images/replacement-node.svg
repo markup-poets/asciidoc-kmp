@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" width="860" height="250" role="img" aria-labelledby="t d">
+  <title id="t">What a replacement node is for</title>
+  <desc id="d">One replacement node with source and value. The HTML renderer and the JSON writer take the value; an adapter that needs the author's text and the AsciiDoc writer take the source.</desc>
+  <style>
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .bg { fill: #ffffff; }
+    .s-box { fill: #ffffff; stroke: #1d5f8a; stroke-width: 1.6; }
+    .s-name { fill: #1d5f8a; font-weight: 600; font-size: 14px; }
+    .n-box { fill: #e6eef4; stroke: #a33b6b; stroke-width: 1.4; }
+    .n-name { fill: #a33b6b; font-weight: 600; font-size: 14px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .flow { stroke: #17212b; stroke-width: 1.4; fill: none; }
+    .flow-label { fill: #17212b; font-size: 11.5px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .side-label { fill: #5a6876; font-size: 11px; }
+    .ah { fill: #17212b; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="860" height="250"/>
+
+  <rect class="n-box" x="16" y="78" width="236" height="94" rx="6"/>
+  <text class="n-name" x="32" y="102">InlineReplacement</text>
+  <text class="flow-label" x="32" y="126">source</text><text class="flow-label" x="84" y="126">'</text><text class="flow-label" x="104" y="126">the author typed</text>
+  <text class="flow-label" x="32" y="148">value</text><text class="flow-label" x="84" y="148">’</text><text class="flow-label" x="104" y="148">it stands for</text>
+
+  <path class="flow" d="M252 100 C300 100 300 36 372 36" marker-end="url(#ah)"/>
+  <path class="flow" d="M252 112 C310 112 310 96 372 96" marker-end="url(#ah)"/>
+  <path class="flow" d="M252 138 C310 138 310 156 372 156" marker-end="url(#ah)"/>
+  <path class="flow" d="M252 150 C300 150 300 216 372 216" marker-end="url(#ah)"/>
+  <text class="side-label" x="312" y="28">value</text>
+  <text class="side-label" x="326" y="86">value</text>
+  <text class="side-label" x="322" y="174">source</text>
+  <text class="side-label" x="312" y="234">source</text>
+
+  <rect class="s-box" x="374" y="14" width="190" height="44" rx="6"/>
+  <text class="s-name" x="388" y="41">HTML renderer</text>
+  <text class="flow-label" x="580" y="41">&lt;h2&gt;L’atelier …&lt;/h2&gt;</text>
+
+  <rect class="s-box" x="374" y="74" width="190" height="44" rx="6"/>
+  <text class="s-name" x="388" y="101">JSON writer</text>
+  <text class="flow-label" x="580" y="95">text "L’atelier "</text>
+  <text class="side-label" x="580" y="111">joined into the text, schema unchanged</text>
+
+  <rect class="s-box" x="374" y="134" width="190" height="44" rx="6"/>
+  <text class="s-name" x="388" y="161">authorText, adapters</text>
+  <text class="flow-label" x="580" y="161">L'atelier AsciiDoc</text>
+
+  <rect class="s-box" x="374" y="194" width="190" height="44" rx="6"/>
+  <text class="s-name" x="388" y="221">AsciiDoc writer</text>
+  <text class="flow-label" x="580" y="221">== L'atelier *AsciiDoc*</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 0 740 664" width="740" height="664" role="img" aria-labelledby="t d">
+  <title id="t">Stages of reading a document</title>
+  <desc id="d">Files pass through the preprocessor, block parser, inline preprocessor and inline parser to become the ASG tree. Consumers read the tree. The source map answers which file characters a location covers.</desc>
+  <style>
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .bg { fill: #ffffff; }
+    .s-box { fill: #ffffff; stroke: #1d5f8a; stroke-width: 1.6; }
+    .s-name { fill: #1d5f8a; font-weight: 600; font-size: 14px; }
+    .s-sub { fill: #5a6876; font-size: 11.5px; }
+    .d-box { fill: #e6eef4; stroke: #d3dae1; }
+    .d-name { fill: #17212b; font-weight: 600; font-size: 13px; }
+    .flow { stroke: #17212b; stroke-width: 1.4; fill: none; }
+    .flow-label { fill: #17212b; font-size: 11.5px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .side { stroke: #5a6876; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; }
+    .side-label { fill: #5a6876; font-size: 11px; }
+    .ah { fill: #17212b; }
+    .ahm { fill: #5a6876; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahm" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" x="180" y="0" width="740" height="664"/>
+
+  <rect class="d-box" x="200" y="12" width="320" height="40" rx="20"/>
+  <text class="d-name" x="360" y="37" text-anchor="middle">files: deck.adoc, intro.adoc</text>
+  <line class="flow" x1="360" y1="52" x2="360" y2="98" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="79">text of a file, on request (readFile)</text>
+
+  <rect class="s-box" x="200" y="100" width="320" height="56" rx="6"/>
+  <text class="s-name" x="216" y="124">1  Preprocessor</text>
+  <text class="s-sub" x="216" y="143">include, ifdef, ifndef, ifeval</text>
+  <line class="flow" x1="360" y1="156" x2="360" y2="202" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="183">lines, each with file and line number</text>
+
+  <rect class="s-box" x="200" y="204" width="320" height="56" rx="6"/>
+  <text class="s-name" x="216" y="228">2  Block parser</text>
+  <text class="s-sub" x="216" y="247">sections, paragraphs, lists, tables</text>
+  <line class="flow" x1="360" y1="260" x2="360" y2="306" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="287">blocks; their text is still raw</text>
+
+  <rect class="s-box" x="200" y="308" width="320" height="56" rx="6"/>
+  <text class="s-name" x="216" y="332">3  Inline preprocessor</text>
+  <text class="s-sub" x="216" y="351">attribute references, passthroughs</text>
+  <line class="flow" x1="360" y1="364" x2="360" y2="410" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="391">text with values filled in, offsets kept</text>
+
+  <rect class="s-box" x="200" y="412" width="320" height="56" rx="6"/>
+  <text class="s-name" x="216" y="436">4  Inline parser</text>
+  <text class="s-sub" x="216" y="455">bold, links, macros, typographic replacements</text>
+  <line class="flow" x1="360" y1="468" x2="360" y2="514" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="495">inline nodes with locations</text>
+
+  <rect class="d-box" x="200" y="516" width="320" height="40" rx="20"/>
+  <text class="d-name" x="360" y="541" text-anchor="middle">ASG: the document tree</text>
+  <line class="flow" x1="360" y1="556" x2="360" y2="602" marker-end="url(#ah)"/>
+  <text class="flow-label" x="372" y="583">read only</text>
+
+  <rect class="s-box" x="200" y="604" width="320" height="50" rx="6"/>
+  <text class="s-name" x="216" y="626">5  Consumers</text>
+  <text class="s-sub" x="216" y="643">HTML renderer, adapters, exporters</text>
+
+  <rect class="s-box" x="690" y="204" width="210" height="56" rx="6"/>
+  <text class="s-name" x="706" y="228">Source map</text>
+  <text class="s-sub" x="706" y="247">location → file characters</text>
+  <path class="side" d="M520 128 H795 V202" marker-end="url(#ahm)"/>
+  <text class="side-label" x="560" y="120">keeps the original lines</text>
+  <path class="side" d="M520 536 H795 V262" marker-end="url(#ahm)"/>
+  <text class="side-label" x="560" y="528">a node's location asks</text>
+
+  <path class="side" d="M664 312 H672 V464 H664" style="stroke-dasharray: none"/>
+  <text class="side-label" x="682" y="377">stages 3 and 4</text>
+  <text class="side-label" x="682" y="392">are one class,</text>
+  <text class="side-label" x="682" y="407">AsgInlineParser</text>
+</svg>
