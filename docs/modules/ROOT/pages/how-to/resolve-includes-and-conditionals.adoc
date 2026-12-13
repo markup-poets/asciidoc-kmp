@@ -98,17 +98,51 @@ A block after an `ifdef` region that does not hold has the line number it has in
 
 == Get the text as the author wrote it
 
-Titles and paragraphs are inline nodes with substitutions applied: `L'atelier *AsciiDoc*` has a typographic apostrophe (U+2019) and a bold span.
-To get the source text, ask the result.
+The parser recognises a typographic replacement and reports it as a node of its own, `InlineReplacement`.
+The node has what the author typed (`source`) and the character it stands for (`value`).
+The parser does not choose between them; the code that reads the tree does.
 
 [source,kotlin]
 ----
 val section = document.blocks.filterIsInstance<SectionBlock>().first()
+// source line:  == L'atelier *AsciiDoc* -- (C)
 
-plainText(section.title)           // L’atelier AsciiDoc
-result.sourceText(section.title)   // L'atelier *AsciiDoc*
+plainText(section.title)    // L’atelier AsciiDoc — ©     what a reader sees
+authorText(section.title)   // L'atelier AsciiDoc -- (C)  the characters the author typed
+----
+
+`authorText` drops markup and keeps the author's characters.
+A typographic character that the author typed (`’`, `“`, `—`) stays as typed in both.
+An escape gives the escaped characters in both: `+\*not bold*+` is `+*not bold*+`.
+An attribute reference gives the value of the attribute in both.
+
+To read the tree yourself, handle the node next to `InlineText`:
+
+[source,kotlin]
+----
+when (inline) {
+    is InlineText -> inline.value
+    is InlineReplacement -> inline.source   // or inline.value
+    is InlineSpan -> ...
+}
+----
+
+`withReplacementsAsText(inlines)` gives the list with every replacement written into the text around it, as its value.
+That is the form the JSON output has, because the official ASG schema has no node for a replacement.
+
+== Get the source of a block
+
+`sourceText` returns the characters of the file that a location covers.
+
+[source,kotlin]
+----
+result.sourceText(section.title)   // L'atelier *AsciiDoc* -- (C)
 result.sourceText(block.location)  // the source lines of any block
 ----
+
+It is a view of the file, not the text of a node.
+The markup is in it: the `+*+` of bold text, the backslash of an escape, the plus signs of a passthrough, an attribute reference as `+{name}+`, and the indentation of a wrapped line.
+For the text of a node, use `plainText` or `authorText`.
 
 `sourceText` also works for a document parsed with `parse(source)`.
 

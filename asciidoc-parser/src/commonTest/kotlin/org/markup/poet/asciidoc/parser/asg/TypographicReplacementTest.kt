@@ -6,6 +6,7 @@ import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.LeafBlockName
 import org.markup.poet.asciidoc.asg.SectionBlock
 import org.markup.poet.asciidoc.asg.plainText
+import org.markup.poet.asciidoc.asg.withReplacementsAsText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -67,10 +68,10 @@ class TypographicReplacementTest {
     }
 
     @Test
-    fun replacedTextStaysOneNodeSpanningItsSource() {
+    fun replacementsJoinedIntoTextGiveOneNodeSpanningTheSource() {
         val paragraph = assertIs<LeafBlock>(parser.parseDocument("don't -- stop").blocks.single())
-        val node = assertIs<InlineText>(paragraph.inlines.single())
-        assertEquals("don’t — stop", node.value)
+        val node = assertIs<InlineText>(withReplacementsAsText(paragraph.inlines).single())
+        assertEquals("don\u2019t\u2009\u2014\u2009stop", node.value)
         assertEquals(1, node.location?.start?.col)
         assertEquals(13, node.location?.end?.col)
     }

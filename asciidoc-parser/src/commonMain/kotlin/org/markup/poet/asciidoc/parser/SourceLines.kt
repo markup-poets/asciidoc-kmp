@@ -7,8 +7,9 @@ import org.markup.poet.asciidoc.preprocessor.PreprocessedLine
 /**
  * The source lines a document was parsed from, by file and line number.
  *
- * It answers "what did the author write here": [text] returns the characters of the source
- * that a location covers, before any substitution.
+ * [text] returns the characters of the source file that a location covers, markup included.
+ * It is a view of the file and nothing else: the text of a node comes from the tree
+ * (`plainText` for what a reader sees, `authorText` for the characters the author typed).
  */
 class SourceLines private constructor(
     private val rootPath: String?,

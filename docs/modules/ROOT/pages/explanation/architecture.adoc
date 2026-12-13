@@ -84,6 +84,57 @@ block macros) exist outside the official schema; they are produced by the
 parser core and consumed by document-processing, and the TCK serialization
 path refuses them all — no TCK fixture contains such constructs.
 
+== Stages inside the parser, and what each one owns
+
+Reading a document is a chain of stages.
+Each stage hands one kind of data to the next and has one job.
+
+[cols="2,2,3,3"]
+|===
+|Stage |Hands on |Owns |Must never
+
+|Preprocessor
+|A list of lines, each with file and line number
+|Includes and conditionals
+|Look inside the text of a line
+
+|Block parser
+|A tree of blocks; their text is still raw
+|Block structure
+|Change inline text
+
+|Inline preprocessor
+|The text of one block, with a table that maps every position back to line and column
+|Attribute references and passthroughs
+|Create formatting
+
+|Inline parser
+|A list of inline nodes; spans and links hold nodes of their own
+|Recognising spans, links, macros and typographic replacements
+|Decide how something is shown
+
+|Source map (`ParseResult.sourceText`)
+|The characters of a file for a location
+|Nothing; it is a view of the file
+|Serve as the text of a node
+
+|Consumer: a renderer, an exporter, an adapter
+|Its output
+|How things are shown: which character for a typographic replacement, how a special character is escaped for its format
+|Undo, guess or parse again
+|===
+
+The inline preprocessor is part of the class `AsgInlineParser`; it is listed on its own because the AsciiDoc Language specification describes it as a step of its own.
+
+The split follows the specification's decision record for inline syntax (`spec/sdrs/sdr-005-formal-grammar-for-inline-syntax.adoc` in `asciidoc-lang`).
+It replaces the substitutions of Asciidoctor with a grammar: attribute references and passthroughs go to an inline preprocessor, formatting and macros are grammar rules, and special characters are escaped by the converter.
+Asciidoctor itself keeps raw text in its parser and applies substitutions when a converter asks for the content of a block.
+
+One point is still open in the specification: whether a typographic replacement is a node in the tree or is left to the converter (`spec/outline.adoc`).
+This parser reports it as a node, `InlineReplacement`, with what the author typed and the character it stands for.
+The reader of the tree chooses; the JSON output writes it as text, because the official schema has no node for it.
+See xref:how-to/resolve-includes-and-conditionals.adoc#_get_the_text_as_the_author_wrote_it[Get the text as the author wrote it].
+
 == Part of a family
 
 This converter is one member of the Markup Poet family. Its sibling, the
