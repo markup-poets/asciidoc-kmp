@@ -20,6 +20,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -306,6 +307,7 @@ class AsciiDocPrettyPrinter {
     private fun printInline(inline: Inline): String {
         return when (inline) {
             is InlineText -> inline.value
+            is InlineReplacement -> inline.source
             is InlineRaw -> inline.content
             is InlineSpan -> {
                 val content = inline.inlines.joinToString("") { printInline(it) }

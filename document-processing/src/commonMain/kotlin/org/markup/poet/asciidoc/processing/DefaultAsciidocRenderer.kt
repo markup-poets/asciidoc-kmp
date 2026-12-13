@@ -17,6 +17,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -158,6 +159,8 @@ class DefaultAsciidocRenderer : AsciidocRenderer {
     private fun renderInline(inline: Inline): String {
         return when (inline) {
             is InlineText -> inline.value
+            // AsciiDoc output gets what the author typed.
+            is InlineReplacement -> inline.source
             is InlineSpan -> when (inline.variant) {
                 SpanVariant.STRONG -> "**${renderInlines(inline.inlines)}**"
                 SpanVariant.EMPHASIS -> "__${renderInlines(inline.inlines)}__"

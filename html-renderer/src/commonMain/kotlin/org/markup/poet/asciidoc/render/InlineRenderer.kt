@@ -8,6 +8,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.RefVariant
@@ -61,6 +62,8 @@ class DefaultInlineRenderer(
     override fun render(inline: Inline, context: RenderContext): String {
         return when (inline) {
             is InlineText -> renderText(inline)
+            // The renderer shows the typographic character.
+            is InlineReplacement -> builder.escape(inline.value)
             is InlineSpan -> renderSpan(inline, context)
             is InlineRef -> renderRef(inline, context)
             is InlineMacro -> renderMacro(inline, context)

@@ -22,6 +22,7 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -139,6 +140,7 @@ internal class SourceRelocation(private val lines: List<PreprocessedLine>, priva
         is InlineRef -> inline.copy(inlines = inlines(inline.inlines), location = location(inline.location))
         is InlineMacro -> inline.copy(location = location(inline.location))
         is InlineAttributeRef -> inline.copy(location = location(inline.location))
+        is InlineReplacement -> inline.copy(location = location(inline.location))
         is InlineCallout -> inline.copy(location = location(inline.location))
         is InlineFootnote -> inline.copy(inlines = inlines(inline.inlines), location = location(inline.location))
         is InlineCitation -> inline.copy(location = location(inline.location))

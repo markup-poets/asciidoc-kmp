@@ -34,8 +34,10 @@ import org.markup.poet.asciidoc.asg.InlineFootnote
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRaw
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
+import org.markup.poet.asciidoc.asg.withReplacementsAsText
 import org.markup.poet.asciidoc.asg.LeafBlock
 import org.markup.poet.asciidoc.asg.LeafBlockForm
 import org.markup.poet.asciidoc.asg.LeafBlockName
@@ -203,7 +205,7 @@ class AsgDocumentJsonSerializer(
     fun serializeInlines(inlines: List<Inline>): String =
         json.encodeToString(
             JsonElement.serializer(),
-            buildJsonArray { inlines.forEach { add(inlineToJson(it)) } },
+            buildJsonArray { withReplacementsAsText(inlines).forEach { add(inlineToJson(it)) } },
         )
 
     /** One block as official ASG node JSON (for node-level consumers, e.g. converter plugins). */
@@ -227,7 +229,7 @@ class AsgDocumentJsonSerializer(
         }
         if (header != null) {
             put("header", buildJsonObject {
-                putJsonArray("title") { header.title.forEach { add(inlineToJson(it)) } }
+                putJsonArray("title") { withReplacementsAsText(header.title).forEach { add(inlineToJson(it)) } }
                 if (header.authors.isNotEmpty()) {
                     putJsonArray("authors") {
                         header.authors.forEach { author ->
@@ -260,7 +262,7 @@ class AsgDocumentJsonSerializer(
             }
             block.delimiter?.let { put("delimiter", it) }
             putJsonArray("inlines") {
-                block.inlines.forEach { inline ->
+                withReplacementsAsText(block.inlines).forEach { inline ->
                     // The content of a passthrough block is raw, not text.
                     val exported = if (block.name == LeafBlockName.PASS && inline is InlineText) {
                         InlineRaw(InlineRaw.PASSTHROUGH, inline.value, inline.location)
@@ -295,7 +297,7 @@ class AsgDocumentJsonSerializer(
             put("type", "block")
             // Before the nested blocks, so ids are generated in document order.
             val id = headingId(block.metadata, block.title)
-            putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
+            putJsonArray("title") { withReplacementsAsText(block.title).forEach { add(inlineToJson(it)) } }
             put("level", block.level)
             // A block title above a section heading is not the title of the section.
             addMetadata(block.metadata?.copy(title = null), id)
@@ -339,7 +341,7 @@ class AsgDocumentJsonSerializer(
         is DiscreteHeading -> buildJsonObject {
             put("name", "heading")
             put("type", "block")
-            putJsonArray("title") { block.title.forEach { add(inlineToJson(it)) } }
+            putJsonArray("title") { withReplacementsAsText(block.title).forEach { add(inlineToJson(it)) } }
             put("level", block.level)
             addMetadata(block.metadata, headingId(block.metadata, block.title))
             addLocation(withMetadataLines(block.location, block.metadata))
@@ -363,11 +365,11 @@ class AsgDocumentJsonSerializer(
         put("marker", item.marker)
         putJsonArray("terms") {
             item.terms.forEach { term ->
-                add(buildJsonArray { term.forEach { add(inlineToJson(it)) } })
+                add(buildJsonArray { withReplacementsAsText(term).forEach { add(inlineToJson(it)) } })
             }
         }
         if (item.principal.isNotEmpty()) {
-            putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
+            putJsonArray("principal") { withReplacementsAsText(item.principal).forEach { add(inlineToJson(it)) } }
         }
         if (item.blocks.withoutComments().isNotEmpty()) {
             putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
@@ -394,7 +396,7 @@ class AsgDocumentJsonSerializer(
             }
         }
         metadata.title?.let { title ->
-            putJsonArray("title") { title.forEach { add(inlineToJson(it)) } }
+            putJsonArray("title") { withReplacementsAsText(title).forEach { add(inlineToJson(it)) } }
         }
         val style = metadata.positional.firstOrNull()?.takeIf { it.isNotEmpty() }
         // Positional attributes after the style are `$1`, `$2`, ...; an empty slot keeps its number.
@@ -454,7 +456,7 @@ class AsgDocumentJsonSerializer(
         put("name", "listItem")
         put("type", "block")
         put("marker", item.marker)
-        putJsonArray("principal") { item.principal.forEach { add(inlineToJson(it)) } }
+        putJsonArray("principal") { withReplacementsAsText(item.principal).forEach { add(inlineToJson(it)) } }
         if (item.blocks.withoutComments().isNotEmpty()) {
             putJsonArray("blocks") { item.blocks.withoutComments().forEach { add(blockToJson(it)) } }
         }
@@ -473,7 +475,7 @@ class AsgDocumentJsonSerializer(
             put("type", "inline")
             put("variant", inline.variant.asgName)
             put("form", inline.form.asgName)
-            putJsonArray("inlines") { inline.inlines.forEach { add(inlineToJson(it)) } }
+            putJsonArray("inlines") { withReplacementsAsText(inline.inlines).forEach { add(inlineToJson(it)) } }
             addLocation(inline.location)
         }
         is InlineRef -> buildJsonObject {
@@ -481,7 +483,7 @@ class AsgDocumentJsonSerializer(
             put("type", "inline")
             put("variant", inline.variant.asgName)
             put("target", inline.target)
-            putJsonArray("inlines") { inline.inlines.forEach { add(inlineToJson(it)) } }
+            putJsonArray("inlines") { withReplacementsAsText(inline.inlines).forEach { add(inlineToJson(it)) } }
             addLocation(inline.location)
         }
         // Extension seam only — the official ASG schema has no generic macro node.
@@ -497,6 +499,9 @@ class AsgDocumentJsonSerializer(
             put("value", inline.content)
             addLocation(inline.location)
         }
+        // The schema has no node for a typographic replacement: it is text. Lists of inlines
+        // go through withReplacementsAsText first, which also joins it with the text around it.
+        is InlineReplacement -> inlineToJson(InlineText(inline.value, inline.location))
         is InlineAttributeRef, is InlineCallout, is InlineCitation, is InlineFootnote -> throw UnsupportedAsgNodeException(
             construct = inline::class.simpleName ?: "inline",
             message = "${inline::class.simpleName} has no official ASG serialization; " +

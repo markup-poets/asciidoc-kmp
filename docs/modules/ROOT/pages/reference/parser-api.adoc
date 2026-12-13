@@ -29,7 +29,7 @@ val document: AsgDocument = result.document
 |`List<PreprocessorDiagnostic>` — what the preprocessor reported, each with file, line and severity. Empty when the document was parsed without `ParseOptions`.
 
 |`sources`
-|The source lines. `result.sourceText(location)` and `result.sourceText(inlines)` return the text as the author wrote it, before any substitution.
+|The source lines. `result.sourceText(location)` and `result.sourceText(inlines)` return the characters of the file that a location covers, markup included. For the text of a node use `plainText(inlines)` (what a reader sees) or `authorText(inlines)` (the characters the author typed for a typographic replacement).
 |===
 
 === Parsing with includes and conditionals

@@ -23,7 +23,8 @@ interface AsciidocParser {
  * [diagnostics] has what the preprocessor reported, each with its file and line: a missing
  * include, a malformed conditional. It is empty when the preprocessor did not run.
  *
- * [sources] has the source lines, to get the text as the author wrote it: see [sourceText].
+ * [sources] has the source lines: [sourceText] returns the characters of the file that a
+ * location covers. For the text of a node use `plainText` or `authorText`.
  */
 data class ParseResult(
     val document: AsgDocument,
@@ -32,7 +33,11 @@ data class ParseResult(
     val diagnostics: List<PreprocessorDiagnostic> = emptyList(),
     val sources: SourceLines = SourceLines.EMPTY,
 ) {
-    /** The source text that [location] covers, before any substitution. See [SourceLines.text]. */
+    /**
+     * The characters of the source file that [location] covers, markup included (the marks of
+     * a span, the backslash of an escape, an attribute reference as written). It is a view of
+     * the file, not the text of a node. See [SourceLines.text].
+     */
     fun sourceText(location: Location?): String? = sources.text(location)
 
     /**

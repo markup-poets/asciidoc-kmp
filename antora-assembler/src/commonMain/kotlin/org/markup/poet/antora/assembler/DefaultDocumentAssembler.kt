@@ -12,6 +12,7 @@ import org.markup.poet.asciidoc.asg.IncludeBlock
 import org.markup.poet.asciidoc.asg.Inline
 import org.markup.poet.asciidoc.asg.InlineMacro
 import org.markup.poet.asciidoc.asg.InlineRef
+import org.markup.poet.asciidoc.asg.InlineReplacement
 import org.markup.poet.asciidoc.asg.InlineSpan
 import org.markup.poet.asciidoc.asg.InlineText
 import org.markup.poet.asciidoc.asg.LeafBlock
@@ -504,6 +505,7 @@ class DefaultDocumentAssembler(
     private fun renderInline(inline: Inline, builder: StringBuilder) {
         when (inline) {
             is InlineText -> builder.append(inline.value)
+            is InlineReplacement -> builder.append(inline.source)
             is InlineSpan -> when (inline.variant) {
                 SpanVariant.STRONG -> {
                     builder.append("*")

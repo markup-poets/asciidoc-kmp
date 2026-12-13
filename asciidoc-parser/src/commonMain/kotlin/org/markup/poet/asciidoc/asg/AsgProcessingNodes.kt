@@ -159,6 +159,27 @@ data class InlineAttributeRef(
     override val location: Location? = null,
 ) : Inline
 
+/**
+ * A typographic replacement the author wrote in ASCII: `'` between letters, `--`, `...`,
+ * `(C)`, `(R)`, `(TM)` and the arrows `->`, `=>`, `<-`, `<=`.
+ *
+ * The parser only recognises the pattern. [source] is what the author typed, [value] is the
+ * text it stands for, and whoever reads the tree chooses: a renderer writes [value], a tool
+ * that needs the author's characters reads [source]. For ` -- ` both include the spaces
+ * around the dash, because the thin spaces of [value] replace them. A typographic character
+ * typed directly (`’`, `—`) is plain [InlineText], never this node.
+ *
+ * The official ASG schema has no node for replacements yet. The AsciiDoc Language
+ * specification leaves open whether they are nodes (working names `replacement` or
+ * `typographic`) or left to the converter (`spec/outline.adoc`, typographic replacements).
+ * The JSON serializer therefore writes this node as text with [value].
+ */
+data class InlineReplacement(
+    val source: String,
+    val value: String,
+    override val location: Location? = null,
+) : Inline
+
 /** A callout marker `<1>` inside verbatim content, paired with a callout list item. */
 data class InlineCallout(
     val number: Int,
