@@ -17,6 +17,7 @@
 .Reference
 * xref:reference/modules.adoc[Modules and coordinates]
 * xref:reference/parser-api.adoc[Parser API and the ASG model]
+* xref:reference/asciidoc-terms.adoc[AsciiDoc terms, on one document]
 * xref:reference/rendering-api.adoc[Rendering configuration]
 * xref:reference/plugin-abi.adoc[Plugin ABI v1]
 * xref:reference/tck-and-syntax-coverage.adoc[TCK status and syntax coverage]

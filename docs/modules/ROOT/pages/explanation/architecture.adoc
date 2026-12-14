@@ -88,6 +88,7 @@ path refuses them all — no TCK fixture contains such constructs.
 
 Reading a document is a chain of stages.
 Each stage hands one kind of data to the next and has one job.
+The words used here (directive, block, inline, replacement) are shown on one example in xref:reference/asciidoc-terms.adoc[AsciiDoc terms, on one document].
 
 .The stages, and the data that moves between them
 image::parser-stages.svg["Files pass through the preprocessor, the block parser, the inline preprocessor and the inline parser and become the ASG tree. Consumers read the tree. The source map answers which characters of a file a location covers.",740]

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 724 136" width="724" height="136" role="img" aria-labelledby="t d">
+  <title id="t">One line of text, cut into inlines</title>
+  <desc id="d">The line L'atelier *AsciiDoc* {edition} -- see link:guide.adoc[the guide] and +*raw*+ is cut into text, a replacement for the apostrophe, a strong span, an attribute reference, a replacement for the two hyphens, a link reference and a passthrough.</desc>
+  <style>
+    svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .bg { fill: #ffffff; }
+    .code { fill: #17212b; font-size: 15px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .lab { font-size: 12px; font-weight: 600; }
+    .lead { stroke-width: 1; fill: none; }
+    .k-text { fill: #f1f4f7; stroke: #b4bfc9; } .l-text { fill: #5a6876; } .s-text { stroke: #b4bfc9; }
+    .k-repl { fill: #f6e4ec; stroke: #a33b6b; } .l-repl { fill: #a33b6b; } .s-repl { stroke: #a33b6b; }
+    .k-span { fill: #e6eef4; stroke: #1d5f8a; } .l-span { fill: #1d5f8a; } .s-span { stroke: #1d5f8a; }
+    .k-attr { fill: #f7edd6; stroke: #8a6417; } .l-attr { fill: #8a6417; } .s-attr { stroke: #8a6417; }
+    .k-ref  { fill: #e3f1e6; stroke: #2c6b3d; } .l-ref  { fill: #2c6b3d; } .s-ref  { stroke: #2c6b3d; }
+    .k-pass { fill: #ebe7f5; stroke: #5b4a99; } .l-pass { fill: #5b4a99; } .s-pass { stroke: #5b4a99; }
+  </style>
+  <rect class="bg" x="0" y="0" width="724" height="136"/>
+  <rect class="k-text" x="20.5" y="70" width="8" height="28" rx="3"/>
+  <text class="code" x="20" y="89" textLength="9" lengthAdjust="spacing">L</text>
+  <path class="lead s-text" d="M24.5 98 V108"/>
+  <text class="lab l-text" x="24.5" y="122" text-anchor="middle">text</text>
+  <rect class="k-repl" x="29.5" y="70" width="8" height="28" rx="3"/>
+  <text class="code" x="29" y="89" textLength="9" lengthAdjust="spacing">'</text>
+  <path class="lead s-repl" d="M33.5 35 V70"/>
+  <text class="lab l-repl" x="20" y="30">replacement</text>
+  <rect class="k-text" x="38.5" y="70" width="71" height="28" rx="3"/>
+  <text class="code" x="38" y="89" textLength="63" lengthAdjust="spacing">atelier</text>
+  <path class="lead s-text" d="M74.0 98 V108"/>
+  <text class="lab l-text" x="74.0" y="122" text-anchor="middle">text</text>
+  <rect class="k-span" x="110.5" y="70" width="89" height="28" rx="3"/>
+  <text class="code" x="110" y="89" textLength="90" lengthAdjust="spacing">*AsciiDoc*</text>
+  <path class="lead s-span" d="M155.0 57 V70"/>
+  <text class="lab l-span" x="155.0" y="52" text-anchor="middle">span: strong</text>
+  <rect class="k-text" x="200.5" y="70" width="8" height="28" rx="3"/>
+  <path class="lead s-text" d="M204.5 98 V108"/>
+  <text class="lab l-text" x="204.5" y="122" text-anchor="middle">text</text>
+  <rect class="k-attr" x="209.5" y="70" width="80" height="28" rx="3"/>
+  <text class="code" x="209" y="89" textLength="81" lengthAdjust="spacing">{edition}</text>
+  <path class="lead s-attr" d="M249.5 35 V70"/>
+  <text class="lab l-attr" x="249.5" y="30" text-anchor="middle">attribute reference</text>
+  <rect class="k-repl" x="290.5" y="70" width="35" height="28" rx="3"/>
+  <text class="code" x="299" y="89" textLength="18" lengthAdjust="spacing">--</text>
+  <path class="lead s-repl" d="M308.0 57 V70"/>
+  <text class="lab l-repl" x="308.0" y="52" text-anchor="middle">replacement</text>
+  <rect class="k-text" x="326.5" y="70" width="35" height="28" rx="3"/>
+  <text class="code" x="326" y="89" textLength="27" lengthAdjust="spacing">see</text>
+  <path class="lead s-text" d="M344.0 98 V108"/>
+  <text class="lab l-text" x="344.0" y="122" text-anchor="middle">text</text>
+  <rect class="k-ref" x="362.5" y="70" width="233" height="28" rx="3"/>
+  <text class="code" x="362" y="89" textLength="234" lengthAdjust="spacing">link:guide.adoc[the guide]</text>
+  <path class="lead s-ref" d="M479.0 35 V70"/>
+  <text class="lab l-ref" x="479.0" y="30" text-anchor="middle">ref: link, written as a macro</text>
+  <rect class="k-text" x="596.5" y="70" width="44" height="28" rx="3"/>
+  <text class="code" x="605" y="89" textLength="27" lengthAdjust="spacing">and</text>
+  <path class="lead s-text" d="M618.5 98 V108"/>
+  <text class="lab l-text" x="618.5" y="122" text-anchor="middle">text</text>
+  <rect class="k-pass" x="641.5" y="70" width="62" height="28" rx="3"/>
+  <text class="code" x="641" y="89" textLength="63" lengthAdjust="spacing">+*raw*+</text>
+  <path class="lead s-pass" d="M672.5 57 V70"/>
+  <text class="lab l-pass" x="672.5" y="52" text-anchor="middle">passthrough</text>
+</svg>
