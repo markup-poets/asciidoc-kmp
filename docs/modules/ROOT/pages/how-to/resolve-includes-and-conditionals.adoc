@@ -102,6 +102,8 @@ The parser recognises a typographic replacement and reports it as a node of its 
 The node has what the author typed (`source`) and the character it stands for (`value`).
 The parser does not choose between them; the code that reads the tree does.
 
+image::replacement-node.svg["A replacement node has a source and a value. The HTML renderer and the JSON writer take the value. authorText and the AsciiDoc writer take the source.",860]
+
 [source,kotlin]
 ----
 val section = document.blocks.filterIsInstance<SectionBlock>().first()

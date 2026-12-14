@@ -1,0 +1,281 @@
+= AsciiDoc terms, on one document
+
+This page names the parts of an AsciiDoc document, using one small example, and says which stage of the parser handles each part.
+The stages themselves are explained in xref:explanation/architecture.adoc#_stages_inside_the_parser_and_what_each_one_owns[Stages inside the parser, and what each one owns].
+
+AsciiDoc has three layers.
+Directives decide which lines exist.
+Blocks give the lines structure.
+Inlines give the text of a block its meaning.
+
+== Line by line
+
+The example is one file, `deck.adoc`.
+The column "Layer" says which of the three layers a line belongs to; the lines at the top form the header of the document.
+
+[cols="4l,4,2,4"]
+|===
+|Source line |It is called |Layer |Handled by
+
+|= Atelier
+a|Document title
+a|Header
+a|Block parser
+
+|Jane Doe
+a|Author line
+a|Header
+a|Block parser
+
+|:edition: 2026
+a|Attribute entry
+a|Header
+a|Block parser
+
+|include::intro.adoc[]
+a|Include directive
+a|Directive
+a|Preprocessor
+
+|ifdef::draft[]
+a|Conditional directive, start
+a|Directive
+a|Preprocessor
+
+|Not ready.
+a|Text inside the conditional
+a|Directive
+a|Preprocessor keeps or drops it
+
+|endif::[]
+a|Conditional directive, end
+a|Directive
+a|Preprocessor
+
+|== Setup
+a|Section title, level 1
+a|Block
+a|Block parser
+
+|[#steps.lead]
+a|Block attribute line: id and role
+a|Block
+a|Block parser
+
+|.What to do
+a|Block title
+a|Block
+a|Block parser
+
+|Install *the* tool from {site}.
+a|Paragraph, a leaf block
+a|Block
+a|Block parser, then the inline stages
+
+|* First item
+a|List item and its principal text
+a|Block
+a|Block parser, then the inline stages
+
+|* Second item
+a|List item
+a|Block
+a|Block parser, then the inline stages
+
+|[source,kotlin]
+a|Block attribute line: style and language
+a|Block
+a|Block parser
+
+|----
+a|Delimiter
+a|Block
+a|Block parser
+
+|val x = 1
+a|Listing: verbatim text, no inline parsing
+a|Block
+a|Block parser
+
+|----
+a|Delimiter
+a|Block
+a|Block parser
+
+|====
+a|Delimiter of an example, a parent block
+a|Block
+a|Block parser
+
+|A paragraph inside.
+a|A block inside a block
+a|Block
+a|Block parser, then the inline stages
+
+|====
+a|Delimiter
+a|Block
+a|Block parser
+|===
+
+== Inside one line of text
+
+The text of a paragraph or a title is cut into inlines.
+
+.One line of text and the name of each piece
+image::inline-anatomy.svg["The line is cut into text, a replacement for the apostrophe, a strong span, an attribute reference, a replacement for the two hyphens, a link and a passthrough.",724]
+
+[cols="3l,3,5"]
+|===
+|Piece |It is called |What the tree holds
+
+|L
+atelier
+see
+and
+a|Text
+a|`InlineText` with the characters
+
+|'
+--
+a|Typographic replacement
+a|`InlineReplacement` with what the author typed (`source`) and the character it stands for (`value`: `’`, `—`)
+
+|*AsciiDoc*
+a|Span: strong
+a|`InlineSpan` that holds the text `AsciiDoc`; the markers are not part of the text
+
+|{edition}
+a|Attribute reference
+a|Text with the value of the attribute, here `2026`
+
+|link:guide.adoc[the guide]
+a|Ref: a link, written as a macro
+a|`InlineRef` with the target `guide.adoc`; it holds the text `the guide`
+
+|+*raw*+
+a|Passthrough
+a|Text `+*raw*+`; the characters are not parsed
+|===
+
+== The tree the document becomes
+
+The include is assumed to bring no blocks here, and `draft` is not set.
+The attribute `site` is assumed to be set by the caller of the parser.
+Directives leave no node behind.
+
+....
+AsgDocument
+├─ Header                  title "Atelier", author Jane Doe
+├─ attributes              edition = 2026
+└─ SectionBlock            level 1, title "Setup"
+   ├─ LeafBlock paragraph  id steps, role lead, title "What to do"
+   │  ├─ text              "Install "
+   │  ├─ span strong
+   │  │  └─ text           "the"
+   │  └─ text              " tool from " and the value of site
+   ├─ ListBlock unordered
+   │  ├─ ListItem          principal: text "First item"
+   │  └─ ListItem          principal: text "Second item"
+   ├─ LeafBlock listing    style source, language kotlin
+   │  └─ text              "val x = 1"
+   └─ ParentBlock example
+      └─ LeafBlock paragraph
+         └─ text           "A paragraph inside."
+....
+
+The classes are described in xref:reference/parser-api.adoc#_the_asg_model[The ASG model].
+
+== Glossary
+
+=== The document and its header
+
+Document::
+Everything one parse produces: header, attributes and blocks.
+Header::
+The lines at the top: document title, author line, revision line and attribute entries.
+It ends at the first blank line.
+Attribute entry::
+`+:name: value+` on a line of its own.
+It sets a document attribute.
+Attribute::
+A named value of the document.
+It can come from the header, from the body, or from the caller of the parser.
+
+=== Directives, handled before parsing
+
+Preprocessor directive::
+A line that changes which lines the parser sees.
+It is not a block.
+Include directive::
+`+include::path[]+` is replaced by lines of another file.
+Options select tags or line ranges, shift section levels (`leveloffset`) or change indentation.
+Conditional directive::
+`ifdef`, `ifndef` and `ifeval` keep or drop the lines up to `endif`.
+
+See xref:how-to/resolve-includes-and-conditionals.adoc[Resolve includes and conditionals].
+
+=== Blocks
+
+Block::
+A unit of structure that starts on a line of its own: a section, a paragraph, a list, a table.
+Section::
+A title line (`+==+`, `+===+`) and all blocks up to the next title of the same or a higher level.
+Leaf block::
+A block that holds text, not blocks: paragraph, listing, literal, verse, pass.
+Parent block::
+A block that holds blocks: example, sidebar, quote, open block, admonition.
+Delimited block::
+A block between two equal delimiter lines (`+----+`, `+====+`, `+****+`).
+The delimiter says which kind it is.
+Verbatim block::
+A listing or literal block.
+Its text is kept as written; no inline parsing.
+Block metadata::
+What the lines above a block say about it: id (`+[#id]+`), roles (`+.role+`), options (`+%opt+`), a style, named attributes and a title (`+.Title+`).
+List and list item::
+A list holds items.
+An item has its principal text and can hold blocks of its own.
+Description list::
+Items with one or more terms and a description (`term{two-colons} text`).
+Block macro::
+`+name::target[attributes]+` on a line of its own, for example `+image::photo.png[]+`.
+
+=== Inlines
+
+Inline::
+A piece of the text of a block: text, a span, a reference, a macro.
+Text::
+Characters with no further meaning.
+Span::
+Formatted text: strong (`+*+`), emphasis (`+_+`), code (`+`+`), mark (`+#+`), subscript and superscript.
+Constrained and unconstrained::
+`+*word*+` works at word boundaries; `+**part**+` works anywhere, also inside a word.
+Ref::
+A link to a URL or file, or a cross reference (`xref`, `+<<id>>+`) to a place in a document.
+Inline macro::
+`+name:target[attributes]+` inside text, for example `+image:icon.png[]+` or `+kbd:[Ctrl+C]+`.
+Attribute reference::
+`+{name}+` in text.
+It is replaced by the value of the attribute.
+Passthrough::
+Text that must not be parsed: `pass:[+text+]`, `pass:[++text++]`, `pass:{startsb}text{endsb}`.
+Typographic replacement::
+An ASCII pattern that stands for a character: `+'+` between letters, `+--+`, `+...+`, `+(C)+`, `+->+`.
+Escape::
+A backslash before markup keeps it from having a meaning: `+\*not bold*+`.
+
+=== Around the tree
+
+Substitution::
+Asciidoctor's word for the steps applied to the text of a block: special characters, quotes, attributes, replacements, macros.
+The specification replaces it with a grammar.
+Location::
+Where a node comes from: start and end, each with line, column and, for an included file, the file.
+ASG::
+Abstract semantic graph: the tree of nodes that the specification defines as the result of parsing.
+TCK::
+The compatibility kit of the specification: input files with the ASG a parser must produce.
+Converter::
+Code that turns the tree into an output format, such as HTML.
+It decides escaping and typography.
